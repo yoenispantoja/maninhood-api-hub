@@ -1,17 +1,19 @@
 import { Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { CabeceraPagina } from '../compartido/cabecera-pagina';
 import { EstadoServicio } from '../compartido/estado-servicio';
+import { Icono, iconoDeServicio } from '../compartido/icono';
 import { catalogo } from '../catalogo';
 
 @Component({
   selector: 'mh-servicios',
-  imports: [RouterLink, EstadoServicio],
+  imports: [RouterLink, EstadoServicio, CabeceraPagina, Icono],
   template: `
-    <div class="contenedor py-12">
-      <h1 class="text-3xl font-bold">Servicios</h1>
-      <p class="mt-3 max-w-2xl text-mh-text-muted">Un servicio por dominio, parametrizable con filtros. Los marcados como «solo datos de prueba» funcionan, pero aún sirven datos ficticios mientras se aprueba la fuente.</p>
-
-      <div class="mt-8 flex flex-wrap gap-4">
+    <mh-cabecera-pagina sobretitulo="Catálogo" titulo="Servicios">
+      Un servicio por dominio, parametrizable con filtros. Los marcados como «solo datos de prueba» funcionan, pero aún sirven datos ficticios mientras se aprueba la fuente.
+    </mh-cabecera-pagina>
+    <div class="contenedor py-10">
+      <div class="flex flex-wrap gap-4">
         <div class="min-w-64 flex-1">
           <label for="buscar" class="etiqueta">Buscar</label>
           <input id="buscar" type="search" class="campo" placeholder="Nombre o ruta, p. ej. divisas" (input)="texto.set($any($event.target).value)" />
@@ -27,8 +29,8 @@ import { catalogo } from '../catalogo';
         </div>
       </div>
 
-      <div class="mt-8 overflow-x-auto">
-        <table class="tabla">
+      <div class="relative mt-8 overflow-x-auto rounded-mh-lg border border-mh-border-subtle bg-mh-surface px-5 py-2">
+        <table class="tabla [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-mh-surface-muted">
           <caption class="sr-only">Catálogo de servicios</caption>
           <thead>
             <tr><th scope="col">Servicio</th><th scope="col">Ruta</th><th scope="col">Categoría</th><th scope="col">Estado</th><th scope="col"><span class="sr-only">Enlaces</span></th></tr>
@@ -36,7 +38,12 @@ import { catalogo } from '../catalogo';
           <tbody>
             @for (s of filtrados(); track s.slug) {
               <tr>
-                <td><span class="font-medium">{{ s.nombre }}</span><p class="mt-1 text-mh-text-muted">{{ s.descripcion }}</p></td>
+                <td class="py-4">
+                  <div class="flex items-start gap-3">
+                    <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-mh-md bg-mh-surface-raised text-mh-primary"><mh-icono [nombre]="iconos[s.slug] ?? 'modulos'" [tamano]="20" /></span>
+                    <div><span class="font-medium">{{ s.nombre }}</span><p class="mt-1 text-mh-text-muted">{{ s.descripcion }}</p></div>
+                  </div>
+                </td>
                 <td class="whitespace-nowrap"><code>GET /v1/{{ s.slug }}</code></td>
                 <td>{{ s.categoria }}</td>
                 <td><mh-estado-servicio [estado]="s.estado" /></td>
@@ -57,6 +64,7 @@ import { catalogo } from '../catalogo';
   `,
 })
 export class Servicios {
+  protected readonly iconos = iconoDeServicio;
   protected readonly texto = signal('');
   protected readonly categoria = signal('');
   protected readonly categorias = [...new Set(catalogo.map((s) => s.categoria))];

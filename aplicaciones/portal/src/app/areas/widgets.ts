@@ -1,25 +1,27 @@
 import { CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BloqueCodigo } from '../compartido/bloque-codigo';
+import { CabeceraPagina } from '../compartido/cabecera-pagina';
+import { Icono } from '../compartido/icono';
+import { Revelar } from '../compartido/movimiento';
 import { cargarWidgets } from '../compartido/cargar-widgets';
 
 @Component({
   selector: 'mh-widgets',
-  imports: [RouterLink, BloqueCodigo],
+  imports: [RouterLink, BloqueCodigo, CabeceraPagina, Icono, Revelar],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
+    <mh-cabecera-pagina sobretitulo="Componentes web" titulo="Widgets">
+      Componentes web nativos que funcionan en cualquier página, sin frameworks. Usan una clave pública limitada a tus dominios,
+      consultan solo cuando están visibles y siempre muestran la fuente. Las vistas previas usan datos de ejemplo.
+    </mh-cabecera-pagina>
     <div class="contenedor py-12">
-      <h1 class="text-3xl font-bold">Widgets</h1>
-      <p class="mt-3 max-w-2xl text-mh-text-muted">
-        Componentes web nativos que funcionan en cualquier página, sin frameworks. Usan una clave pública limitada a tus dominios,
-        consultan solo cuando están visibles y siempre muestran la fuente. Las vistas previas usan datos de ejemplo.
-      </p>
-      <div class="mt-10 grid gap-8 md:grid-cols-3">
-        @for (w of widgets; track w.tipo) {
-          <section class="flex flex-col gap-4">
-            <h2 class="text-lg font-semibold">{{ w.titulo }}</h2>
+      <div class="grid gap-6 md:grid-cols-3">
+        @for (w of widgets; track w.tipo; let i = $index) {
+          <section class="tarjeta flex flex-col gap-4" [mhRevelar]="i * 90">
+            <h2 class="flex items-center gap-3 text-lg font-semibold"><mh-icono [nombre]="w.icono" [tamano]="22" class="text-mh-primary" />{{ w.titulo }}</h2>
             <mh-hub-widget [attr.tipo]="w.tipo" demostracion></mh-hub-widget>
-            <a class="boton self-start" [routerLink]="['/widgets/configurador', w.tipo]">Configurar</a>
+            <a class="boton self-start" [routerLink]="['/widgets/configurador', w.tipo]">Configurar <mh-icono nombre="diagonal" [tamano]="16" /></a>
           </section>
         }
       </div>
@@ -34,9 +36,9 @@ import { cargarWidgets } from '../compartido/cargar-widgets';
 })
 export class Widgets {
   protected readonly widgets = [
-    { tipo: 'hora', titulo: 'Hora mundial' },
-    { tipo: 'divisas', titulo: 'Tipos de cambio' },
-    { tipo: 'efemerides', titulo: 'Efemérides' },
+    { tipo: 'hora', titulo: 'Hora mundial', icono: 'reloj' as const },
+    { tipo: 'divisas', titulo: 'Tipos de cambio', icono: 'divisas' as const },
+    { tipo: 'efemerides', titulo: 'Efemérides', icono: 'calendario' as const },
   ];
   protected readonly instalacion = `<!-- Script de widgets (aún sin host público: en local se sirve desde el portal) -->
 <script src="/widgets/v1.js" defer></script>

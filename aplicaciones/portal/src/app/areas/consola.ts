@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { CabeceraPagina } from '../compartido/cabecera-pagina';
 import { consultaEjemplo } from '../compartido/ejemplos';
 import { URL_API } from '../nucleo/configuracion';
 import { ServicioContrato } from '../nucleo/contrato';
@@ -18,16 +19,14 @@ interface Resultado {
  */
 @Component({
   selector: 'mh-consola',
-  imports: [RouterLink],
+  imports: [RouterLink, CabeceraPagina],
   template: `
-    <div class="contenedor py-12">
-      <h1 class="text-3xl font-bold">Consola</h1>
-      <p class="mt-3 max-w-2xl text-mh-text-muted">
-        Prueba los servicios con tu <strong class="text-mh-text">clave pública</strong> (las privadas no funcionan desde el navegador, a propósito).
-        La clave solo vive en esta pestaña. Sin clave, puedes ver una <button type="button" class="text-mh-link underline" (click)="verEjemplo()">respuesta de ejemplo</button>.
-      </p>
-
-      <form class="mt-8 grid gap-5 rounded-lg border border-mh-border bg-mh-surface p-6 md:grid-cols-2" (submit)="$event.preventDefault(); enviar()">
+    <mh-cabecera-pagina sobretitulo="Pruebas" titulo="Consola">
+      Prueba los servicios con tu <strong>clave pública</strong> (las privadas no funcionan desde el navegador, a propósito).
+      La clave solo vive en esta pestaña. Sin clave, puedes ver una <button type="button" class="text-mh-mint underline" (click)="verEjemplo()">respuesta de ejemplo</button>.
+    </mh-cabecera-pagina>
+    <div class="contenedor py-10">
+      <form class="grid gap-5 rounded-lg border border-mh-border bg-mh-surface p-6 md:grid-cols-2" (submit)="$event.preventDefault(); enviar()">
         <div>
           <label for="servicio" class="etiqueta">Servicio</label>
           <select id="servicio" class="campo" (change)="elegir($any($event.target).value)">

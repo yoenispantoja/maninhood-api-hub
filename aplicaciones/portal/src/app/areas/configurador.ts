@@ -1,6 +1,7 @@
 import { CUSTOM_ELEMENTS_SCHEMA, Component, type ElementRef, computed, effect, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BloqueCodigo } from '../compartido/bloque-codigo';
+import { CabeceraPagina } from '../compartido/cabecera-pagina';
 import { cargarWidgets } from '../compartido/cargar-widgets';
 
 type Tipo = 'hora' | 'divisas' | 'efemerides';
@@ -23,13 +24,13 @@ export const escapar = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&q
 
 @Component({
   selector: 'mh-configurador',
-  imports: [RouterLink, BloqueCodigo],
+  imports: [RouterLink, BloqueCodigo, CabeceraPagina],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
-    <div class="contenedor py-12">
+    <mh-cabecera-pagina sobretitulo="Widgets" titulo="Configurar widget">Elige el tipo, ajusta los filtros y copia el fragmento listo para incrustar.</mh-cabecera-pagina>
+    <div class="contenedor py-10">
       <p class="text-sm"><a routerLink="/widgets">Widgets</a> / Configurador</p>
-      <h1 class="mt-2 text-3xl font-bold">Configurar widget</h1>
-      <div class="mt-8 grid gap-10 lg:grid-cols-[22rem_1fr]">
+      <div class="mt-6 grid gap-10 lg:grid-cols-[22rem_1fr]">
         <form class="grid content-start gap-4" (submit)="$event.preventDefault()">
           <div>
             <label class="etiqueta" for="tipo">Tipo</label>

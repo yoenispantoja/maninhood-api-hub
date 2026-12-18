@@ -1,5 +1,7 @@
 import { Component, signal } from '@angular/core';
+import { CabeceraPagina } from '../compartido/cabecera-pagina';
 import { EstadoServicio } from '../compartido/estado-servicio';
+import { Icono, iconoDeServicio } from '../compartido/icono';
 import { catalogo } from '../catalogo';
 import { URL_API } from '../nucleo/configuracion';
 
@@ -9,12 +11,12 @@ interface EstadoApi {
 
 @Component({
   selector: 'mh-estado',
-  imports: [EstadoServicio],
+  imports: [EstadoServicio, CabeceraPagina, Icono],
   template: `
+    <mh-cabecera-pagina sobretitulo="Disponibilidad" titulo="Estado">Comprobación en vivo de la API y estado de cada servicio del catálogo.</mh-cabecera-pagina>
     <div class="contenedor py-12">
-      <h1 class="text-3xl font-bold">Estado</h1>
-      <section class="mt-8 rounded-lg border border-mh-border bg-mh-surface p-6" aria-live="polite">
-        <h2 class="font-semibold">API</h2>
+      <section class="tarjeta" aria-live="polite">
+        <h2 class="flex items-center gap-2 font-semibold"><mh-icono nombre="pulso" [tamano]="20" class="text-mh-primary" />API</h2>
         @switch (api().tipo) {
           @case ('cargando') { <p class="mt-2 text-mh-text-muted">Comprobando…</p> }
           @case ('ok') {
@@ -25,9 +27,9 @@ interface EstadoApi {
         }
       </section>
       <h2 class="mt-10 mb-4 text-xl font-semibold">Servicios</h2>
-      <ul class="divide-y divide-mh-border border-y border-mh-border">
+      <ul class="divide-y divide-mh-border-subtle overflow-hidden rounded-mh-lg border border-mh-border-subtle bg-mh-surface">
         @for (s of servicios; track s.slug) {
-          <li class="flex items-center justify-between gap-4 py-3"><span>{{ s.nombre }} <code class="text-sm text-mh-text-muted">/v1/{{ s.slug }}</code></span><mh-estado-servicio [estado]="s.estado" /></li>
+          <li class="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-mh-surface-muted"><span class="flex items-center gap-3"><mh-icono [nombre]="iconos[s.slug] ?? 'modulos'" [tamano]="18" class="text-mh-primary" /><span>{{ s.nombre }} <code class="text-sm text-mh-text-muted">/v1/{{ s.slug }}</code></span></span><mh-estado-servicio [estado]="s.estado" /></li>
         }
       </ul>
       <p class="mt-4 text-sm text-mh-text-muted">La frescura de cada servicio se indica en <code>metadatos</code> de cada respuesta. Sin compromisos de disponibilidad (SLA) durante la beta.</p>
@@ -36,6 +38,7 @@ interface EstadoApi {
 })
 export class Estado {
   protected readonly urlApi = URL_API;
+  protected readonly iconos = iconoDeServicio;
   protected readonly servicios = catalogo;
   protected readonly api = signal<{ tipo: 'cargando' | 'ok' | 'error'; datos?: EstadoApi['datos'] }>({ tipo: 'cargando' });
 

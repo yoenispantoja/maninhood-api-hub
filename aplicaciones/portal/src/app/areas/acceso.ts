@@ -1,5 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { CabeceraPagina } from '../compartido/cabecera-pagina';
+import { Icono } from '../compartido/icono';
 
 /**
  * Alta cerrada: 06-SEGURIDAD prohíbe autenticación casera. Hasta decidir el
@@ -8,15 +10,22 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
  */
 @Component({
   selector: 'mh-acceso',
-  imports: [RouterLink],
+  imports: [RouterLink, CabeceraPagina, Icono],
   template: `
-    <div class="contenedor max-w-2xl py-16">
-      <h1 class="text-3xl font-bold">Obtener una clave API</h1>
-      <p class="mt-4 leading-relaxed text-mh-text-muted">La beta es privada y por invitación. El registro abierto y el inicio de sesión se activarán cuando el método de acceso seguro esté terminado y revisado.</p>
-      <ul class="mt-6 list-disc space-y-2 pl-5 text-mh-text-muted">
-        <li>Cada aplicación recibe una clave privada (servidor) y, si la necesita, una pública restringida a sus dominios.</li>
-        <li>Plan Comunidad gratuito durante la beta. No hay planes de pago.</li>
-      </ul>
+    <mh-cabecera-pagina sobretitulo="Acceso" titulo="Obtener una clave API">
+      La beta es privada y por invitación. El registro abierto y el inicio de sesión se activarán cuando el método de acceso seguro esté terminado y revisado.
+    </mh-cabecera-pagina>
+    <div class="contenedor py-12">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div class="tarjeta">
+          <mh-icono nombre="llave" [tamano]="26" class="text-mh-primary" />
+          <p class="mt-4 leading-relaxed text-mh-text-muted">Cada aplicación recibe una clave privada (servidor) y, si la necesita, una pública restringida a sus dominios.</p>
+        </div>
+        <div class="tarjeta">
+          <mh-icono nombre="escudo" [tamano]="26" class="text-mh-primary" />
+          <p class="mt-4 leading-relaxed text-mh-text-muted">Plan Comunidad gratuito durante la beta. No hay planes de pago.</p>
+        </div>
+      </div>
       <p class="mt-8"><a routerLink="/documentacion">Mientras tanto, revisa la documentación</a>.</p>
     </div>
   `,
@@ -25,12 +34,13 @@ export class Acceso {}
 
 @Component({
   selector: 'mh-area-protegida',
-  imports: [RouterLink],
+  imports: [RouterLink, CabeceraPagina],
   template: `
-    <div class="contenedor max-w-2xl py-16">
-      <h1 class="text-3xl font-bold">{{ area === 'administracion' ? 'Administración' : 'Mi cuenta' }}</h1>
-      <p class="mt-4 leading-relaxed text-mh-text-muted">Esta área requiere inicio de sesión, que aún no está disponible. No se muestra ningún dato hasta que exista una sesión segura.</p>
-      <p class="mt-6"><a routerLink="/acceso">Cómo obtener acceso</a></p>
+    <mh-cabecera-pagina sobretitulo="Área protegida" [titulo]="area === 'administracion' ? 'Administración' : 'Mi cuenta'">
+      Esta área requiere inicio de sesión, que aún no está disponible. No se muestra ningún dato hasta que exista una sesión segura.
+    </mh-cabecera-pagina>
+    <div class="contenedor py-12">
+      <p><a routerLink="/acceso">Cómo obtener acceso</a></p>
     </div>
   `,
 })

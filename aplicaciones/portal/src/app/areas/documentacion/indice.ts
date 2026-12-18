@@ -1,17 +1,19 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BloqueCodigo } from '../../compartido/bloque-codigo';
+import { CabeceraPagina } from '../../compartido/cabecera-pagina';
 import { EstadoServicio } from '../../compartido/estado-servicio';
 import { ServicioContrato } from '../../nucleo/contrato';
 import { URL_API } from '../../nucleo/configuracion';
 
 @Component({
   selector: 'mh-indice-documentacion',
-  imports: [RouterLink, BloqueCodigo, EstadoServicio],
+  imports: [RouterLink, BloqueCodigo, EstadoServicio, CabeceraPagina],
   template: `
-    <div class="contenedor grid gap-10 py-12 lg:grid-cols-[14rem_1fr]">
-      <nav aria-label="Documentación" class="lg:sticky lg:top-6 lg:self-start">
-        <ul class="space-y-2 text-sm">
+    <mh-cabecera-pagina sobretitulo="Desarrolladores" titulo="Documentación">Una API REST, una estructura de respuesta y la misma forma de autenticarte en todos los servicios.</mh-cabecera-pagina>
+    <div class="contenedor grid gap-10 py-10 lg:grid-cols-[16rem_1fr]">
+      <nav aria-label="Documentación" class="lg:sticky lg:top-24 lg:self-start">
+        <ul class="space-y-2 rounded-mh-lg border border-mh-border-subtle bg-mh-surface p-5 text-sm">
           <li><a href="/documentacion#introduccion">Introducción</a></li>
           <li><a href="/documentacion#autenticacion">Autenticación</a></li>
           <li><a href="/documentacion#inicio-rapido">Inicio rápido</a></li>
@@ -27,9 +29,9 @@ import { URL_API } from '../../nucleo/configuracion';
         </ul>
       </nav>
 
-      <article class="prosa max-w-3xl">
-        <h1 id="introduccion" class="text-3xl font-bold">Documentación</h1>
-        <p class="mt-4">Todas las rutas de datos cuelgan de <code>/v1</code>, usan <code>GET</code> y devuelven JSON UTF-8 con la misma estructura: <code>exito</code>, <code>datos</code> y <code>metadatos</code>. Propiedades y parámetros están en español y en camelCase; fechas en ISO 8601 (UTC) y monedas en ISO 4217.</p>
+      <article class="prosa min-w-0 max-w-[75ch]">
+        <h2 id="introduccion" class="!mt-0">Introducción</h2>
+        <p>Todas las rutas de datos cuelgan de <code>/v1</code>, usan <code>GET</code> y devuelven JSON UTF-8 con la misma estructura: <code>exito</code>, <code>datos</code> y <code>metadatos</code>. Propiedades y parámetros están en español y en camelCase; fechas en ISO 8601 (UTC) y monedas en ISO 4217.</p>
         <p>Contrato versión {{ contrato.version() || '…' }}. Aún no hay un entorno público: los ejemplos apuntan a la API local (<code>{{ urlApi }}</code>).</p>
 
         <h2 id="autenticacion">Autenticación</h2>
@@ -49,7 +51,7 @@ import { URL_API } from '../../nucleo/configuracion';
         <p>Cada respuesta incluye <code>X-Cuota-Limite</code>, <code>X-Cuota-Restante</code> y <code>X-Cuota-Reinicio</code>. La beta propone 200 unidades diarias por aplicación, 10 peticiones por minuto y 100 unidades para claves públicas; son valores provisionales que se ajustarán al medir. Al superar un límite recibirás <code>429</code> con <code>Retry-After</code>.</p>
 
         <h2 id="errores">Errores</h2>
-        <div class="overflow-x-auto">
+        <div class="relative overflow-x-auto">
           <table class="tabla mb-6">
             <thead><tr><th scope="col">HTTP</th><th scope="col">Códigos</th></tr></thead>
             <tbody>

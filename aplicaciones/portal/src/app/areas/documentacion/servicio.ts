@@ -1,28 +1,29 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BloqueCodigo } from '../../compartido/bloque-codigo';
+import { CabeceraPagina } from '../../compartido/cabecera-pagina';
 import { fragmentos } from '../../compartido/ejemplos';
 import { EstadoServicio } from '../../compartido/estado-servicio';
 import { ServicioContrato } from '../../nucleo/contrato';
 
 @Component({
   selector: 'mh-documentacion-servicio',
-  imports: [RouterLink, BloqueCodigo, EstadoServicio],
+  imports: [RouterLink, BloqueCodigo, EstadoServicio, CabeceraPagina],
   template: `
+    <mh-cabecera-pagina sobretitulo="Documentación · servicio" [titulo]="operacion()?.summary ?? (contrato.operaciones().length > 0 ? 'Servicio no documentado' : 'Servicio')" />
     <div class="contenedor py-12">
       <p class="text-sm"><a routerLink="/documentacion">Documentación</a> / {{ servicio() }}</p>
       @if (operacion(); as o) {
         <div class="mt-4 flex flex-wrap items-center gap-4">
-          <h1 class="text-3xl font-bold">{{ o.summary }}</h1>
+          <code class="rounded-mh-sm bg-mh-surface-muted px-2 py-1 text-mh-link">GET {{ o.ruta }}</code>
           <mh-estado-servicio [estado]="o.estado" />
         </div>
-        <p class="mt-2"><code class="rounded bg-mh-surface-muted px-2 py-1 text-mh-link">GET {{ o.ruta }}</code></p>
         <p class="mt-4 max-w-3xl leading-relaxed text-mh-text-muted">{{ o.description }}</p>
 
-        <div class="mt-10 grid gap-10 xl:grid-cols-[1fr_28rem]">
+        <div class="mt-10 grid gap-10 xl:grid-cols-[minmax(0,1fr)_28rem] [&>*]:min-w-0">
           <section>
             <h2 class="mb-4 text-xl font-semibold">Parámetros</h2>
-            <div class="overflow-x-auto">
+            <div class="relative overflow-x-auto">
               <table class="tabla">
                 <thead><tr><th scope="col">Nombre</th><th scope="col">Requerido</th><th scope="col">Descripción</th><th scope="col">Ejemplo</th></tr></thead>
                 <tbody>
@@ -61,8 +62,7 @@ import { ServicioContrato } from '../../nucleo/contrato';
       } @else if (contrato.error()) {
         <p role="alert" class="mt-6">No se pudo cargar el contrato.</p>
       } @else if (contrato.operaciones().length > 0) {
-        <h1 class="mt-4 text-2xl font-bold">Servicio no documentado</h1>
-        <p class="mt-2 text-mh-text-muted">«{{ servicio() }}» no existe o aún no está disponible. <a routerLink="/servicios">Ver catálogo</a>.</p>
+        <p class="mt-4 text-mh-text-muted">«{{ servicio() }}» no existe o aún no está disponible. <a routerLink="/servicios">Ver catálogo</a>.</p>
       } @else {
         <p class="mt-6 text-mh-text-muted" aria-busy="true">Cargando…</p>
       }

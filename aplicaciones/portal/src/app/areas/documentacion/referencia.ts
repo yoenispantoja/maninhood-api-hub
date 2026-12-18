@@ -1,5 +1,6 @@
 import { Component, type ElementRef, type OnDestroy, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { CabeceraPagina } from '../../compartido/cabecera-pagina';
 import { ServicioTema } from '../../nucleo/tema';
 
 interface ApiScalar {
@@ -14,8 +15,9 @@ interface ApiScalar {
  */
 @Component({
   selector: 'mh-referencia',
-  imports: [RouterLink],
+  imports: [RouterLink, CabeceraPagina],
   template: `
+    <mh-cabecera-pagina sobretitulo="Desarrolladores" titulo="Referencia OpenAPI" />
     <div class="contenedor py-6 text-sm">
       <a routerLink="/documentacion">Documentación</a> / Referencia OpenAPI ·
       <a href="/openapi.json" download>Descargar openapi.json</a>

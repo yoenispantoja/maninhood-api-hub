@@ -12,9 +12,19 @@
 @theme inline {
   --font-sans: var(--mh-font-body);
   --font-mono: var(--mh-font-mono);
+  /* Superficies «profundas» de la web corporativa: fijas en ambos temas (cabecera, hero, pie). */
+  --color-mh-deep: var(--mh-brand-theme-color);
+  --color-mh-deep-raised: var(--mh-brand-secondary-light);
+  --color-mh-mint: var(--mh-brand-primary-light);
+  --color-mh-mint-hover: var(--mh-brand-accent-light);
+  --color-mh-deep-muted: var(--mh-code-muted);
 }
 
 @layer base {
+  html {
+    /* La cabecera es fija: los anclajes no deben quedar tapados por ella. */
+    scroll-padding-top: 5rem;
+  }
   body {
     @apply bg-mh-background text-mh-text font-sans antialiased;
   }
@@ -24,6 +34,10 @@
   :focus-visible {
     outline: 2px solid var(--mh-focus);
     outline-offset: 3px;
+  }
+  /* Sobre superficies profundas el foco de marca claro es el menta, en cualquier tema. */
+  .superficie-profunda :focus-visible {
+    outline-color: var(--mh-brand-primary-light);
   }
   h1, h2, h3 {
     font-family: var(--mh-font-display);
@@ -36,19 +50,34 @@
 
 /* Utilidades propias (Tailwind 4 solo permite @apply de utilidades, no de clases sueltas). */
 @utility contenedor {
-  @apply mx-auto w-full max-w-6xl px-5;
+  /* Contenedor amplio: casi todo el ancho disponible, con márgenes laterales moderados y fluidos. */
+  @apply mx-auto w-full max-w-[1600px] px-[clamp(16px,4vw,48px)];
 }
 @utility boton {
-  @apply inline-flex items-center gap-2 rounded-mh-md border border-mh-border bg-mh-surface px-4 py-2 text-sm font-medium text-mh-text no-underline hover:border-mh-primary hover:no-underline disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-mh-border bg-mh-surface px-5 py-2.5 text-sm font-medium text-mh-text no-underline transition-colors hover:border-mh-primary hover:no-underline disabled:cursor-not-allowed disabled:opacity-60;
 }
 @utility boton-principal {
   @apply boton border-mh-primary bg-mh-primary text-mh-primary-foreground hover:border-mh-primary-hover hover:bg-mh-primary-hover hover:text-mh-primary-foreground;
+}
+/* Pastillas para superficies profundas (texto #0C2924 sobre #5EEAD4 = 10,45:1). */
+@utility boton-menta {
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-mh-mint bg-mh-mint px-6 py-3 text-sm font-semibold text-mh-deep no-underline transition-colors hover:border-mh-mint-hover hover:bg-mh-mint-hover hover:text-mh-deep hover:no-underline;
+}
+@utility boton-contorno {
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/50 px-6 py-3 text-sm font-semibold text-white no-underline transition-colors hover:border-mh-mint hover:text-mh-mint hover:no-underline;
 }
 @utility campo {
   @apply w-full rounded-mh-md border border-mh-border bg-mh-surface px-3 py-2 text-sm text-mh-text;
 }
 @utility etiqueta {
   @apply mb-1 block text-sm font-medium;
+}
+@utility tarjeta {
+  @apply relative rounded-mh-lg border border-mh-border-subtle bg-mh-surface p-6 transition duration-300 hover:-translate-y-1 hover:border-mh-primary hover:shadow-xl hover:shadow-mh-deep/10 motion-reduce:transition-none motion-reduce:hover:translate-y-0;
+}
+/* Etiqueta superior: raya corta y texto en mayúsculas, como en la web corporativa. */
+@utility sobretitulo {
+  @apply inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-mh-link before:h-px before:w-8 before:bg-current before:content-[''];
 }
 
 @layer components {
@@ -66,5 +95,71 @@
   }
   .prosa h2 {
     @apply mt-10 mb-3 text-xl font-semibold;
+  }
+
+  /* Revelado al hacer scroll (directiva mhRevelar). */
+  .revelar {
+    opacity: 0;
+    transform: translateY(28px);
+    transition:
+      opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: var(--retardo, 0ms);
+  }
+  .revelar.revelado {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Cinta de tecnologías: dos copias desplazándose; la segunda es decorativa. */
+  .cinta-pista {
+    animation: cinta 40s linear infinite;
+  }
+  .cinta-pausada .cinta-pista {
+    animation-play-state: paused;
+  }
+
+  /* Pulso suave de los nodos del fondo. */
+  .nodo-pulso {
+    animation: pulso 4s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .parpadeo {
+    animation: parpadeo 1s steps(2, start) infinite;
+  }
+}
+
+@keyframes cinta {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes pulso {
+  50% {
+    opacity: 0.35;
+    transform: scale(1.8);
+  }
+}
+@keyframes parpadeo {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* Todo el movimiento se apaga si el sistema lo pide. */
+@media (prefers-reduced-motion: reduce) {
+  .revelar {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .cinta-pista,
+  .nodo-pulso,
+  .parpadeo {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
   }
 }
