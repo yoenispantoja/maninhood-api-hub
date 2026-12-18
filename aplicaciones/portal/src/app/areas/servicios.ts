@@ -43,7 +43,7 @@ import { catalogo } from '../catalogo';
                 <td class="whitespace-nowrap">
                   @if (s.estado !== 'proximamente') {
                     <a [routerLink]="['/documentacion', s.slug]">Docs</a>
-                    @if (s.slug === 'hora') { · <a [routerLink]="['/widgets']">Widget</a> }
+                    · <a [routerLink]="['/widgets/configurador', s.slug]">Widget</a>
                   }
                 </td>
               </tr>

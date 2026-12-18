@@ -3,7 +3,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/', '**/dist/', '**/.wrangler/', '**/.angular/', '**/public/vendor/', '**/worker-configuration.d.ts'] },
+  { ignores: ['**/node_modules/', '**/dist/', '**/.wrangler/', '**/.angular/', '**/public/vendor/', '**/public/widgets/', '**/worker-configuration.d.ts'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {

@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Fecha inicial: 18/12/2026. **Estado: Fase 3 completada en local (18/12/2026). Nada desplegado. Servicios: hora (cálculo local); efemérides y divisas solo con fixtures. Portal Angular local.**
+Fecha inicial: 18/12/2026. **Estado: Fases 0–4 completadas en local (18/12/2026). Nada desplegado. Servicios: hora (cálculo local); efemérides y divisas solo con fixtures. Portal y widgets locales. La Fase 5 necesita autorización y cuenta de Cloudflare.**
 
 ## Decisiones confirmadas por conversación
 
@@ -20,7 +20,7 @@ Fecha inicial: 18/12/2026. **Estado: Fase 3 completada en local (18/12/2026). Na
 - [x] Fase 1: núcleo + seguridad + vertical de prueba (verificado en local: 51 pruebas de API + 4 de contratos).
 - [x] Fase 2: recolección (local, adaptador simulado). Ninguna fuente real aprobada todavía.
 - [x] Fase 3: portal y consola (local). Cuenta y administración bloqueadas hasta decidir el método de acceso.
-- [ ] Fase 4: widgets.
+- [x] Fase 4: widgets (local; HTML plano y Angular verificados contra la API local).
 - [ ] Fase 5: beta aislada.
 - [ ] Fase 6: expansión/monetización bajo demanda.
 
@@ -44,12 +44,14 @@ Fecha inicial: 18/12/2026. **Estado: Fase 3 completada en local (18/12/2026). Na
 | 18/12/2026 | Fase 1 | Migración D1 `0001_inicial.sql`; claves `mhhub_live_`/`mhhub_pub_` con HMAC-SHA-256 (`SECRETO_CLAVES`); `RegistroCredenciales` D1 en una consulta; `GobernadorCuotas` DO SQLite con transacción síncrona (global/día, app/día, subcuota pública, app/minuto, retención 90 días); `/v1/hora` (Intl/IANA) y `/v1/efemerides` (KV + frescura); ETag/304 con cuota; CORS solo para orígenes registrados de claves públicas; OpenAPI 3.1 generado desde Zod en `documentacion/openapi.json` y servido en `/openapi.json`; `npm run semilla` para el entorno local. Comandos: `npm run lint`, `npm test`, `npm run build`, `npm run semilla` + `wrangler dev` + curl | 55/55 pruebas. Cubiertas T01–T06, T08–T14, T20, T23, T25, T30. curl local: 200 con cuota, 401 sin clave, 403 pública sin origen, 200 con origen registrado. Bundle minificado 509 KiB (114 KiB gzip) | Fase 2 |
 | 18/12/2026 | Fase 2 | Workspace `aplicaciones/recolectores` (Worker con cron `17,47 * * * *`, bundle separado de la API); adaptador simulado de divisas; lectura segura anti-SSRF (`red.ts`); reintentos acotados con Retry-After; bloqueo de solapes con índice único parcial en D1 (migración 0002); presupuesto diario de llamadas/escrituras; publicación con respaldo y sin escritura si no hay cambios; interruptor global. Servicio `/v1/divisas` (tasas cruzadas desde EUR). Ficha `documentacion/fuentes/divisas.md`. Corregido fallo de `prefijoVisible` (podía mostrar casi toda la clave si el sufijo contenía «_»; lo detectó T25) | 79/79 pruebas (4 contratos, 55 API, 20 recolectores). Prueba local: `wrangler dev --test-scheduled` publicó divisas y el segundo disparo devolvió «no le toca» | Fase 3 |
 | 18/12/2026 | Fase 3 | Workspace `aplicaciones/portal` (Angular 22, zoneless, Tailwind 4, rutas lazy): inicio, servicios (búsqueda y filtro), documentación generada desde `openapi.json` (parámetros, respuestas y ejemplos curl/JS/Angular/Python/PHP), referencia Scalar autohospedada (sin telemetría, proxy, IA ni herramientas de Scalar), consola con clave pública escrita por el usuario y no guardada, estado, acceso (alta cerrada), términos/privacidad en borrador, tema claro/oscuro con tokens provisionales. API: CORS abierto solo en `/estado` y `/openapi.json` | 84/84 pruebas (5 nuevas del portal). Build inicial 267 kB (71 kB transferidos). Revisado con capturas a 1440 y 375 px | Fase 4 |
+| 18/12/2026 | Fase 4 | Workspace `aplicaciones/widgets`: `<mh-hub-widget>` con Shadow DOM (hora, divisas, efemérides), atributos en lista permitida, rechazo de claves privadas, color con contraste mínimo, consulta solo si es visible, pausa en pestaña oculta, limpieza al retirarse, Retry-After, parada ante 401/403, deduplicación y memoria por clave+consulta con ETag, render con textContent y enlaces solo https, modo `demostracion` sin red. Bundle `dist/v1.js` 4,2 KiB gzip (límite 30). Portal: galería /widgets y configurador /widgets/configurador/:servicio con vista previa escritorio/móvil y fragmento escapado | 101/101 pruebas (10 widgets, 6 portal). Integración real: página HTML en http://127.0.0.1:8080 con clave pública de la semilla mostró hora, divisas y efemérides desde la API local; el portal Angular usa el mismo bundle | Fase 5 (requiere autorización) |
 
 ## Matriz de pruebas (10-PRUEBAS)
 
 - Cubiertas con pruebas automáticas: T01–T17, T20, T23, T25, T29, T30.
+- Cubiertas también: T18, T19 (widgets).
 - Parcial: T28 (portal revisado a 1440/375 px en claro; falta medir contraste y tablet).
-- Pendientes: T18, T19 (widgets); T21 (necesita cuentas); T22 (deportes); T24, T26, T27, T29 (staging/operación).
+- Pendientes: T21 (necesita cuentas); T22 (deportes); T24, T26, T27, T29 (staging/operación).
 
 ## Hallazgos a verificar
 
@@ -69,4 +71,9 @@ Fecha inicial: 18/12/2026. **Estado: Fase 3 completada en local (18/12/2026). Na
 
 ## Siguiente acción exacta
 
-Fase 4: widgets nativos (hora primero), configurador y snippet. Decisiones pendientes de Yoenis: fuente de divisas (documentacion/fuentes/divisas.md), método de acceso de cuentas y logo/colores oficiales.
+Fase 5 (beta en Cloudflare) NO se inicia sin autorización expresa de Yoenis: requiere su cuenta de Cloudflare (plan Free), crear KV/D1/DO reales, secretos y decidir dominio/DNS. Decisiones pendientes:
+1. Autorizar la Fase 5 y facilitar acceso a la cuenta de Cloudflare (o hacerlo él siguiendo 11-DESPLIEGUE).
+2. Aprobar o no la fuente de divisas (documentacion/fuentes/divisas.md).
+3. Método de acceso de cuentas (invitación de un solo uso o proveedor de identidad gratuito).
+4. Logo oficial y colores HEX de ManinHood.
+5. Verificar el desfase de America/Havana (ver «Hallazgos»).

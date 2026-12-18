@@ -1,0 +1,19 @@
+{
+  "name": "@maninhood/widgets",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "Widgets embebibles (Web Components nativos) de ManinHood API Hub.",
+  "scripts": {
+    "build": "node scripts/construir.ts",
+    "dev": "node scripts/construir.ts --servir",
+    "tipos": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.0.0",
+    "vitest": "^5.1.2"
+  }
+}

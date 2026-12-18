@@ -2,3 +2,4 @@
 public/openapi.json
 public/vendor/
 .angular/
+public/widgets/

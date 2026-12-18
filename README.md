@@ -3,7 +3,7 @@
 Catálogo de información popular mediante API REST y widgets embebibles, todo en español.
 Producto independiente de ManinHood (no es el CMS `maninhood-api`).
 
-> Estado: **Fase 3 completada en local** (ver [ESTADO.md](ESTADO.md)). No hay nada desplegado
+> Estado: **Fases 0 a 4 completadas en local** (ver [ESTADO.md](ESTADO.md)). No hay nada desplegado
 > ni servicios de datos activos. La especificación completa está en [especificaciones/](especificaciones/README.md).
 
 ## Requisitos
@@ -44,6 +44,10 @@ datos de prueba marcados como fixture).
 Portal (otra terminal): `npm run dev:portal` y abre http://localhost:4200. La consola usa la clave
 pública que crea `npm run semilla` (autorizada para ese origen).
 
+Widgets (otra terminal): `npm run dev:widgets` sirve http://127.0.0.1:8080/ejemplos/ (origen autorizado
+para la clave pública de la semilla); sustituye CLAVE_PUBLICA en `ejemplos/index.html`. En el portal:
+/widgets y /widgets/configurador/hora.
+
 Recolector local (otra terminal): `npm run dev:recolectores` y luego
 `curl.exe "http://127.0.0.1:8788/__scheduled?cron=17+*+*+*+*"` para simular el cron. Comparte el
 estado local de la API (`--persist-to`) y publica divisas con el adaptador simulado. Referencia completa en `/openapi.json`.
@@ -61,7 +65,7 @@ aplicaciones/
   api/            Worker REST con Hono: rutas, seguridad (claves HMAC), cuotas (Durable Object),
                   instantáneas KV, migraciones D1 y script de semilla local
   portal/         Angular + Tailwind: inicio, catálogo, documentación, consola, estado
-  widgets/        Web Components (Fase 4, vacío)
+  widgets/        <mh-hub-widget>: Web Component nativo (dist/v1.js, ~4 KiB gzip)
   recolectores/   Worker programado: planificador, adaptadores, publicación en KV
 paquetes/
   contratos/      Esquemas Zod del contrato público (fuente única de verdad)

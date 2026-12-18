@@ -1,0 +1,151 @@
+import { consultar, type Respuesta } from '../nucleo/cliente.js';
+import { ErrorConfiguracion, leerConfiguracion, tipos, type Configuracion } from '../nucleo/configuracion.js';
+import { respuestaDemostracion } from './demostracion.js';
+import { estilos } from './estilos.js';
+import { enlaceSeguro, listar, nodo } from './render.js';
+
+/**
+ * <mh-hub-widget>: componente nativo con Shadow DOM (08-WIDGETS).
+ * Ciclo de vida austero: consulta solo cuando es visible, pausa los
+ * temporizadores si la pestaña se oculta o sale del viewport, respeta
+ * Retry-After, se detiene ante 401/403 y limpia todo al desconectarse (T18/T19).
+ */
+export class MhHubWidget extends HTMLElement {
+  private readonly raiz = this.attachShadow({ mode: 'open' });
+  private configuracion: Configuracion | null = null;
+  private respuesta: Respuesta | null = null;
+  private observador: IntersectionObserver | null = null;
+  private temporizador: ReturnType<typeof setTimeout> | undefined;
+  private tic: ReturnType<typeof setInterval> | undefined;
+  private visible = false;
+  private detenido = false;
+  private proximaConsulta = 0;
+  private avisoActual = '';
+
+  private readonly alCambiarVisibilidad = () => this.reanudarOPausar();
+
+  connectedCallback(): void {
+    this.detenido = false;
+    try {
+      this.configuracion = leerConfiguracion(this);
+    } catch (error) {
+      this.detenido = true;
+      this.pintarEstado(error instanceof ErrorConfiguracion ? error.message : 'Configuración no válida.');
+      return;
+    }
+    this.style.maxWidth = this.configuracion.ancho;
+    this.style.setProperty('--mh-color', this.configuracion.color);
+    this.pintarEstado('Cargando…');
+    document.addEventListener('visibilitychange', this.alCambiarVisibilidad);
+    if ('IntersectionObserver' in window) {
+      this.observador = new IntersectionObserver((entradas) => {
+        this.visible = entradas.some((e) => e.isIntersecting);
+        this.reanudarOPausar();
+      });
+      this.observador.observe(this);
+    } else {
+      this.visible = true;
+      this.reanudarOPausar();
+    }
+  }
+
+  disconnectedCallback(): void {
+    this.detenido = true;
+    this.observador?.disconnect();
+    this.observador = null;
+    document.removeEventListener('visibilitychange', this.alCambiarVisibilidad);
+    this.pausar();
+  }
+
+  private get activo(): boolean {
+    return this.visible && !document.hidden && !this.detenido;
+  }
+
+  private reanudarOPausar(): void {
+    if (!this.activo) return this.pausar();
+    const espera = Math.max(0, this.proximaConsulta - Date.now());
+    this.programar(espera);
+    if (this.configuracion?.tipo === 'hora' && this.respuesta && !this.tic) {
+      this.tic = setInterval(() => this.pintar(), 1000);
+    }
+  }
+
+  private pausar(): void {
+    clearTimeout(this.temporizador);
+    clearInterval(this.tic);
+    this.temporizador = undefined;
+    this.tic = undefined;
+  }
+
+  private programar(ms: number): void {
+    clearTimeout(this.temporizador);
+    this.temporizador = setTimeout(() => void this.cargar(), ms);
+  }
+
+  private async cargar(): Promise<void> {
+    const c = this.configuracion;
+    if (!c || !this.activo) return;
+    if (c.demostracion && !c.clavePublica) {
+      this.respuesta = respuestaDemostracion(c.tipo);
+      this.proximaConsulta = Number.POSITIVE_INFINITY;
+      this.pintar();
+      this.reanudarOPausar();
+      return;
+    }
+    const resultado = await consultar(c.clavePublica ?? '', tipos[c.tipo].ruta, c.filtros);
+    if (this.detenido) return;
+    let siguiente = c.intervaloSegundos;
+    this.avisoActual = '';
+    if (resultado.tipo === 'ok') {
+      this.respuesta = resultado.respuesta;
+    } else if (resultado.estado === 401 || resultado.estado === 403) {
+      // Sin autorización no se muestra nada guardado y no se vuelve a intentar.
+      this.respuesta = null;
+      this.detenido = true;
+      this.pausar();
+      this.pintarEstado('Este widget no está autorizado en este sitio.');
+      return;
+    } else {
+      if (resultado.estado === 429) siguiente = Math.max(resultado.reintentarEn ?? 60, 60);
+      const vigente = this.respuesta && Date.parse(this.respuesta.metadatos.fechaCaducidad) > Date.now();
+      if (!vigente) this.respuesta = null;
+      this.avisoActual = this.respuesta ? 'No se pudo actualizar; se muestran los últimos datos válidos.' : '';
+    }
+    this.proximaConsulta = Date.now() + siguiente * 1000;
+    if (this.respuesta) this.pintar();
+    else this.pintarEstado('Datos no disponibles por ahora.');
+    this.reanudarOPausar();
+  }
+
+  private caja(): HTMLDivElement {
+    const c = this.configuracion;
+    const caja = nodo('div', undefined, `caja ${c?.tema ?? 'claro'} ${c?.distribucion ?? 'tarjeta'}`);
+    caja.setAttribute('role', 'region');
+    caja.setAttribute('aria-label', c ? tipos[c.tipo].titulo : 'Widget de ManinHood API Hub');
+    if (c?.mostrarTitulo) caja.append(nodo('h2', tipos[c.tipo].titulo));
+    return caja;
+  }
+
+  private pintarEstado(mensaje: string): void {
+    const caja = this.caja();
+    const p = nodo('p', mensaje, 'estado');
+    p.setAttribute('role', 'status');
+    caja.append(p);
+    this.raiz.replaceChildren(nodo('style', estilos), caja);
+  }
+
+  private pintar(): void {
+    const c = this.configuracion;
+    const r = this.respuesta;
+    if (!c || !r) return;
+    const caja = this.caja();
+    caja.append(listar(c.tipo, r, Date.now()));
+    const pie = nodo('footer');
+    // La atribución de la fuente es obligatoria y no se puede ocultar.
+    pie.append(enlaceSeguro('Datos de ManinHood API Hub', 'https://github.com/yoenispantoja/maninhood-api-hub'));
+    for (const fuente of r.metadatos.fuentes) pie.append(nodo('span', `Fuente: ${fuente.nombre}`));
+    for (const aviso of [...(r.metadatos.advertencias ?? []), this.avisoActual].filter(Boolean)) pie.append(nodo('span', aviso, 'aviso'));
+    caja.append(pie);
+    this.raiz.replaceChildren(nodo('style', estilos), caja);
+  }
+}
