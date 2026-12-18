@@ -9,12 +9,16 @@
   "compatibility_date": "2026-12-01",
   // Sin telemetría de Wrangler.
   "send_metrics": false,
+  // Bundle minificado: menos bytes que parsear en cada arranque en frío.
+  "minify": true,
   // Sin subdominio workers.dev ni URLs de vista previa hasta aprobar staging.
   "workers_dev": false,
   "preview_urls": false,
   "vars": {
     "MODO": "local",
-    "VERSION_API": "0.0.0"
+    "VERSION_API": "0.1.0",
+    // Peticiones autorizadas por día UTC en toda la plataforma (beta, 06-SEGURIDAD).
+    "LIMITE_GLOBAL_DIARIO": "5000"
   },
   "kv_namespaces": [
     // Instantáneas normalizadas de cada servicio (privadas).

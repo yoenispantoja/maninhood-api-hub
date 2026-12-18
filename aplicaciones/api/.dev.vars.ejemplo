@@ -1,2 +1,4 @@
-# Copiar a .dev.vars (excluido de Git) solo si hace falta un secreto local.
-# Fase 0 no necesita ninguno. Nunca poner aquí credenciales reales.
+# Copiar a .dev.vars (excluido de Git). `npm run semilla` lo crea si no existe.
+# Secreto HMAC para el hash de API Keys. En local cualquier valor largo y aleatorio;
+# en staging/producción se configura con `wrangler secret`, nunca aquí.
+SECRETO_CLAVES=cambia-esto-por-un-valor-aleatorio-largo

@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Fecha inicial: 18/12/2026. **Estado: Fase 0 completada en local (18/12/2026). Nada desplegado; sin servicios de datos.**
+Fecha inicial: 18/12/2026. **Estado: Fase 1 completada en local (18/12/2026). Nada desplegado; solo hora (cálculo local) y efemérides con fixtures.**
 
 ## Decisiones confirmadas por conversación
 
@@ -17,7 +17,7 @@ Fecha inicial: 18/12/2026. **Estado: Fase 0 completada en local (18/12/2026). Na
 ## Fases
 
 - [x] Fase 0: iniciar monorepo local (verificado: lint, test y build pasan).
-- [ ] Fase 1: núcleo + seguridad + vertical de prueba.
+- [x] Fase 1: núcleo + seguridad + vertical de prueba (verificado en local: 51 pruebas de API + 4 de contratos).
 - [ ] Fase 2: recolección y primeros servicios autorizados.
 - [ ] Fase 3: portal y consola.
 - [ ] Fase 4: widgets.
@@ -39,7 +39,18 @@ Fecha inicial: 18/12/2026. **Estado: Fase 0 completada en local (18/12/2026). Na
 | Fecha | Fase | Cambios y comandos verificados | Resultado | Próxima acción |
 |---|---|---|---|---|
 | 18/12/2026 | Especificación | Documentos Markdown preparados | Pendiente código, despliegue y verificación de cuenta | Abrir carpeta nueva en Claude y ejecutar Fase 0 |
-| 18/12/2026 | Fase 0 | Monorepo npm workspaces (`paquetes/contratos`, `aplicaciones/api`); TS 6.0 estricto; ESLint 10; Worker Hono 5 con `/estado` y 404 con sobre de error; KV/D1/DO SQLite emulados (`wrangler.jsonc` con IDs ficticios, `workers_dev` y `preview_urls` desactivados, sin telemetría); CI solo en PR/manual con acciones fijadas por SHA. Comandos: `npm ci`, `npm run lint`, `npm test`, `npm run build` (dry-run), `wrangler dev` + curl a `/estado` | Lint y tipos OK; 7/7 pruebas (2 contratos, 5 API en workerd: estado, 404, KV, D1, DO); bundle 47 KiB (12 KiB gzip). Verificado en Linux con Node 22.23 y npm 11.21; falta confirmarlo en Windows | Yoenis: `npm ci` + `npm test` en D:\xampp2. Luego Fase 1 |
+| 18/12/2026 | Fase 0 | Monorepo npm workspaces (`paquetes/contratos`, `aplicaciones/api`); TS 6.0 estricto; ESLint 10; Worker Hono 5 con `/estado` y 404 con sobre de error; KV/D1/DO SQLite emulados (`wrangler.jsonc` con IDs ficticios, `workers_dev` y `preview_urls` desactivados, sin telemetría); CI solo en PR/manual con acciones fijadas por SHA. Comandos: `npm ci`, `npm run lint`, `npm test`, `npm run build` (dry-run), `wrangler dev` + curl a `/estado` | Lint y tipos OK; 7/7 pruebas (2 contratos, 5 API en workerd: estado, 404, KV, D1, DO); bundle 47 KiB (12 KiB gzip). Verificado en Linux con Node 22.23 y npm 11.21; falta confirmarlo en Windows | Fase 1 |
+
+| 18/12/2026 | Fase 1 | Migración D1 `0001_inicial.sql`; claves `mhhub_live_`/`mhhub_pub_` con HMAC-SHA-256 (`SECRETO_CLAVES`); `RegistroCredenciales` D1 en una consulta; `GobernadorCuotas` DO SQLite con transacción síncrona (global/día, app/día, subcuota pública, app/minuto, retención 90 días); `/v1/hora` (Intl/IANA) y `/v1/efemerides` (KV + frescura); ETag/304 con cuota; CORS solo para orígenes registrados de claves públicas; OpenAPI 3.1 generado desde Zod en `documentacion/openapi.json` y servido en `/openapi.json`; `npm run semilla` para el entorno local. Comandos: `npm run lint`, `npm test`, `npm run build`, `npm run semilla` + `wrangler dev` + curl | 55/55 pruebas. Cubiertas T01–T06, T08–T14, T20, T23, T25, T30. curl local: 200 con cuota, 401 sin clave, 403 pública sin origen, 200 con origen registrado. Bundle minificado 509 KiB (114 KiB gzip) | Fase 2 |
+
+## Matriz de pruebas (10-PRUEBAS)
+
+- Cubiertas con pruebas automáticas: T01, T02, T03, T04, T05, T06, T08, T09, T10, T11, T12, T13, T14, T20, T23, T25, T30.
+- Pendientes: T07, T15, T16 (recolección, Fase 2); T17–T19 (recolector y widgets); T21, T28 (portal); T22 (deportes); T24, T26, T27, T29 (staging/operación).
+
+## Hallazgo a verificar
+
+- `America/Havana` el 18/12/2026: workerd (Wrangler 4.176) devuelve UTC−04:00 y Node 22.23 (tzdata 2026e) UTC−05:00. El servicio depende de la base IANA del entorno de ejecución; comprobar qué versión trae workerd y la normativa vigente en Cuba antes de publicar.
 
 ## Notas técnicas de Fase 0
 
@@ -52,4 +63,4 @@ Fecha inicial: 18/12/2026. **Estado: Fase 0 completada en local (18/12/2026). Na
 
 ## Siguiente acción exacta
 
-Fase 1 (pendiente de aprobación de Yoenis): migración D1 inicial, middleware de clave/cuota fail-closed, gobernador DO atómico, servicio `hora` con fixtures y OpenAPI generado desde los contratos. Leer 04, 05 y 06 antes de empezar.
+Fase 2: recolectores con adaptador mock, planificador, validación, publicación con respaldo y conservación del último válido (T07, T15, T16). Ningún proveedor real sin licencia verificada.

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "servicio": "efemerides",
+  "segmento": "07-22",
+  "versionDatos": "fixture-efemerides-07-22-v1",
+  "fechaActualizacion": "2026-12-18T00:00:00Z",
+  "fechaCaducidad": "2036-12-31T00:00:00Z",
+  "fechaLimite": "2036-12-31T00:00:00Z",
+  "esFixture": true,
+  "fuentes": [
+    {
+      "nombre": "Fixture de ManinHood API Hub",
+      "enlace": "https://github.com/yoenispantoja/maninhood-api-hub",
+      "atribucion": "Datos ficticios para pruebas; no describen hechos reales"
+    }
+  ],
+  "datos": [
+    { "anio": 1901, "titulo": "Fixture 1: acontecimiento ficticio", "descripcion": "Texto de prueba sin validez histórica.", "categoria": "historia" },
+    { "anio": 1950, "titulo": "Fixture 2: acontecimiento ficticio", "descripcion": "Texto de prueba sin validez histórica.", "categoria": "ciencia" },
+    { "anio": 1975, "titulo": "Fixture 3: acontecimiento ficticio", "descripcion": "Texto de prueba sin validez histórica.", "categoria": "cultura" },
+    { "anio": 2001, "titulo": "Fixture 4: acontecimiento ficticio", "descripcion": "Texto de prueba sin validez histórica.", "categoria": "deporte" }
+  ]
+}

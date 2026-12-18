@@ -1,0 +1,88 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { esquemaDatosEfemerides, esquemaDatosHora, esquemaRespuestaExito } from '@maninhood/contratos';
+import { horaEnZona } from '../src/servicios/hora.js';
+import { activarServicio, crearAplicacion, guardarEfemerides, pedir } from './ayudantes.js';
+
+let clave = '';
+beforeAll(async () => {
+  await activarServicio('efemerides');
+  await guardarEfemerides();
+  ({ clave } = await crearAplicacion({ limiteDiario: 1000 }));
+});
+
+describe('/v1/hora', () => {
+  it('devuelve hora por zona con el contrato y fuente local', async () => {
+    const r = await pedir('/v1/hora?zonas=America/Havana,Europe/Madrid', { clave });
+    expect(r.status).toBe(200);
+    expect(r.headers.get('Content-Type')).toContain('application/json');
+    expect(r.headers.get('Cache-Control')).toBe('private, no-cache');
+    const cuerpo = esquemaRespuestaExito(esquemaDatosHora).parse(await r.json());
+    expect(cuerpo.datos.map((d) => d.zona)).toEqual(['America/Havana', 'Europe/Madrid']);
+    expect(cuerpo.metadatos.fuentes[0]?.nombre).toContain('cálculo local');
+  });
+
+  it('campos proyecta solo datos y conserva el campo mínimo zona', async () => {
+    const cuerpo = await (await pedir('/v1/hora?campos=hora', { clave })).json<{ datos: object[] }>();
+    expect(Object.keys(cuerpo.datos[0] ?? {}).sort()).toEqual(['hora', 'zona']);
+  });
+
+  it('zona inexistente → 422 ZONA_NO_ADMITIDA', async () => {
+    const r = await pedir('/v1/hora?zonas=Marte/Olympus', { clave });
+    expect(r.status).toBe(422);
+    expect(await r.json()).toMatchObject({ error: { codigo: 'ZONA_NO_ADMITIDA' } });
+  });
+
+  it('T23: cambio de horario de verano (Nueva York, 8 de marzo de 2026)', () => {
+    expect(horaEnZona(new Date('2026-03-08T06:30:00Z'), 'America/New_York').fechaHora).toBe('2026-03-08T01:30:00-05:00');
+    expect(horaEnZona(new Date('2026-03-08T07:30:00Z'), 'America/New_York').fechaHora).toBe('2026-03-08T03:30:00-04:00');
+    expect(horaEnZona(new Date('2026-12-18T12:00:00Z'), 'UTC')).toMatchObject({ desplazamientoUtc: '+00:00', diaSemana: 'viernes' });
+  });
+});
+
+describe('T11: validación temprana de filtros', () => {
+  it.each([
+    ['/v1/hora?desconocido=1', 400, 'PARAMETRO_NO_VALIDO'],
+    ['/v1/hora?zonas=UTC&zonas=UTC', 400, 'PARAMETRO_NO_VALIDO'],
+    ['/v1/hora?zonas=A/B,C/D,E/F,G/H,I/J', 400, 'PARAMETRO_NO_VALIDO'],
+    ['/v1/hora?campos=inexistente', 400, 'PARAMETRO_NO_VALIDO'],
+    ['/v1/efemerides?dia=22', 400, 'PARAMETRO_NO_VALIDO'],
+    ['/v1/efemerides?dia=1e1&mes=7', 400, 'PARAMETRO_NO_VALIDO'],
+    ['/v1/efemerides?dia=22&mes=7&cantidad=51', 400, 'PARAMETRO_NO_VALIDO'],
+    ['/v1/efemerides?dia=30&mes=2', 422, 'FECHA_NO_ADMITIDA'],
+    [`/v1/hora?${Array.from({ length: 11 }, (_, i) => `p${i}=1`).join('&')}`, 400, 'CONSULTA_EXCESIVA'],
+    [`/v1/hora?zonas=${'A'.repeat(2100)}`, 400, 'CONSULTA_EXCESIVA'],
+  ])('%s → %i %s', async (ruta, estado, codigo) => {
+    const r = await pedir(ruta, { clave });
+    expect(r.status).toBe(estado);
+    expect(await r.json()).toMatchObject({ error: { codigo } });
+  });
+
+  it('servicio inexistente → 404 SERVICIO_NO_ENCONTRADO', async () => {
+    expect(await (await pedir('/v1/no-existe', { clave })).json()).toMatchObject({ error: { codigo: 'SERVICIO_NO_ENCONTRADO' } });
+  });
+});
+
+describe('/v1/efemerides', () => {
+  it('sirve el fixture marcado como datos de prueba', async () => {
+    const r = await pedir('/v1/efemerides?dia=22&mes=7', { clave });
+    expect(r.status).toBe(200);
+    const cuerpo = esquemaRespuestaExito(esquemaDatosEfemerides).parse(await r.json());
+    expect(cuerpo.metadatos.advertencias).toContain('Datos de prueba (fixture), sin validez real.');
+    expect(cuerpo.metadatos.versionDatos).toBe('fixture-efemerides-07-22-v1');
+  });
+
+  it('el 29 de febrero es una fecha admitida (sin datos aún → 503, no 422)', async () => {
+    expect((await pedir('/v1/efemerides?dia=29&mes=2', { clave })).status).toBe(503);
+  });
+
+  it('filtra por categoría y pagina de forma estable', async () => {
+    const filtrado = await (await pedir('/v1/efemerides?dia=22&mes=7&categoria=ciencia', { clave })).json<{ datos: { categoria: string }[] }>();
+    expect(filtrado.datos.every((e) => e.categoria === 'ciencia')).toBe(true);
+    const pagina2 = await (await pedir('/v1/efemerides?dia=22&mes=7&cantidad=3&pagina=2', { clave })).json<{
+      datos: unknown[];
+      metadatos: { paginacion: object };
+    }>();
+    expect(pagina2.datos).toHaveLength(1);
+    expect(pagina2.metadatos.paginacion).toEqual({ pagina: 2, cantidad: 1, hayMas: false });
+  });
+});

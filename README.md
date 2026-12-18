@@ -3,7 +3,7 @@
 Catálogo de información popular mediante API REST y widgets embebibles, todo en español.
 Producto independiente de ManinHood (no es el CMS `maninhood-api`).
 
-> Estado: **Fase 0 completada en local** (ver [ESTADO.md](ESTADO.md)). No hay nada desplegado
+> Estado: **Fase 1 completada en local** (ver [ESTADO.md](ESTADO.md)). No hay nada desplegado
 > ni servicios de datos activos. La especificación completa está en [especificaciones/](especificaciones/README.md).
 
 ## Requisitos
@@ -24,14 +24,22 @@ npm ci            # instala exactamente lo del lockfile
 npm run lint      # ESLint + comprobación de tipos (genera los tipos de Wrangler)
 npm test          # Vitest; la API corre dentro de workerd con bindings emulados
 npm run build     # empaqueta el Worker en aplicaciones/api/dist sin subir nada
+npm run semilla   # D1/KV locales: migraciones, aplicación de desarrollo, 2 claves y fixtures
 npm run dev       # API local en http://127.0.0.1:8787
+npm run documentacion:generar   # regenera documentacion/openapi.json desde los esquemas Zod
 ```
 
-Prueba rápida con la API en marcha:
+`npm run semilla` crea `aplicaciones/api/.dev.vars` con un secreto aleatorio (Git lo ignora) y
+muestra una sola vez una clave privada y otra pública. Con la API en marcha:
 
 ```powershell
 curl.exe -i http://127.0.0.1:8787/estado
+curl.exe -i -H "X-API-Key: <clave privada>" "http://127.0.0.1:8787/v1/hora?zonas=America/Havana,Europe/Madrid"
+curl.exe -H "X-API-Key: <clave privada>" "http://127.0.0.1:8787/v1/efemerides?dia=22&mes=7"
 ```
+
+Servicios disponibles: `/v1/hora` (cálculo local) y `/v1/efemerides` (solo datos de prueba marcados
+como fixture). Referencia completa en `/openapi.json`.
 
 Para desactivar la telemetría de Wrangler en la sesión: `$env:WRANGLER_SEND_METRICS = 'false'`
 (la configuración del Worker ya la desactiva con `send_metrics: false`).
@@ -43,13 +51,15 @@ No ejecutes `wrangler deploy`, `wrangler login` ni migraciones remotas sin autor
 
 ```text
 aplicaciones/
-  api/            Worker REST con Hono (rutas, errores, gobernador de cuotas DO)
+  api/            Worker REST con Hono: rutas, seguridad (claves HMAC), cuotas (Durable Object),
+                  instantáneas KV, migraciones D1 y script de semilla local
   portal/         Angular + Tailwind (Fase 3, vacío)
   widgets/        Web Components (Fase 4, vacío)
   recolectores/   Recolectores programados (Fase 2, vacío)
 paquetes/
   contratos/      Esquemas Zod del contrato público (fuente única de verdad)
-pruebas/fixtures/ Datos ficticios identificados (desde Fase 1)
+pruebas/fixtures/ Datos ficticios identificados (efemérides 22/07)
+documentacion/    openapi.json generado desde los contratos
 infraestructura/  .env.ejemplo con nombres ficticios
 especificaciones/ Documentos 01–11 del producto
 ```

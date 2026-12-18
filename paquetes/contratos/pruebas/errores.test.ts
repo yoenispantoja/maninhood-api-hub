@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { esquemaRespuestaError } from '../src/index.js';
+import { esquemaRespuestaError } from '../src/index.ts';
 
 describe('esquemaRespuestaError', () => {
   it('acepta el sobre de error documentado en 04-CONTRATO-REST', () => {

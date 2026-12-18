@@ -1,24 +1,22 @@
-import { exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { esquemaRespuestaEstado, esquemaRespuestaError } from '@maninhood/contratos';
+import { esquemaRespuestaEstado, esquemaRespuestaError, generarOpenApi } from '@maninhood/contratos';
+import { pedir } from './ayudantes.js';
 
-const base = 'http://local.test';
-
-describe('GET /estado', () => {
-  it('responde 200 con el contrato de estado y un id de petición', async () => {
-    const respuesta = await exports.default.fetch(`${base}/estado`);
-    expect(respuesta.status).toBe(200);
-    expect(respuesta.headers.get('X-Id-Peticion')).toBeTruthy();
-    const cuerpo = esquemaRespuestaEstado.parse(await respuesta.json());
-    expect(cuerpo.datos.entorno).toBe('local');
+describe('rutas públicas sin datos', () => {
+  it('GET /estado responde 200 con el contrato y un id de petición', async () => {
+    const r = await pedir('/estado');
+    expect(r.status).toBe(200);
+    expect(r.headers.get('X-Id-Peticion')).toBeTruthy();
+    expect(esquemaRespuestaEstado.parse(await r.json()).datos.entorno).toBe('local');
   });
-});
 
-describe('rutas desconocidas', () => {
-  it('devuelven 404 con el sobre de error público', async () => {
-    const respuesta = await exports.default.fetch(`${base}/v1/no-existe`);
-    expect(respuesta.status).toBe(404);
-    const cuerpo = esquemaRespuestaError.parse(await respuesta.json());
-    expect(cuerpo.error.codigo).toBe('SERVICIO_NO_ENCONTRADO');
+  it('GET /openapi.json sirve el mismo documento que el versionado', async () => {
+    expect(await (await pedir('/openapi.json')).json()).toEqual(JSON.parse(JSON.stringify(generarOpenApi())));
+  });
+
+  it('rutas desconocidas → 404 con el sobre de error', async () => {
+    const r = await pedir('/no-existe');
+    expect(r.status).toBe(404);
+    expect(esquemaRespuestaError.parse(await r.json()).error.codigo).toBe('RECURSO_NO_ENCONTRADO');
   });
 });

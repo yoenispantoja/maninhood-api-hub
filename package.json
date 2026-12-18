@@ -17,7 +17,9 @@
     "lint": "eslint . && npm run tipos",
     "tipos": "npm run tipos --workspaces",
     "test": "npm run test --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces --if-present",
+    "documentacion:generar": "npm run documentacion:generar --workspace paquetes/contratos",
+    "semilla": "npm run semilla --workspace aplicaciones/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

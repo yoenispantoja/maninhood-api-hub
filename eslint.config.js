@@ -10,6 +10,8 @@ export default tseslint.config(
     rules: {
       // Evita que se cuelen trazas de depuración en el Worker público.
       'no-console': ['error', { allow: ['warn', 'error'] }],
+      // Permite descartar propiedades con desestructuración ({ $schema, ...resto }).
+      '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
     },
   },
 );

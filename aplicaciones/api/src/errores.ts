@@ -8,11 +8,13 @@ export function responderError(
   estadoHttp: ContentfulStatusCode,
   codigo: CodigoError,
   mensaje: string,
+  servicio?: string,
 ): Response {
   const cuerpo: RespuestaError = {
     exito: false,
     error: { codigo, mensaje },
-    metadatos: { version: '1', idPeticion: c.get('idPeticion') ?? 'desconocido' },
+    metadatos: { ...(servicio && { servicio }), version: '1', idPeticion: c.get('idPeticion') ?? 'desconocido' },
   };
+  c.header('Cache-Control', 'no-store');
   return c.json(cuerpo, estadoHttp);
 }
