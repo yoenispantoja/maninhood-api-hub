@@ -1,0 +1,69 @@
+# ManinHood API Hub
+
+Catálogo de información popular mediante API REST y widgets embebibles, todo en español.
+Producto independiente de ManinHood (no es el CMS `maninhood-api`).
+
+> Estado: **Fase 0 completada en local** (ver [ESTADO.md](ESTADO.md)). No hay nada desplegado
+> ni servicios de datos activos. La especificación completa está en [especificaciones/](especificaciones/README.md).
+
+## Requisitos
+
+- Node.js **24 LTS** (válido también 22.22.3 o superior dentro de la rama 22).
+- npm **11 o superior** (viene con Node 24). npm 10 falla al resolver las dependencias de Vitest.
+- No hace falta cuenta de Cloudflare: KV, D1 y Durable Objects se emulan en local.
+
+## Comandos (Windows PowerShell)
+
+```powershell
+# Solo la primera vez:
+Set-Location 'D:\xampp2'
+git clone https://github.com/yoenispantoja/maninhood-api-hub.git
+Set-Location 'D:\xampp2\maninhood-api-hub'
+
+npm ci            # instala exactamente lo del lockfile
+npm run lint      # ESLint + comprobación de tipos (genera los tipos de Wrangler)
+npm test          # Vitest; la API corre dentro de workerd con bindings emulados
+npm run build     # empaqueta el Worker en aplicaciones/api/dist sin subir nada
+npm run dev       # API local en http://127.0.0.1:8787
+```
+
+Prueba rápida con la API en marcha:
+
+```powershell
+curl.exe -i http://127.0.0.1:8787/estado
+```
+
+Para desactivar la telemetría de Wrangler en la sesión: `$env:WRANGLER_SEND_METRICS = 'false'`
+(la configuración del Worker ya la desactiva con `send_metrics: false`).
+
+`npm run build` usa `wrangler deploy --dry-run`: solo genera el bundle, no contacta con Cloudflare.
+No ejecutes `wrangler deploy`, `wrangler login` ni migraciones remotas sin autorización (11-DESPLIEGUE).
+
+## Estructura
+
+```text
+aplicaciones/
+  api/            Worker REST con Hono (rutas, errores, gobernador de cuotas DO)
+  portal/         Angular + Tailwind (Fase 3, vacío)
+  widgets/        Web Components (Fase 4, vacío)
+  recolectores/   Recolectores programados (Fase 2, vacío)
+paquetes/
+  contratos/      Esquemas Zod del contrato público (fuente única de verdad)
+pruebas/fixtures/ Datos ficticios identificados (desde Fase 1)
+infraestructura/  .env.ejemplo con nombres ficticios
+especificaciones/ Documentos 01–11 del producto
+```
+
+## Versiones fijadas (verificadas el 18/12/2026)
+
+| Paquete | Versión | Motivo |
+|---|---|---|
+| TypeScript | ~6.0.3 | Angular 22 y typescript-eslint aún no admiten TypeScript 7 |
+| Hono | ^5.0.3 | |
+| Zod | ^4.6.7 | |
+| Wrangler | ^4.176.0 | Requiere Node >= 22.19 |
+| Vitest | ^5.1.2 | Con `@cloudflare/vitest-plugin` (sustituye al obsoleto `vitest-pool-workers`) |
+| ESLint | ^10.17.0 | Configuración plana + typescript-eslint estricto |
+
+Licencias de dependencias revisadas: MIT, Apache-2.0, BSD, ISC, BlueOak, CC0 y MPL-2.0. La única
+LGPL (`@img/sharp-libvips`) llega a través de Miniflare, es solo de desarrollo y no entra en el bundle.

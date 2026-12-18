@@ -1,0 +1,15 @@
+// Configuración única de lint para todo el monorepo (flat config).
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+
+export default tseslint.config(
+  { ignores: ['**/node_modules/', '**/dist/', '**/.wrangler/', '**/worker-configuration.d.ts'] },
+  js.configs.recommended,
+  ...tseslint.configs.strict,
+  {
+    rules: {
+      // Evita que se cuelen trazas de depuración en el Worker público.
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+    },
+  },
+);

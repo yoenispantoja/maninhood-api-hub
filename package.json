@@ -1,0 +1,32 @@
+{
+  "name": "maninhood-api-hub",
+  "private": true,
+  "description": "ManinHood API Hub: catálogo de información popular mediante REST y widgets embebibles.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0",
+    "npm": ">=11"
+  },
+  "workspaces": [
+    "paquetes/contratos",
+    "aplicaciones/api"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace aplicaciones/api",
+    "lint": "eslint . && npm run tipos",
+    "tipos": "npm run tipos --workspaces",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0"
+  },
+  "allowScripts": {
+    "workerd@1.20261216.1": true,
+    "esbuild@0.28.2": true
+  }
+}

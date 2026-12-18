@@ -1,0 +1,23 @@
+# Dependencias y artefactos
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# Estado local de Wrangler (D1/KV/DO emulados)
+.wrangler/
+
+# Secretos locales: nunca al repositorio
+.env
+.env.*
+!.env.ejemplo
+.dev.vars
+.dev.vars.*
+!.dev.vars.ejemplo
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Tipos generados por `wrangler types` (se regeneran en `npm run tipos`)
+worker-configuration.d.ts

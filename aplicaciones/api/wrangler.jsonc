@@ -1,0 +1,37 @@
+// Configuración del Worker REST. FASE 0: solo uso LOCAL (wrangler dev / vitest).
+// Los identificadores de KV y D1 son marcadores ficticios: Wrangler los emula en
+// .wrangler/ y nunca se usan contra Cloudflare. Sustituirlos exige autorización
+// expresa de Yoenis (ver especificaciones/11-DESPLIEGUE.md).
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "maninhood-api-hub-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Sin telemetría de Wrangler.
+  "send_metrics": false,
+  // Sin subdominio workers.dev ni URLs de vista previa hasta aprobar staging.
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "MODO": "local",
+    "VERSION_API": "0.0.0"
+  },
+  "kv_namespaces": [
+    // Instantáneas normalizadas de cada servicio (privadas).
+    { "binding": "DATOS_KV", "id": "00000000000000000000000000000000" }
+  ],
+  "d1_databases": [
+    // Identidades, aplicaciones, claves y catálogo.
+    {
+      "binding": "REGISTRO_D1",
+      "database_name": "maninhood-registro-local",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migraciones"
+    }
+  ],
+  "durable_objects": {
+    // Gobernador central de cuotas (autoridad de consumo).
+    "bindings": [{ "name": "CUOTAS_DO", "class_name": "GobernadorCuotas" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GobernadorCuotas"] }]
+}

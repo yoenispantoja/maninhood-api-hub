@@ -1,0 +1,2 @@
+# Copiar a .dev.vars (excluido de Git) solo si hace falta un secreto local.
+# Fase 0 no necesita ninguno. Nunca poner aquí credenciales reales.
