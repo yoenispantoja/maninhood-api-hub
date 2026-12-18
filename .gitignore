@@ -24,3 +24,6 @@ worker-configuration.d.ts
 
 # Herramientas locales del asistente
 .atl/
+
+# Claves reales de staging
+.claves-staging.txt

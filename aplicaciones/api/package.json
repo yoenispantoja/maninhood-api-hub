@@ -9,7 +9,8 @@
     "tipos": "wrangler types && tsc -p tsconfig.json",
     "test": "vitest run",
     "build": "wrangler deploy --dry-run --outdir dist",
-    "semilla": "node scripts/semilla-local.ts"
+    "semilla": "node scripts/semilla-local.ts",
+    "semilla:staging": "node scripts/semilla-staging.ts"
   },
   "dependencies": {
     "@maninhood/contratos": "*",

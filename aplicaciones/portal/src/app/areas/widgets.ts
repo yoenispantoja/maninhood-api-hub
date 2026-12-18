@@ -40,7 +40,7 @@ export class Widgets {
     { tipo: 'divisas', titulo: 'Tipos de cambio', icono: 'divisas' as const },
     { tipo: 'efemerides', titulo: 'Efemérides', icono: 'calendario' as const },
   ];
-  protected readonly instalacion = `<!-- Script de widgets (aún sin host público: en local se sirve desde el portal) -->
+  protected readonly instalacion = `<!-- Script de widgets (en staging y en local se sirve desde el portal) -->
 <script src="/widgets/v1.js" defer></script>
 
 <mh-hub-widget tipo="hora" clave-publica="mhhub_pub_TU_CLAVE_PUBLICA"

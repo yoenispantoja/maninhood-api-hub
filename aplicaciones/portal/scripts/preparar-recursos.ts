@@ -5,7 +5,8 @@ import { execSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 
 const desde = (ruta: string) => new URL(ruta, import.meta.url);
-const widgets = desde('../../widgets/dist/v1.js');
+// MH_WIDGETS permite usar un bundle compilado para otro entorno (staging) sin tocar dist/v1.js.
+const widgets = process.env['MH_WIDGETS'] ? new URL(`file:///${process.env['MH_WIDGETS'].replace(/\\/g, '/')}`) : desde('../../widgets/dist/v1.js');
 if (!existsSync(widgets)) execSync('npm run build --workspace aplicaciones/widgets', { cwd: desde('../../../'), stdio: 'inherit' });
 
 mkdirSync(desde('../public/vendor/scalar/'), { recursive: true });

@@ -1,0 +1,2 @@
+# SPA de Angular: toda ruta desconocida sirve index.html (el router resuelve la ruta).
+/* /index.html 200

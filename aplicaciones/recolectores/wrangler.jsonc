@@ -43,12 +43,12 @@
         "MAXIMO_ESCRITURAS_DIA": "100"
       },
       "triggers": { "crons": ["17,47 * * * *"] },
-      "kv_namespaces": [{ "binding": "DATOS_KV", "id": "REEMPLAZAR_ID_KV_STAGING" }],
+      "kv_namespaces": [{ "binding": "DATOS_KV", "id": "7e28e4cb01a94ebe8453f14d10ffa0ab" }],
       "d1_databases": [
         {
           "binding": "REGISTRO_D1",
           "database_name": "maninhood-registro-staging",
-          "database_id": "REEMPLAZAR_ID_D1_STAGING",
+          "database_id": "699a438b-1f7d-4054-b0b2-b5790f93bca7",
           "migrations_dir": "../api/migraciones"
         }
       ]

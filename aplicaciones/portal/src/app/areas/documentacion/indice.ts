@@ -4,7 +4,7 @@ import { BloqueCodigo } from '../../compartido/bloque-codigo';
 import { CabeceraPagina } from '../../compartido/cabecera-pagina';
 import { EstadoServicio } from '../../compartido/estado-servicio';
 import { ServicioContrato } from '../../nucleo/contrato';
-import { URL_API } from '../../nucleo/configuracion';
+import { ENTORNO, URL_API } from '../../nucleo/configuracion';
 
 @Component({
   selector: 'mh-indice-documentacion',
@@ -32,7 +32,7 @@ import { URL_API } from '../../nucleo/configuracion';
       <article class="prosa min-w-0 max-w-[75ch]">
         <h2 id="introduccion" class="!mt-0">Introducción</h2>
         <p>Todas las rutas de datos cuelgan de <code>/v1</code>, usan <code>GET</code> y devuelven JSON UTF-8 con la misma estructura: <code>exito</code>, <code>datos</code> y <code>metadatos</code>. Propiedades y parámetros están en español y en camelCase; fechas en ISO 8601 (UTC) y monedas en ISO 4217.</p>
-        <p>Contrato versión {{ contrato.version() || '…' }}. Aún no hay un entorno público: los ejemplos apuntan a la API local (<code>{{ urlApi }}</code>).</p>
+        <p>Contrato versión {{ contrato.version() || '…' }}. {{ esStaging ? 'Entorno de pruebas (staging, sin garantías): los ejemplos apuntan a' : 'Aún no hay un entorno público: los ejemplos apuntan a la API local' }} (<code>{{ urlApi }}</code>).</p>
 
         <h2 id="autenticacion">Autenticación</h2>
         <p>Envía tu clave en la cabecera <code>X-API-Key</code>, nunca en la URL. Hay dos tipos:</p>
@@ -82,6 +82,7 @@ import { URL_API } from '../../nucleo/configuracion';
 export class IndiceDocumentacion {
   protected readonly contrato = inject(ServicioContrato);
   protected readonly urlApi = URL_API;
+  protected readonly esStaging = ENTORNO === 'staging';
   protected readonly inicioRapido = `curl -i '${URL_API}/v1/hora?zonas=America/Havana,Europe/Madrid' \\\n  -H "X-API-Key: \${MH_CLAVE_API}"`;
   protected readonly ejemploError = `{
   "exito": false,

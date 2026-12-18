@@ -9,7 +9,7 @@ const LIMITE_GZIP = 30 * 1024;
 const raiz = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const opciones = {
   entryPoints: [`${raiz}src/index.ts`],
-  outfile: `${raiz}dist/v1.js`,
+  outfile: process.env['MH_SALIDA'] ?? `${raiz}dist/v1.js`,
   bundle: true,
   minify: true,
   format: 'iife' as const,
