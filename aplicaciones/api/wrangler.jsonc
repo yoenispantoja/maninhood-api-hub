@@ -37,5 +37,34 @@
     // Gobernador central de cuotas (autoridad de consumo).
     "bindings": [{ "name": "CUOTAS_DO", "class_name": "GobernadorCuotas" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GobernadorCuotas"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GobernadorCuotas"] }],
+  // FASE 5 (preparado, NO desplegado): entorno staging aislado. Los bindings no se
+  // heredan: KV y D1 propios, con IDs a sustituir por los que devuelva
+  // `wrangler kv namespace create` / `wrangler d1 create` en la cuenta de Yoenis.
+  // Sin dominio propio: solo el subdominio gratuito workers.dev (cero DNS).
+  "env": {
+    "staging": {
+      "name": "maninhood-api-hub-api-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "vars": {
+        "MODO": "staging",
+        "VERSION_API": "0.1.0",
+        // Presupuesto mínimo en staging (11-DESPLIEGUE): cuenta en las cuotas de la cuenta.
+        "LIMITE_GLOBAL_DIARIO": "1000"
+      },
+      "kv_namespaces": [{ "binding": "DATOS_KV", "id": "REEMPLAZAR_ID_KV_STAGING" }],
+      "d1_databases": [
+        {
+          "binding": "REGISTRO_D1",
+          "database_name": "maninhood-registro-staging",
+          "database_id": "REEMPLAZAR_ID_D1_STAGING",
+          "migrations_dir": "migraciones"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [{ "name": "CUOTAS_DO", "class_name": "GobernadorCuotas" }]
+      }
+    }
+  }
 }

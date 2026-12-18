@@ -27,5 +27,31 @@
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "../api/migraciones"
     }
-  ]
+  ],
+  // FASE 5 (preparado, NO desplegado): staging con los mismos KV/D1 de staging de la
+  // API. Sin subdominio público: el recolector solo se dispara por cron. La
+  // recolección sigue apagada hasta aprobar una fuente real.
+  "env": {
+    "staging": {
+      "name": "maninhood-api-hub-recolectores-staging",
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": {
+        "MODO": "staging",
+        "RECOLECCION_HABILITADA": "false",
+        "MAXIMO_LLAMADAS_DIA": "50",
+        "MAXIMO_ESCRITURAS_DIA": "100"
+      },
+      "triggers": { "crons": ["17,47 * * * *"] },
+      "kv_namespaces": [{ "binding": "DATOS_KV", "id": "REEMPLAZAR_ID_KV_STAGING" }],
+      "d1_databases": [
+        {
+          "binding": "REGISTRO_D1",
+          "database_name": "maninhood-registro-staging",
+          "database_id": "REEMPLAZAR_ID_D1_STAGING",
+          "migrations_dir": "../api/migraciones"
+        }
+      ]
+    }
+  }
 }

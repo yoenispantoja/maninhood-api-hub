@@ -19,6 +19,9 @@ describe('/v1/hora', () => {
     const cuerpo = esquemaRespuestaExito(esquemaDatosHora).parse(await r.json());
     expect(cuerpo.datos.map((d) => d.zona)).toEqual(['America/Havana', 'Europe/Madrid']);
     expect(cuerpo.metadatos.fuentes[0]?.nombre).toContain('cálculo local');
+    // Confirmado por Yoenis el 18/12/2026: La Habana está en UTC−4. Si una
+    // actualización de workerd cambia la base IANA, esta prueba lo detecta.
+    expect(cuerpo.datos[0]?.desplazamientoUtc).toBe('-04:00');
   });
 
   it('campos proyecta solo datos y conserva el campo mínimo zona', async () => {
