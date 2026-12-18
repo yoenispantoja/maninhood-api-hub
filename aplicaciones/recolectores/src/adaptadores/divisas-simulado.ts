@@ -7,7 +7,7 @@ import type { AdaptadorProveedor } from '../tipos.js';
  * Adaptador SIMULADO de divisas: imita la forma de una respuesta de tipos de
  * referencia (base EUR) con tasas sintéticas del fixture. No hace peticiones.
  * El adaptador real (candidato: tipos de referencia del BCE) se añadirá cuando
- * Yoenis apruebe la fuente; ver especificaciones/fuentes/divisas.md.
+ * Yoenis apruebe la fuente; ver documentacion/fuentes/divisas.md.
  */
 const esquemaOrigen = z.object({
   base: z.literal('EUR'),

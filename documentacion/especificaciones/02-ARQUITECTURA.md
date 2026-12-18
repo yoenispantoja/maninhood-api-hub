@@ -44,7 +44,7 @@ maninhood-api-hub/
   AGENTS.md
   README.md
   ESTADO.md
-  especificaciones/
+  documentacion/especificaciones/
   aplicaciones/
     portal/                  # Angular
       src/app/

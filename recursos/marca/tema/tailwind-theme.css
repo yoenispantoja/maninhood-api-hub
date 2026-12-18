@@ -1,0 +1,33 @@
+/* Tailwind CSS 4. Importar únicamente si el proyecto usa Tailwind 4.
+   Importa marca.css antes de este bloque, desde la hoja global. */
+@theme inline {
+  --color-mh-background: var(--mh-background);
+  --color-mh-surface: var(--mh-surface);
+  --color-mh-surface-muted: var(--mh-surface-muted);
+  --color-mh-surface-raised: var(--mh-surface-raised);
+  --color-mh-text: var(--mh-text);
+  --color-mh-text-muted: var(--mh-text-muted);
+  --color-mh-border: var(--mh-border);
+  --color-mh-border-subtle: var(--mh-border-subtle);
+  --color-mh-primary: var(--mh-primary);
+  --color-mh-primary-hover: var(--mh-primary-hover);
+  --color-mh-primary-foreground: var(--mh-primary-foreground);
+  --color-mh-brand: var(--mh-brand);
+  --color-mh-brand-accent: var(--mh-brand-accent);
+  --color-mh-focus: var(--mh-focus);
+  --color-mh-link: var(--mh-link);
+  --color-mh-success: var(--mh-success);
+  --color-mh-warning: var(--mh-warning);
+  --color-mh-error: var(--mh-error);
+  --color-mh-info: var(--mh-info);
+  --color-mh-code-background: var(--mh-code-background);
+  --color-mh-code-text: var(--mh-code-text);
+  --color-mh-code-muted: var(--mh-code-muted);
+  --color-mh-code-accent: var(--mh-code-accent);
+  --font-mh-display: var(--mh-font-display);
+  --font-mh-body: var(--mh-font-body);
+  --font-mh-mono: var(--mh-font-mono);
+  --radius-mh-sm: var(--mh-radius-sm);
+  --radius-mh-md: var(--mh-radius-md);
+  --radius-mh-lg: var(--mh-radius-lg);
+}

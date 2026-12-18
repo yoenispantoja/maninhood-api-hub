@@ -1,7 +1,7 @@
 // Configuración del Worker REST. FASE 0: solo uso LOCAL (wrangler dev / vitest).
 // Los identificadores de KV y D1 son marcadores ficticios: Wrangler los emula en
 // .wrangler/ y nunca se usan contra Cloudflare. Sustituirlos exige autorización
-// expresa de Yoenis (ver especificaciones/11-DESPLIEGUE.md).
+// expresa de Yoenis (ver documentacion/especificaciones/11-DESPLIEGUE.md).
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "maninhood-api-hub-api",

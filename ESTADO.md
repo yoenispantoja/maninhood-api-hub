@@ -45,7 +45,7 @@ Fecha inicial: 18/12/2026. **Estado: Fases 0–4 completadas en local (18/12/202
 | 18/12/2026 | Fase 2 | Workspace `aplicaciones/recolectores` (Worker con cron `17,47 * * * *`, bundle separado de la API); adaptador simulado de divisas; lectura segura anti-SSRF (`red.ts`); reintentos acotados con Retry-After; bloqueo de solapes con índice único parcial en D1 (migración 0002); presupuesto diario de llamadas/escrituras; publicación con respaldo y sin escritura si no hay cambios; interruptor global. Servicio `/v1/divisas` (tasas cruzadas desde EUR). Ficha `documentacion/fuentes/divisas.md`. Corregido fallo de `prefijoVisible` (podía mostrar casi toda la clave si el sufijo contenía «_»; lo detectó T25) | 79/79 pruebas (4 contratos, 55 API, 20 recolectores). Prueba local: `wrangler dev --test-scheduled` publicó divisas y el segundo disparo devolvió «no le toca» | Fase 3 |
 | 18/12/2026 | Fase 3 | Workspace `aplicaciones/portal` (Angular 22, zoneless, Tailwind 4, rutas lazy): inicio, servicios (búsqueda y filtro), documentación generada desde `openapi.json` (parámetros, respuestas y ejemplos curl/JS/Angular/Python/PHP), referencia Scalar autohospedada (sin telemetría, proxy, IA ni herramientas de Scalar), consola con clave pública escrita por el usuario y no guardada, estado, acceso (alta cerrada), términos/privacidad en borrador, tema claro/oscuro con tokens provisionales. API: CORS abierto solo en `/estado` y `/openapi.json` | 84/84 pruebas (5 nuevas del portal). Build inicial 267 kB (71 kB transferidos). Revisado con capturas a 1440 y 375 px | Fase 4 |
 | 18/12/2026 | Fase 4 | Workspace `aplicaciones/widgets`: `<mh-hub-widget>` con Shadow DOM (hora, divisas, efemérides), atributos en lista permitida, rechazo de claves privadas, color con contraste mínimo, consulta solo si es visible, pausa en pestaña oculta, limpieza al retirarse, Retry-After, parada ante 401/403, deduplicación y memoria por clave+consulta con ETag, render con textContent y enlaces solo https, modo `demostracion` sin red. Bundle `dist/v1.js` 4,2 KiB gzip (límite 30). Portal: galería /widgets y configurador /widgets/configurador/:servicio con vista previa escritorio/móvil y fragmento escapado | 101/101 pruebas (10 widgets, 6 portal). Integración real: página HTML en http://127.0.0.1:8080 con clave pública de la semilla mostró hora, divisas y efemérides desde la API local; el portal Angular usa el mismo bundle | Fase 5 (requiere autorización) |
-| 18/12/2026 | Fase 5 (preparación) | `env.staging` en wrangler de API y recolectores (workers.dev, KV/D1 propios, límites menores, sin DNS); guía `documentacion/despliegue-staging.md`; fichas BCU/BCC; diseño de acceso; prueba de Habana UTC−4. Comandos: `wrangler deploy --dry-run --env staging` (ambos), `npm test` (api) | Dry-run correcto en ambos; 55/55 pruebas de API. Nada creado en Cloudflare | Acceso a Cloudflare y carpeta assets |
+| 18/12/2026 | Fase 5 (preparación) | `env.staging` en wrangler de API y recolectores (workers.dev, KV/D1 propios, límites menores, sin DNS); guía `documentacion/guias/despliegue-staging.md`; fichas BCU/BCC; diseño de acceso; prueba de Habana UTC−4. Comandos: `wrangler deploy --dry-run --env staging` (ambos), `npm test` (api) | Dry-run correcto en ambos; 55/55 pruebas de API. Nada creado en Cloudflare | Acceso a Cloudflare y carpeta assets |
 
 ## Matriz de pruebas (10-PRUEBAS)
 
@@ -57,7 +57,7 @@ Fecha inicial: 18/12/2026. **Estado: Fases 0–4 completadas en local (18/12/202
 ## Hallazgos a verificar
 
 - Scalar 1.89 ignora `locale: 'es'` en la mayoría de textos: la referencia interactiva sale en inglés. El resto del portal está en español.
-- Acceso de cuentas: decidido (redes sociales + registro clásico). Diseño en `documentacion/acceso-cuentas.md`; falta implementarlo y elegir correo transaccional gratuito.
+- Acceso de cuentas: decidido (redes sociales + registro clásico). Diseño en `documentacion/guias/acceso-cuentas.md`; falta implementarlo y elegir correo transaccional gratuito.
 
 - `America/Havana`: **resuelto**. Yoenis confirmó el 18/12/2026 que La Habana está en UTC−4, como devuelve workerd. Node 22.23 (tzdata 2026e) da −05:00 y no se usa en producción. La prueba de `/v1/hora` exige `-04:00` para detectar cambios de la base IANA.
 
@@ -74,10 +74,10 @@ Fecha inicial: 18/12/2026. **Estado: Fases 0–4 completadas en local (18/12/202
 
 Respuestas de Yoenis (18/12/2026): Habana UTC−4 correcto; divisas del BCU y del BCC (no BCE); Fase 5 autorizada; acceso con redes sociales o registro clásico; logo y colores en una carpeta `assets` que aún no he recibido.
 
-Hecho tras esas respuestas: fichas BCU/BCC (`documentacion/fuentes/divisas.md`), diseño de acceso (`documentacion/acceso-cuentas.md`), `env.staging` en ambos Workers y guía `documentacion/despliegue-staging.md` (dry-run verificado).
+Hecho tras esas respuestas: fichas BCU/BCC (`documentacion/fuentes/divisas.md`), diseño de acceso (`documentacion/guias/acceso-cuentas.md`), `env.staging` en ambos Workers y guía `documentacion/guias/despliegue-staging.md` (dry-run verificado).
 
 Pendiente de Yoenis:
 1. Acceso a Cloudflare (opción a o b de la guía de staging). Sin él no se crea nada real.
-2. Carpeta `assets` (logo y colores): subirla al repo en `assets/` o indicar su ruta.
+2. ~~Carpeta `assets`~~: recibida el 18/12/2026; el kit está en `recursos/marca/` y se está aplicando al portal y los widgets.
 3. Condiciones de uso del BCU y canal oficial del BCC (o permiso escrito) para aprobar las fuentes.
 4. Apps OAuth de Google/GitHub y proveedor de correo gratuito para el registro clásico.

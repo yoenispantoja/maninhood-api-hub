@@ -4,7 +4,7 @@ Catálogo de información popular mediante API REST y widgets embebibles, todo e
 Producto independiente de ManinHood (no es el CMS `maninhood-api`).
 
 > Estado: **Fases 0 a 4 completadas en local** (ver [ESTADO.md](ESTADO.md)). No hay nada desplegado
-> ni servicios de datos activos. La especificación completa está en [especificaciones/](especificaciones/README.md).
+> ni servicios de datos activos. La especificación completa está en [documentacion/especificaciones/](documentacion/especificaciones/README.md).
 
 ## Requisitos
 
@@ -70,9 +70,15 @@ aplicaciones/
 paquetes/
   contratos/      Esquemas Zod del contrato público (fuente única de verdad)
 pruebas/fixtures/ Datos ficticios identificados (efemérides 22/07)
-documentacion/    openapi.json generado desde los contratos
-infraestructura/  .env.ejemplo con nombres ficticios
-especificaciones/ Documentos 01–11 del producto
+documentacion/
+  especificaciones/ Documentos 01–11 del producto (fuente de requisitos)
+  guias/            Guías operativas: despliegue en staging, acceso de cuentas
+  fuentes/          Fichas de cada fuente de datos (licencia, frecuencia, límites)
+  archivo/          Versiones originales ya superadas, solo como referencia
+  openapi.json      Contrato generado desde paquetes/contratos (no editar a mano)
+recursos/
+  marca/            Kit de marca oficial: logos, tema (marca.css, tokens.json), guía de uso
+infraestructura/    .env.ejemplo con nombres ficticios
 ```
 
 ## Versiones fijadas (verificadas el 18/12/2026)

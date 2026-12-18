@@ -21,3 +21,6 @@ Thumbs.db
 
 # Tipos generados por `wrangler types` (se regeneran en `npm run tipos`)
 worker-configuration.d.ts
+
+# Herramientas locales del asistente
+.atl/

@@ -22,7 +22,7 @@ Angular + Tailwind, TypeScript, Hono, Zod, OpenAPI 3.1 + Scalar, Web Components 
 
 ## Flujo eficiente de trabajo
 
-- Los documentos 01–11 e INICIO-CLAUDE.md están en `especificaciones/`; README.md de la raíz es la guía práctica.
+- Los documentos 01–11 e INICIO-CLAUDE.md están en `documentacion/especificaciones/`; README.md de la raíz es la guía práctica.
 
 - Antes de actuar, confirma que el directorio sea el nuevo proyecto; comprueba Git y lee ESTADO.md.
 - En la primera sesión, leer README, 01, 02, 09, 10. Presentar un plan breve y ejecutar solamente Fase 0/1 local. Solicitar confirmación antes de cualquier operación real sobre cuentas, DNS o producción.
