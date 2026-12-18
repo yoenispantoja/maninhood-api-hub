@@ -1,16 +1,21 @@
 import { Component, computed, input } from '@angular/core';
 import { textoEstado, type EstadoCatalogo } from '../catalogo';
+import { Icono, type NombreIcono } from './icono';
 
-/** Insignia de estado: texto + forma (círculo, cuadrado, anillo), nunca solo color. */
+/** Insignia de estado: icono + texto, nunca solo color. */
 @Component({
   selector: 'mh-estado-servicio',
-  template: `<span class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium" [class]="clases()">
-    <span aria-hidden="true" class="inline-block size-2 rounded-full border border-current" [class.bg-current]="estado() !== 'proximamente'" [class.rounded-none]="estado() === 'datos-de-prueba'"></span>{{ texto() }}
+  imports: [Icono],
+  template: `<span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium" [class]="clases()">
+    <mh-icono [nombre]="icono()" [tamano]="13" [grosor]="2.25" />{{ texto() }}
   </span>`,
 })
 export class EstadoServicio {
   readonly estado = input.required<EstadoCatalogo>();
   protected readonly texto = computed(() => textoEstado[this.estado()]);
+  protected readonly icono = computed<NombreIcono>(
+    () => ({ disponible: 'correcto', 'datos-de-prueba': 'probeta', proximamente: 'pendiente' } as const)[this.estado()],
+  );
   protected readonly clases = computed(
     () =>
       ({

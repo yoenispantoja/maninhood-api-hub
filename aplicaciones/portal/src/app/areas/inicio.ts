@@ -3,6 +3,9 @@ import { RouterLink } from '@angular/router';
 import { Contador } from '../compartido/contador';
 import { EstadoServicio } from '../compartido/estado-servicio';
 import { FondoRed } from '../compartido/fondo-red';
+import { Foto } from '../compartido/foto';
+import { IlustracionHub } from '../compartido/ilustracion-hub';
+import { IlustracionPaso } from '../compartido/ilustracion-paso';
 import { Icono, iconoDeServicio } from '../compartido/icono';
 import { Paralaje, Revelar } from '../compartido/movimiento';
 import { TerminalVivo } from '../compartido/terminal-vivo';
@@ -11,20 +14,25 @@ import { catalogo } from '../catalogo';
 
 @Component({
   selector: 'mh-inicio',
-  imports: [RouterLink, Contador, EstadoServicio, FondoRed, Icono, Revelar, Paralaje, TerminalVivo],
+  imports: [RouterLink, Contador, EstadoServicio, FondoRed, Foto, IlustracionHub, IlustracionPaso, Icono, Revelar, Paralaje, TerminalVivo],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
-    <!-- Hero -->
+    <!-- Hero: fotografía en tono verde bajo una capa oscura, red de nodos e ilustración isométrica -->
     <section class="superficie-profunda relative isolate overflow-hidden bg-mh-deep text-white">
+      <div class="absolute inset-0 -z-10" aria-hidden="true">
+        <mh-foto base="hero-escritorio" [anchos]="[1200, 1800, 2400]" [ancho]="2400" [alto]="1350" sizes="100vw" [prioridad]="true" clase="size-full object-cover opacity-30 grayscale" />
+        <div class="absolute inset-0 bg-linear-to-r from-mh-deep via-mh-deep/85 to-mh-deep/50"></div>
+        <div class="absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-mh-deep to-transparent"></div>
+      </div>
       <mh-fondo-red />
-      <div class="contenedor relative grid items-center gap-14 pb-20 pt-32 md:min-h-[44rem] md:grid-cols-[1.05fr_1fr] md:pb-24 md:pt-36">
+      <div class="contenedor relative grid items-center gap-10 pb-20 pt-32 md:min-h-[46rem] lg:grid-cols-[1fr_1fr] lg:gap-6 lg:pb-24 lg:pt-36 2xl:grid-cols-[1.1fr_1fr]">
         <div class="min-w-0" [mhParalaje]="-0.06">
           <p class="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-mh-mint before:h-px before:w-8 before:bg-current before:content-['']">ManinHood · APIs REST y widgets, en español</p>
-          <h1 class="mt-6 text-4xl font-bold leading-[1.08] !text-white sm:text-5xl lg:text-6xl 2xl:text-7xl">
+          <h1 class="mt-6 text-[2.6rem] font-extrabold leading-[1.02] !text-white sm:text-6xl lg:text-[4.25rem] 2xl:text-[5.25rem]">
             Tú desarrollas.
             <span class="block !text-mh-mint">Nosotros proporcionamos los datos.</span>
           </h1>
-          <p class="mt-6 max-w-xl text-lg leading-relaxed text-mh-deep-muted">
+          <p class="mt-7 max-w-xl text-lg leading-relaxed text-mh-deep-muted">
             Información cotidiana servida desde datos propios y precargados, con fuente y frescura en cada respuesta.
             Una clave, cuotas claras y la misma estructura en todos los servicios.
           </p>
@@ -33,7 +41,9 @@ import { catalogo } from '../catalogo';
             <a routerLink="/documentacion" class="boton-contorno">Leer la documentación <mh-icono nombre="diagonal" [tamano]="16" /></a>
           </div>
         </div>
-        <mh-terminal-vivo class="min-w-0" />
+        <div class="min-w-0 lg:-mr-6" [mhParalaje]="0.05">
+          <mh-ilustracion-hub class="mx-auto max-w-[620px]" />
+        </div>
       </div>
     </section>
 
@@ -93,28 +103,46 @@ import { catalogo } from '../catalogo';
       </ul>
     </section>
 
-    <!-- Principios -->
-    <section class="contenedor pb-20">
-      <div class="grid gap-5 md:grid-cols-3">
-        @for (p of principios; track p.titulo; let i = $index) {
-          <div class="rounded-mh-lg border border-mh-border-subtle bg-mh-surface-muted p-7" [mhRevelar]="i * 100">
-            <mh-icono [nombre]="p.icono" [tamano]="26" class="text-mh-primary" />
-            <h3 class="mt-5 text-lg font-semibold">{{ p.titulo }}</h3>
-            <p class="mt-2 text-sm leading-relaxed text-mh-text-muted">{{ p.texto }}@if (p.ruta) { <a [routerLink]="p.ruta">Ver widgets</a>.}</p>
+    <!-- Contrato común: tarjeta en vivo + principios -->
+    <section class="bg-mh-surface-muted py-20">
+      <div class="contenedor grid items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
+        <div class="superficie-profunda min-w-0 rounded-mh-lg bg-mh-deep p-5 sm:p-8" mhRevelar>
+          <mh-terminal-vivo />
+        </div>
+        <div>
+          <div mhRevelar>
+            <p class="sobretitulo">Un contrato</p>
+            <h2 class="mt-3 text-3xl font-bold sm:text-4xl">La misma respuesta en todos los servicios</h2>
           </div>
-        }
+          <ul class="mt-8 space-y-6">
+            @for (p of principios; track p.titulo; let i = $index) {
+              <li class="flex gap-4" [mhRevelar]="i * 100">
+                <span class="inline-flex size-11 shrink-0 items-center justify-center rounded-mh-md bg-mh-surface-raised text-mh-primary"><mh-icono [nombre]="p.icono" [tamano]="22" /></span>
+                <div>
+                  <h3 class="text-lg font-semibold">{{ p.titulo }}</h3>
+                  <p class="mt-1 text-sm leading-relaxed text-mh-text-muted">{{ p.texto }}@if (p.ruta) { <a [routerLink]="p.ruta">Ver widgets</a>.}</p>
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
       </div>
     </section>
 
-    <!-- Cifras reales del proyecto -->
-    <section class="superficie-profunda relative isolate overflow-hidden bg-mh-deep py-16 text-white" aria-label="Cifras del proyecto">
-      <mh-fondo-red [suave]="true" />
+    <!-- Cifras reales del proyecto sobre fotografía -->
+    <section class="superficie-profunda relative isolate overflow-hidden bg-mh-deep py-20 text-white" aria-label="Cifras del proyecto">
+      <div class="absolute inset-0 -z-10" aria-hidden="true">
+        <mh-foto base="centro-de-datos" [anchos]="[800, 1200, 1600]" [ancho]="1600" [alto]="900" sizes="100vw" clase="size-full object-cover opacity-25 grayscale" />
+        <div class="absolute inset-0 bg-mh-deep/80"></div>
+      </div>
       <div class="contenedor relative">
-        <dl class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+        <p class="sobretitulo !text-mh-mint" mhRevelar>Sin letra pequeña</p>
+        <h2 class="mt-3 max-w-2xl text-3xl font-bold !text-white sm:text-4xl" mhRevelar>Datos propios, servidos desde instantáneas validadas</h2>
+        <dl class="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           @for (c of cifras; track c.etiqueta; let i = $index) {
             <div class="flex flex-col-reverse border-l border-mh-mint/40 pl-5" [mhRevelar]="i * 90">
               <dt class="mt-2 text-sm text-mh-deep-muted">{{ c.etiqueta }}</dt>
-              <dd class="font-[family-name:var(--mh-font-display)] text-5xl font-bold text-mh-mint">
+              <dd class="font-[family-name:var(--mh-font-display)] text-5xl font-extrabold tracking-tight text-mh-mint">
                 <mh-contador [valor]="c.valor" [decimales]="c.decimales ?? 0" [sufijo]="c.sufijo ?? ''" />
               </dd>
             </div>
@@ -124,47 +152,59 @@ import { catalogo } from '../catalogo';
     </section>
 
     <!-- Cómo funciona -->
-    <section class="bg-mh-surface-muted py-20">
+    <section class="py-20">
       <div class="contenedor">
         <div mhRevelar>
           <p class="sobretitulo">Cómo funciona</p>
           <h2 class="mt-3 max-w-xl text-3xl font-bold sm:text-4xl">De cero a datos en cuatro pasos</h2>
         </div>
-        <ol class="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+        <ol class="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
           @for (p of pasos; track p.titulo; let i = $index) {
-            <li class="relative" [mhRevelar]="i * 110">
-              <span class="font-[family-name:var(--mh-font-display)] text-6xl font-bold leading-none text-mh-primary/25" aria-hidden="true">0{{ i + 1 }}</span>
-              <div class="-mt-3 border-t-2 border-mh-primary pt-5">
-                <h3 class="text-lg font-semibold"><span class="sr-only">Paso {{ i + 1 }}: </span>{{ p.titulo }}</h3>
-                <p class="mt-2 text-sm leading-relaxed text-mh-text-muted">{{ p.texto }}</p>
+            <li class="tarjeta flex flex-col !p-5" [mhRevelar]="i * 110">
+              <mh-ilustracion-paso [paso]="p.n" />
+              <div class="mt-5 flex items-baseline gap-3">
+                <span class="font-[family-name:var(--mh-font-display)] text-3xl font-extrabold leading-none tracking-tight text-mh-primary" aria-hidden="true">0{{ p.n }}</span>
+                <h3 class="text-lg font-semibold"><span class="sr-only">Paso {{ p.n }}: </span>{{ p.titulo }}</h3>
               </div>
+              <p class="mt-2 text-sm leading-relaxed text-mh-text-muted">{{ p.texto }}</p>
             </li>
           }
         </ol>
       </div>
     </section>
 
-    <!-- Widgets en vivo (modo demostración) -->
-    <section class="contenedor py-20">
-      <div class="mb-10 flex flex-wrap items-end justify-between gap-4" mhRevelar>
-        <div>
-          <p class="sobretitulo">Widgets</p>
-          <h2 class="mt-3 text-3xl font-bold sm:text-4xl">Una etiqueta y listo</h2>
-          <p class="mt-3 max-w-xl text-mh-text-muted">Componentes web nativos, sin frameworks. Estas vistas usan datos de ejemplo.</p>
-        </div>
-        <a routerLink="/widgets" class="inline-flex items-center gap-1.5 text-sm font-medium">Ver widgets <mh-icono nombre="diagonal" [tamano]="16" /></a>
-      </div>
-      <div class="grid gap-6 md:grid-cols-3">
-        @for (w of widgets; track w.tipo; let i = $index) {
-          <div class="flex flex-col gap-3" [mhRevelar]="i * 100">
-            <mh-hub-widget [attr.tipo]="w.tipo" demostracion></mh-hub-widget>
+    <!-- Widgets en vivo (modo demostración) junto a una fotografía -->
+    <section class="bg-mh-surface-muted py-20">
+      <div class="contenedor grid items-stretch gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <figure class="relative hidden min-h-[28rem] overflow-hidden rounded-mh-lg lg:block" mhRevelar>
+          <mh-foto base="habana-calle" [anchos]="[640, 960, 1280]" [ancho]="1280" [alto]="1600" sizes="(min-width: 1024px) 40vw, 100vw" alt="Calle empedrada de La Habana Vieja con fachadas de colores al atardecer" />
+          <figcaption class="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 to-transparent p-5 text-sm text-white">
+            <span class="inline-flex items-center gap-2 font-mono text-xs text-mh-mint"><mh-icono nombre="globo" [tamano]="14" />America/Havana</span>
+            <span class="mt-1 block">Pensado para quienes construyen en español.</span>
+          </figcaption>
+        </figure>
+        <div class="min-w-0">
+          <div class="mb-8 flex flex-wrap items-end justify-between gap-4" mhRevelar>
+            <div>
+              <p class="sobretitulo">Widgets</p>
+              <h2 class="mt-3 text-3xl font-bold sm:text-4xl">Una etiqueta y listo</h2>
+              <p class="mt-3 max-w-xl text-mh-text-muted">Componentes web nativos, sin frameworks. Estas vistas usan datos de ejemplo.</p>
+            </div>
+            <a routerLink="/widgets" class="inline-flex items-center gap-1.5 text-sm font-medium">Ver widgets <mh-icono nombre="diagonal" [tamano]="16" /></a>
           </div>
-        }
+          <div class="grid gap-5 sm:grid-cols-2">
+            @for (w of widgets; track w.tipo; let i = $index) {
+              <div [class]="i === 2 ? 'sm:col-span-2' : ''" [mhRevelar]="i * 100">
+                <mh-hub-widget [attr.tipo]="w.tipo" demostracion></mh-hub-widget>
+              </div>
+            }
+          </div>
+        </div>
       </div>
     </section>
 
     <!-- Llamada final -->
-    <section class="contenedor">
+    <section class="contenedor mt-20">
       <div class="superficie-profunda relative isolate overflow-hidden rounded-mh-lg bg-mh-deep px-8 py-16 text-center text-white md:px-16" mhRevelar>
         <mh-fondo-red />
         <div class="relative mx-auto max-w-2xl">
@@ -201,10 +241,10 @@ export class Inicio {
   ];
 
   protected readonly pasos = [
-    { titulo: 'Registra tu app', texto: 'Solicita acceso a la beta y da de alta tu aplicación con los dominios donde vivirá.' },
-    { titulo: 'Obtén tu clave', texto: 'Una clave privada para tu servidor y otra pública, restringida a tus dominios, para widgets.' },
-    { titulo: 'Consulta /v1', texto: 'Peticiones GET con la cabecera X-API-Key y la misma estructura en todos los servicios.' },
-    { titulo: 'Incrusta el widget', texto: 'Un componente web nativo: añade una etiqueta y muestra los datos con su fuente.' },
+    { n: 1 as const, titulo: 'Registra tu app', texto: 'Solicita acceso a la beta y da de alta tu aplicación con los dominios donde vivirá.' },
+    { n: 2 as const, titulo: 'Obtén tu clave', texto: 'Una clave privada para tu servidor y otra pública, restringida a tus dominios, para widgets.' },
+    { n: 3 as const, titulo: 'Consulta /v1', texto: 'Peticiones GET con la cabecera X-API-Key y la misma estructura en todos los servicios.' },
+    { n: 4 as const, titulo: 'Incrusta el widget', texto: 'Un componente web nativo: añade una etiqueta y muestra los datos con su fuente.' },
   ];
 
   constructor() {

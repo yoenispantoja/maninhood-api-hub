@@ -7,6 +7,7 @@
  */
 @import './estilos/marca.css';
 @import './estilos/tailwind-theme.css';
+@import './estilos/fuentes.css';
 
 /* Fuentes de marca con respaldo del sistema: sin peticiones a CDNs de tipografías. */
 @theme inline {
@@ -39,10 +40,15 @@
   .superficie-profunda :focus-visible {
     outline-color: var(--mh-brand-primary-light);
   }
-  h1, h2, h3 {
+  h1, h2, h3, h4 {
     font-family: var(--mh-font-display);
-    @apply tracking-tight text-mh-text;
+    @apply text-mh-text;
   }
+  /* Titulares Sora: más pesados y con tracking negativo, tanto más cuanto mayor es el cuerpo. */
+  h1 { letter-spacing: -0.04em; font-weight: 800; line-height: 1.05; }
+  h2 { letter-spacing: -0.032em; font-weight: 700; line-height: 1.12; }
+  h3 { letter-spacing: -0.02em; font-weight: 650; line-height: 1.25; }
+  body { font-optical-sizing: auto; font-feature-settings: 'ss01' 1, 'kern' 1; }
   code {
     @apply font-mono text-[0.9em];
   }
