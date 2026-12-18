@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Fecha inicial: 18/12/2026. **Estado: Fase 1 completada en local (18/12/2026). Nada desplegado; solo hora (cálculo local) y efemérides con fixtures.**
+Fecha inicial: 18/12/2026. **Estado: Fase 2 completada en local (18/12/2026). Nada desplegado. Servicios: hora (cálculo local); efemérides y divisas solo con fixtures.**
 
 ## Decisiones confirmadas por conversación
 
@@ -18,7 +18,7 @@ Fecha inicial: 18/12/2026. **Estado: Fase 1 completada en local (18/12/2026). Na
 
 - [x] Fase 0: iniciar monorepo local (verificado: lint, test y build pasan).
 - [x] Fase 1: núcleo + seguridad + vertical de prueba (verificado en local: 51 pruebas de API + 4 de contratos).
-- [ ] Fase 2: recolección y primeros servicios autorizados.
+- [x] Fase 2: recolección (local, adaptador simulado). Ninguna fuente real aprobada todavía.
 - [ ] Fase 3: portal y consola.
 - [ ] Fase 4: widgets.
 - [ ] Fase 5: beta aislada.
@@ -42,11 +42,12 @@ Fecha inicial: 18/12/2026. **Estado: Fase 1 completada en local (18/12/2026). Na
 | 18/12/2026 | Fase 0 | Monorepo npm workspaces (`paquetes/contratos`, `aplicaciones/api`); TS 6.0 estricto; ESLint 10; Worker Hono 5 con `/estado` y 404 con sobre de error; KV/D1/DO SQLite emulados (`wrangler.jsonc` con IDs ficticios, `workers_dev` y `preview_urls` desactivados, sin telemetría); CI solo en PR/manual con acciones fijadas por SHA. Comandos: `npm ci`, `npm run lint`, `npm test`, `npm run build` (dry-run), `wrangler dev` + curl a `/estado` | Lint y tipos OK; 7/7 pruebas (2 contratos, 5 API en workerd: estado, 404, KV, D1, DO); bundle 47 KiB (12 KiB gzip). Verificado en Linux con Node 22.23 y npm 11.21; falta confirmarlo en Windows | Fase 1 |
 
 | 18/12/2026 | Fase 1 | Migración D1 `0001_inicial.sql`; claves `mhhub_live_`/`mhhub_pub_` con HMAC-SHA-256 (`SECRETO_CLAVES`); `RegistroCredenciales` D1 en una consulta; `GobernadorCuotas` DO SQLite con transacción síncrona (global/día, app/día, subcuota pública, app/minuto, retención 90 días); `/v1/hora` (Intl/IANA) y `/v1/efemerides` (KV + frescura); ETag/304 con cuota; CORS solo para orígenes registrados de claves públicas; OpenAPI 3.1 generado desde Zod en `documentacion/openapi.json` y servido en `/openapi.json`; `npm run semilla` para el entorno local. Comandos: `npm run lint`, `npm test`, `npm run build`, `npm run semilla` + `wrangler dev` + curl | 55/55 pruebas. Cubiertas T01–T06, T08–T14, T20, T23, T25, T30. curl local: 200 con cuota, 401 sin clave, 403 pública sin origen, 200 con origen registrado. Bundle minificado 509 KiB (114 KiB gzip) | Fase 2 |
+| 18/12/2026 | Fase 2 | Workspace `aplicaciones/recolectores` (Worker con cron `17,47 * * * *`, bundle separado de la API); adaptador simulado de divisas; lectura segura anti-SSRF (`red.ts`); reintentos acotados con Retry-After; bloqueo de solapes con índice único parcial en D1 (migración 0002); presupuesto diario de llamadas/escrituras; publicación con respaldo y sin escritura si no hay cambios; interruptor global. Servicio `/v1/divisas` (tasas cruzadas desde EUR). Ficha `documentacion/fuentes/divisas.md`. Corregido fallo de `prefijoVisible` (podía mostrar casi toda la clave si el sufijo contenía «_»; lo detectó T25) | 79/79 pruebas (4 contratos, 55 API, 20 recolectores). Prueba local: `wrangler dev --test-scheduled` publicó divisas y el segundo disparo devolvió «no le toca» | Fase 3 |
 
 ## Matriz de pruebas (10-PRUEBAS)
 
-- Cubiertas con pruebas automáticas: T01, T02, T03, T04, T05, T06, T08, T09, T10, T11, T12, T13, T14, T20, T23, T25, T30.
-- Pendientes: T07, T15, T16 (recolección, Fase 2); T17–T19 (recolector y widgets); T21, T28 (portal); T22 (deportes); T24, T26, T27, T29 (staging/operación).
+- Cubiertas con pruebas automáticas: T01–T17, T20, T23, T25, T29, T30.
+- Pendientes: T18, T19 (widgets); T21, T28 (portal); T22 (deportes); T24, T26, T27, T29 (staging/operación).
 
 ## Hallazgo a verificar
 
@@ -63,4 +64,4 @@ Fecha inicial: 18/12/2026. **Estado: Fase 1 completada en local (18/12/2026). Na
 
 ## Siguiente acción exacta
 
-Fase 2: recolectores con adaptador mock, planificador, validación, publicación con respaldo y conservación del último válido (T07, T15, T16). Ningún proveedor real sin licencia verificada.
+Fase 3: portal Angular en español (inicio, catálogo, documentación Scalar autohospedada, consola). Decisión pendiente de Yoenis: aprobar o no la fuente de divisas (ver documentacion/fuentes/divisas.md).

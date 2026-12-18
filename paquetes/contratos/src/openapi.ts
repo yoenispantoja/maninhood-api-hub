@@ -4,6 +4,7 @@ import { esquemaRespuestaError, type CodigoError } from './errores.ts';
 import { esquemaRespuestaEstado } from './estado.ts';
 import { esquemaConsultaEfemerides, esquemaDatosEfemerides } from './servicios/efemerides.ts';
 import { esquemaConsultaHora, esquemaDatosHora } from './servicios/hora.ts';
+import { esquemaConsultaDivisas, esquemaDatosDivisas, monedasInternacionales } from './servicios/divisas.ts';
 
 /**
  * Genera el documento OpenAPI 3.1 a partir de los esquemas Zod: única fuente de
@@ -102,6 +103,7 @@ export function generarOpenApi() {
     tags: [
       { name: 'Utilidades', description: 'Servicios calculados localmente.' },
       { name: 'Calendario', description: 'Datos de calendario precargados.' },
+      { name: 'Economía', description: 'Tipos de cambio de referencia (informativos).' },
       { name: 'Plataforma', description: 'Estado de la API.' },
     ],
     paths: {
@@ -139,6 +141,18 @@ export function generarOpenApi() {
         consulta: esquemaConsultaEfemerides,
         datos: esquemaDatosEfemerides,
         errores422: ['FECHA_NO_ADMITIDA'],
+      }),
+      '/v1/divisas': operacionDatos({
+        id: 'obtenerDivisas',
+        resumen: 'Tipos de cambio de referencia',
+        descripcion:
+          'Tasas informativas del mercado internacional calculadas desde la instantánea diaria (referencia EUR). ' +
+          `Monedas admitidas: ${monedasInternacionales.join(', ')}. No es una cotización operativa. ` +
+          'Hasta aprobar la fuente solo hay datos de prueba (fixture).',
+        etiqueta: 'Economía',
+        consulta: esquemaConsultaDivisas,
+        datos: esquemaDatosDivisas,
+        errores422: ['MONEDA_NO_ADMITIDA'],
       }),
     },
     components: {

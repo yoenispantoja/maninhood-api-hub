@@ -28,9 +28,13 @@ export function generarClave(tipo: TipoClave): string {
   return PREFIJOS[tipo] + base64Url(bytes);
 }
 
-/** Prefijo que se puede mostrar en el panel para reconocer la clave. */
+/**
+ * Prefijo que se puede mostrar en el panel: tipo + 8 caracteres. Se mide desde el
+ * prefijo fijo porque el sufijo base64url también puede contener «_».
+ */
 export function prefijoVisible(clave: string): string {
-  return clave.slice(0, clave.lastIndexOf('_') + 9);
+  const fijo = /^mhhub_(?:live|pub)_/.exec(clave)?.[0] ?? '';
+  return clave.slice(0, fijo.length + 8);
 }
 
 // La CryptoKey derivada del secreto es inmutable: reutilizarla ahorra CPU por petición.

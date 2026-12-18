@@ -32,7 +32,7 @@ export async function crearAplicacion(opciones: OpcionesAplicacion = {}) {
     db
       .prepare("INSERT INTO claves_api (id, aplicacion_id, prefijo_visible, hash, tipo, estado, expira_en, creada_en) VALUES (?1, ?2, ?3, ?4, ?5, 'activa', ?6, ?7)")
       .bind(`c-${id}`, `a-${id}`, prefijoVisible(clave), await hashClave(clave, env.SECRETO_CLAVES), tipo, opciones.expiraEn ?? null, ahora),
-    ...(opciones.servicios ?? ['hora', 'efemerides']).map((s) => db.prepare('INSERT INTO permisos_clave VALUES (?, ?)').bind(`c-${id}`, s)),
+    ...(opciones.servicios ?? ['hora', 'efemerides', 'divisas']).map((s) => db.prepare('INSERT INTO permisos_clave VALUES (?, ?)').bind(`c-${id}`, s)),
     ...(opciones.origenes ?? []).map((o) => db.prepare('INSERT INTO dominios_clave VALUES (?, ?)').bind(`c-${id}`, o)),
   ]);
   return { clave, claveId: `c-${id}`, aplicacionId: `a-${id}` };

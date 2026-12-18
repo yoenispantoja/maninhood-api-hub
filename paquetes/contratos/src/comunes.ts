@@ -60,3 +60,23 @@ export function listaCsv<const T extends readonly [string, ...string[]]>(admitid
 
 export const parametroCantidad = enteroTexto(1, 50);
 export const parametroPagina = enteroTexto(1, 10);
+
+/**
+ * Instantánea privada en KV (`datos:1:{servicio}:{segmento}`), autocontenida para
+ * que la API la resuelva con una sola lectura. La escriben los recolectores tras
+ * validarla; la API la vuelve a validar al leer. esFixture marca datos de prueba.
+ */
+export function esquemaInstantanea<S extends string, T extends z.ZodType>(servicio: S, datos: T) {
+  return z.object({
+    version: z.literal(1),
+    servicio: z.literal(servicio),
+    segmento: z.string().regex(/^[a-z0-9-]{1,40}$/),
+    versionDatos: z.string().min(1).max(80),
+    fechaActualizacion: z.iso.datetime({ offset: true }),
+    fechaCaducidad: z.iso.datetime({ offset: true }),
+    fechaLimite: z.iso.datetime({ offset: true }),
+    esFixture: z.boolean(),
+    fuentes: z.array(esquemaFuente).min(1),
+    datos,
+  });
+}

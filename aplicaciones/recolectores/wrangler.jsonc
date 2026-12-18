@@ -1,0 +1,31 @@
+// Recolector programado. Bundle y bindings separados del Worker público: la API
+// nunca importa este código ni sus adaptadores. FASE 2: solo LOCAL, IDs ficticios.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "maninhood-api-hub-recolectores",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "minify": true,
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "MODO": "local",
+    // Interruptor global: apagado por defecto. `npm run dev` lo activa solo en local.
+    "RECOLECCION_HABILITADA": "false",
+    // Presupuesto diario (05-DATOS-Y-CACHE): llamadas externas y escrituras KV.
+    "MAXIMO_LLAMADAS_DIA": "150",
+    "MAXIMO_ESCRITURAS_DIA": "250"
+  },
+  // Un cron ligero cada 30 min (evita el minuto 00); cada tarea decide si le toca.
+  "triggers": { "crons": ["17,47 * * * *"] },
+  "kv_namespaces": [{ "binding": "DATOS_KV", "id": "00000000000000000000000000000000" }],
+  "d1_databases": [
+    {
+      "binding": "REGISTRO_D1",
+      "database_name": "maninhood-registro-local",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../api/migraciones"
+    }
+  ]
+}

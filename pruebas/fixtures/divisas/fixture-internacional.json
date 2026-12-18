@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "servicio": "divisas",
+  "segmento": "internacional",
+  "versionDatos": "fixture-divisas-v1",
+  "fechaActualizacion": "2026-12-18T16:00:00Z",
+  "fechaCaducidad": "2036-12-31T00:00:00Z",
+  "fechaLimite": "2036-12-31T00:00:00Z",
+  "esFixture": true,
+  "fuentes": [
+    {
+      "nombre": "Fixture de ManinHood API Hub",
+      "enlace": "https://github.com/yoenispantoja/maninhood-api-hub",
+      "atribucion": "Tasas sintéticas para pruebas; no son cotizaciones reales"
+    }
+  ],
+  "datos": {
+    "fecha": "2026-12-18",
+    "tasasEur": {
+      "AUD": 1.0,
+      "BRL": 1.5,
+      "CAD": 2.0,
+      "CHF": 2.5,
+      "CNY": 3.0,
+      "CZK": 3.5,
+      "DKK": 4.0,
+      "EUR": 1,
+      "GBP": 5.0,
+      "HKD": 5.5,
+      "HUF": 6.0,
+      "IDR": 6.5,
+      "ILS": 7.0,
+      "INR": 7.5,
+      "ISK": 8.0,
+      "JPY": 8.5,
+      "KRW": 9.0,
+      "MXN": 9.5,
+      "MYR": 10.0,
+      "NOK": 10.5,
+      "NZD": 11.0,
+      "PHP": 11.5,
+      "PLN": 12.0,
+      "RON": 12.5,
+      "SEK": 13.0,
+      "SGD": 13.5,
+      "THB": 14.0,
+      "TRY": 14.5,
+      "USD": 1.25,
+      "ZAR": 15.5
+    }
+  }
+}

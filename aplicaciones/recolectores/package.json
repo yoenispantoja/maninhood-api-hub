@@ -1,0 +1,22 @@
+{
+  "name": "@maninhood/recolectores",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "Worker programado que recopila, valida y publica instantáneas en KV.",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled --port 8788 --persist-to ../api/.wrangler/state --var RECOLECCION_HABILITADA:true",
+    "tipos": "wrangler types && tsc -p tsconfig.json",
+    "test": "vitest run",
+    "build": "wrangler deploy --dry-run --outdir dist"
+  },
+  "dependencies": {
+    "@maninhood/contratos": "*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
+  }
+}

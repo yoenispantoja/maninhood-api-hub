@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { esquemaFuente, parametroCantidad, parametroPagina, enteroTexto, listaCsv } from '../comunes.ts';
+import { esquemaInstantanea, parametroCantidad, parametroPagina, enteroTexto, listaCsv } from '../comunes.ts';
 
 /** /v1/efemerides: acontecimientos de un día del año, servidos desde instantánea. */
 
@@ -27,20 +27,5 @@ export type Efemeride = z.infer<typeof esquemaEfemeride>;
 
 export const esquemaDatosEfemerides = z.array(esquemaEfemeride.partial().required({ anio: true }));
 
-/**
- * Instantánea privada guardada en KV (`datos:1:efemerides:MM-DD`). La escriben
- * los recolectores; la API solo la lee. esFixture marca datos de prueba.
- */
-export const esquemaInstantaneaEfemerides = z.object({
-  version: z.literal(1),
-  servicio: z.literal('efemerides'),
-  segmento: z.string().regex(/^\d{2}-\d{2}$/),
-  versionDatos: z.string().min(1),
-  fechaActualizacion: z.iso.datetime({ offset: true }),
-  fechaCaducidad: z.iso.datetime({ offset: true }),
-  fechaLimite: z.iso.datetime({ offset: true }),
-  esFixture: z.boolean(),
-  fuentes: z.array(esquemaFuente).min(1),
-  datos: z.array(esquemaEfemeride).max(366),
-});
+export const esquemaInstantaneaEfemerides = esquemaInstantanea('efemerides', z.array(esquemaEfemeride).max(366));
 export type InstantaneaEfemerides = z.infer<typeof esquemaInstantaneaEfemerides>;

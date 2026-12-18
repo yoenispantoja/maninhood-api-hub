@@ -12,8 +12,9 @@
     "semilla": "node scripts/semilla-local.ts"
   },
   "dependencies": {
+    "@maninhood/contratos": "*",
     "hono": "^5.0.3",
-    "@maninhood/contratos": "*"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.0",

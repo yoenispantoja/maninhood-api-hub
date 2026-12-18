@@ -1,3 +1,4 @@
+import { servicioDivisas } from './divisas.js';
 import { servicioEfemerides } from './efemerides.js';
 import { servicioHora } from './hora.js';
 import type { DefinicionServicio } from './tipos.js';
@@ -7,4 +8,5 @@ import type { DefinicionServicio } from './tipos.js';
 export const catalogo: ReadonlyMap<string, DefinicionServicio<any>> = new Map<string, DefinicionServicio<any>>([
   [servicioHora.slug, servicioHora],
   [servicioEfemerides.slug, servicioEfemerides],
+  [servicioDivisas.slug, servicioDivisas],
 ]);

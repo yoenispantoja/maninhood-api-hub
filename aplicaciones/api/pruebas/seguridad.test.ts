@@ -100,3 +100,11 @@ describe('T30: instantáneas privadas', () => {
     }
   });
 });
+
+describe('prefijo visible', () => {
+  it('muestra solo tipo + 8 caracteres aunque el sufijo contenga «_»', async () => {
+    const { prefijoVisible } = await import('../src/seguridad/claves.js');
+    expect(prefijoVisible(`mhhub_live_ab_cd_ef${'x'.repeat(30)}`)).toBe('mhhub_live_ab_cd_ef');
+    expect(prefijoVisible(`mhhub_pub_${'_'.repeat(32)}`)).toBe(`mhhub_pub_${'_'.repeat(8)}`);
+  });
+});

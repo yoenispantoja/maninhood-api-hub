@@ -86,3 +86,35 @@ describe('/v1/efemerides', () => {
     expect(pagina2.metadatos.paginacion).toEqual({ pagina: 2, cantidad: 1, hayMas: false });
   });
 });
+
+describe('/v1/divisas', () => {
+  beforeAll(async () => {
+    const { env } = await import('cloudflare:workers');
+    const fixture = (await import('../../../pruebas/fixtures/divisas/fixture-internacional.json')).default;
+    await env.DATOS_KV.put('datos:1:divisas:internacional', JSON.stringify(fixture));
+    await activarServicio('divisas');
+  });
+
+  it('calcula tasas cruzadas desde la referencia EUR', async () => {
+    const r = await pedir('/v1/divisas?base=usd&monedas=EUR,USD', { clave });
+    expect(r.status).toBe(200);
+    const cuerpo = await r.json<{ datos: { moneda: string; tasa: number; base: string }[]; metadatos: { advertencias: string[] } }>();
+    expect(cuerpo.datos).toEqual([
+      expect.objectContaining({ base: 'USD', moneda: 'EUR', tasa: 0.8 }),
+      expect.objectContaining({ base: 'USD', moneda: 'USD', tasa: 1 }),
+    ]);
+    expect(cuerpo.metadatos.advertencias).toContain('Datos de prueba (fixture), sin validez real.');
+  });
+
+  it('moneda fuera de la fuente (UYU, CUP) → 422 MONEDA_NO_ADMITIDA', async () => {
+    for (const ruta of ['/v1/divisas?monedas=UYU', '/v1/divisas?base=CUP']) {
+      const r = await pedir(ruta, { clave });
+      expect(r.status).toBe(422);
+      expect(await r.json()).toMatchObject({ error: { codigo: 'MONEDA_NO_ADMITIDA' } });
+    }
+  });
+
+  it('mercado no disponible en la beta → 400', async () => {
+    expect((await pedir('/v1/divisas?mercado=informal', { clave })).status).toBe(400);
+  });
+});

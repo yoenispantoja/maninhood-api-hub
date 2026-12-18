@@ -3,7 +3,7 @@
 Catálogo de información popular mediante API REST y widgets embebibles, todo en español.
 Producto independiente de ManinHood (no es el CMS `maninhood-api`).
 
-> Estado: **Fase 1 completada en local** (ver [ESTADO.md](ESTADO.md)). No hay nada desplegado
+> Estado: **Fase 2 completada en local** (ver [ESTADO.md](ESTADO.md)). No hay nada desplegado
 > ni servicios de datos activos. La especificación completa está en [especificaciones/](especificaciones/README.md).
 
 ## Requisitos
@@ -38,8 +38,12 @@ curl.exe -i -H "X-API-Key: <clave privada>" "http://127.0.0.1:8787/v1/hora?zonas
 curl.exe -H "X-API-Key: <clave privada>" "http://127.0.0.1:8787/v1/efemerides?dia=22&mes=7"
 ```
 
-Servicios disponibles: `/v1/hora` (cálculo local) y `/v1/efemerides` (solo datos de prueba marcados
-como fixture). Referencia completa en `/openapi.json`.
+Servicios disponibles: `/v1/hora` (cálculo local), `/v1/efemerides` y `/v1/divisas` (estos dos solo con
+datos de prueba marcados como fixture).
+
+Recolector local (otra terminal): `npm run dev:recolectores` y luego
+`curl.exe "http://127.0.0.1:8788/__scheduled?cron=17+*+*+*+*"` para simular el cron. Comparte el
+estado local de la API (`--persist-to`) y publica divisas con el adaptador simulado. Referencia completa en `/openapi.json`.
 
 Para desactivar la telemetría de Wrangler en la sesión: `$env:WRANGLER_SEND_METRICS = 'false'`
 (la configuración del Worker ya la desactiva con `send_metrics: false`).
@@ -55,7 +59,7 @@ aplicaciones/
                   instantáneas KV, migraciones D1 y script de semilla local
   portal/         Angular + Tailwind (Fase 3, vacío)
   widgets/        Web Components (Fase 4, vacío)
-  recolectores/   Recolectores programados (Fase 2, vacío)
+  recolectores/   Worker programado: planificador, adaptadores, publicación en KV
 paquetes/
   contratos/      Esquemas Zod del contrato público (fuente única de verdad)
 pruebas/fixtures/ Datos ficticios identificados (efemérides 22/07)

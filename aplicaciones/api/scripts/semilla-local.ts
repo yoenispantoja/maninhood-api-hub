@@ -23,7 +23,8 @@ const clave = (prefijo: string, bytes: number) => prefijo + randomBytes(bytes).t
 const privada = clave('mhhub_live_', 32);
 const publica = clave('mhhub_pub_', 24);
 const hash = (valor: string) => createHmac('sha256', secreto).update(valor).digest('hex');
-const prefijo = (valor: string) => valor.slice(0, valor.lastIndexOf('_') + 9);
+// Tipo + 8 caracteres, medido desde el prefijo fijo (el sufijo puede contener «_»).
+const prefijo = (valor: string) => valor.slice(0, (valor.startsWith('mhhub_live_') ? 11 : 10) + 8);
 const ahora = new Date().toISOString();
 const origenes = ['http://localhost:4200', 'http://127.0.0.1:8080'];
 const sql = `
@@ -35,20 +36,26 @@ INSERT OR REPLACE INTO aplicaciones VALUES ('dev-aplicacion', 'dev-usuario', 'Ap
 INSERT INTO claves_api (id, aplicacion_id, prefijo_visible, hash, tipo, estado, creada_en) VALUES
   ('dev-clave-privada', 'dev-aplicacion', '${prefijo(privada)}', '${hash(privada)}', 'privada', 'activa', '${ahora}'),
   ('dev-clave-publica', 'dev-aplicacion', '${prefijo(publica)}', '${hash(publica)}', 'publica', 'activa', '${ahora}');
-INSERT INTO permisos_clave VALUES ('dev-clave-privada', 'hora'), ('dev-clave-privada', 'efemerides'),
-  ('dev-clave-publica', 'hora'), ('dev-clave-publica', 'efemerides');
+INSERT INTO permisos_clave SELECT c.id, s.id FROM (SELECT 'dev-clave-privada' AS id UNION ALL SELECT 'dev-clave-publica') c
+  CROSS JOIN servicios s;
 INSERT INTO dominios_clave VALUES ${origenes.map((o) => `('dev-clave-publica', '${o}')`).join(', ')};
--- Solo en local: efemerides se activa para servir el fixture.
-UPDATE servicios SET estado = 'activo' WHERE id = 'efemerides';
+-- Solo en local: los servicios pendientes se activan para servir fixtures.
+UPDATE servicios SET estado = 'activo' WHERE estado = 'pendiente';
 `;
 mkdirSync(ruta('.wrangler/tmp'), { recursive: true });
 const archivoSql = ruta('.wrangler/tmp/semilla-local.sql');
 writeFileSync(archivoSql, sql);
 wrangler(`d1 execute REGISTRO_D1 --local --file "${archivoSql}"`);
 
-// 4. Fixture de efemérides (datos ficticios, marcados con esFixture).
-const fixture = ruta('../../pruebas/fixtures/efemerides/fixture-07-22.json');
-wrangler(`kv key put datos:1:efemerides:07-22 --binding DATOS_KV --local --path "${fixture}"`);
+// 4. Fixtures (datos ficticios, marcados con esFixture). Las divisas también las puede
+// publicar el recolector local con su adaptador simulado.
+const fixtures = {
+  'datos:1:efemerides:07-22': 'efemerides/fixture-07-22.json',
+  'datos:1:divisas:internacional': 'divisas/fixture-internacional.json',
+};
+for (const [claveKv, archivo] of Object.entries(fixtures)) {
+  wrangler(`kv key put ${claveKv} --binding DATOS_KV --local --path "${ruta(`../../pruebas/fixtures/${archivo}`)}"`);
+}
 
 console.warn(`
 Entorno local listo. Estas claves solo existen en tu D1 local y no se volverán a mostrar:
