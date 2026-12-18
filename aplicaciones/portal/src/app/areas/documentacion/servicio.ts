@@ -16,8 +16,8 @@ import { ServicioContrato } from '../../nucleo/contrato';
           <h1 class="text-3xl font-bold">{{ o.summary }}</h1>
           <mh-estado-servicio [estado]="o.estado" />
         </div>
-        <p class="mt-2"><code class="rounded bg-acento-suave px-2 py-1 text-acento">GET {{ o.ruta }}</code></p>
-        <p class="mt-4 max-w-3xl leading-relaxed text-secundario">{{ o.description }}</p>
+        <p class="mt-2"><code class="rounded bg-mh-surface-muted px-2 py-1 text-mh-link">GET {{ o.ruta }}</code></p>
+        <p class="mt-4 max-w-3xl leading-relaxed text-mh-text-muted">{{ o.description }}</p>
 
         <div class="mt-10 grid gap-10 xl:grid-cols-[1fr_28rem]">
           <section>
@@ -30,7 +30,7 @@ import { ServicioContrato } from '../../nucleo/contrato';
                     <tr>
                       <td><code>{{ p.name }}</code></td>
                       <td>{{ p.required ? 'Sí' : 'No' }}</td>
-                      <td class="text-secundario">
+                      <td class="text-mh-text-muted">
                         {{ p.description }}
                         @if (p.schema.enum) { <br /><span class="text-xs">Valores: {{ p.schema.enum.join(', ') }}</span> }
                       </td>
@@ -40,17 +40,17 @@ import { ServicioContrato } from '../../nucleo/contrato';
                 </tbody>
               </table>
             </div>
-            <p class="mt-3 text-sm text-secundario">Cabecera obligatoria: <code>X-API-Key</code>. Parámetros desconocidos o repetidos devuelven 400.</p>
+            <p class="mt-3 text-sm text-mh-text-muted">Cabecera obligatoria: <code>X-API-Key</code>. Parámetros desconocidos o repetidos devuelven 400.</p>
 
             <h2 class="mt-10 mb-4 text-xl font-semibold">Respuestas</h2>
             <table class="tabla">
               <tbody>
                 @for (r of respuestas(); track r[0]) {
-                  <tr><td class="w-16"><code>{{ r[0] }}</code></td><td class="text-secundario">{{ r[1] }}</td></tr>
+                  <tr><td class="w-16"><code>{{ r[0] }}</code></td><td class="text-mh-text-muted">{{ r[1] }}</td></tr>
                 }
               </tbody>
             </table>
-            <p class="mt-4 text-sm text-secundario">Esquemas completos en la <a routerLink="/documentacion/referencia">referencia OpenAPI</a>.</p>
+            <p class="mt-4 text-sm text-mh-text-muted">Esquemas completos en la <a routerLink="/documentacion/referencia">referencia OpenAPI</a>.</p>
           </section>
           <section aria-label="Ejemplos de código" class="space-y-4">
             @for (f of ejemplos(); track f.titulo) {
@@ -62,9 +62,9 @@ import { ServicioContrato } from '../../nucleo/contrato';
         <p role="alert" class="mt-6">No se pudo cargar el contrato.</p>
       } @else if (contrato.operaciones().length > 0) {
         <h1 class="mt-4 text-2xl font-bold">Servicio no documentado</h1>
-        <p class="mt-2 text-secundario">«{{ servicio() }}» no existe o aún no está disponible. <a routerLink="/servicios">Ver catálogo</a>.</p>
+        <p class="mt-2 text-mh-text-muted">«{{ servicio() }}» no existe o aún no está disponible. <a routerLink="/servicios">Ver catálogo</a>.</p>
       } @else {
-        <p class="mt-6 text-secundario" aria-busy="true">Cargando…</p>
+        <p class="mt-6 text-mh-text-muted" aria-busy="true">Cargando…</p>
       }
     </div>
   `,

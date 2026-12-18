@@ -26,7 +26,7 @@ Fecha inicial: 18/12/2026. **Estado: Fases 0–4 completadas en local (18/12/202
 
 ## Pendientes antes de publicación
 
-- Logo oficial y tokens verde HEX exactos (paleta especificada provisional).
+- ~~Logo oficial y tokens verde HEX exactos~~: **resuelto** el 18/12/2026 con el brand kit 1.0 (`recursos/marca/`), aplicado al portal y a los widgets.
 - Disponibilidad de nombre/subdominio, zona DNS y plan de asociación sin impacto.
 - Cuotas efectivas de cuenta Cloudflare y GitHub, incluidas otras aplicaciones.
 - Licencias y proveedores finales: cada integración es candidata.
@@ -46,6 +46,7 @@ Fecha inicial: 18/12/2026. **Estado: Fases 0–4 completadas en local (18/12/202
 | 18/12/2026 | Fase 3 | Workspace `aplicaciones/portal` (Angular 22, zoneless, Tailwind 4, rutas lazy): inicio, servicios (búsqueda y filtro), documentación generada desde `openapi.json` (parámetros, respuestas y ejemplos curl/JS/Angular/Python/PHP), referencia Scalar autohospedada (sin telemetría, proxy, IA ni herramientas de Scalar), consola con clave pública escrita por el usuario y no guardada, estado, acceso (alta cerrada), términos/privacidad en borrador, tema claro/oscuro con tokens provisionales. API: CORS abierto solo en `/estado` y `/openapi.json` | 84/84 pruebas (5 nuevas del portal). Build inicial 267 kB (71 kB transferidos). Revisado con capturas a 1440 y 375 px | Fase 4 |
 | 18/12/2026 | Fase 4 | Workspace `aplicaciones/widgets`: `<mh-hub-widget>` con Shadow DOM (hora, divisas, efemérides), atributos en lista permitida, rechazo de claves privadas, color con contraste mínimo, consulta solo si es visible, pausa en pestaña oculta, limpieza al retirarse, Retry-After, parada ante 401/403, deduplicación y memoria por clave+consulta con ETag, render con textContent y enlaces solo https, modo `demostracion` sin red. Bundle `dist/v1.js` 4,2 KiB gzip (límite 30). Portal: galería /widgets y configurador /widgets/configurador/:servicio con vista previa escritorio/móvil y fragmento escapado | 101/101 pruebas (10 widgets, 6 portal). Integración real: página HTML en http://127.0.0.1:8080 con clave pública de la semilla mostró hora, divisas y efemérides desde la API local; el portal Angular usa el mismo bundle | Fase 5 (requiere autorización) |
 | 18/12/2026 | Fase 5 (preparación) | `env.staging` en wrangler de API y recolectores (workers.dev, KV/D1 propios, límites menores, sin DNS); guía `documentacion/guias/despliegue-staging.md`; fichas BCU/BCC; diseño de acceso; prueba de Habana UTC−4. Comandos: `wrangler deploy --dry-run --env staging` (ambos), `npm test` (api) | Dry-run correcto en ambos; 55/55 pruebas de API. Nada creado en Cloudflare | Acceso a Cloudflare y carpeta assets |
+| 18/12/2026 | Identidad de marca + verificación en Windows | Brand kit 1.0 aplicado: logos/iconos/manifest en `aplicaciones/portal/public/`, `marca.css` y `tailwind-theme.css` importados una vez en `styles.css` (tokens provisionales eliminados; componentes con utilidades `mh-*`); logo claro/oscuro según tema (`data-theme`), icono con texto accesible en móvil; favicon SVG/ICO; widgets con valores del kit en línea (Shadow DOM), color por defecto #0B7A70. Comandos: `npm ci`, `npm run lint`, `npm test`, `npm run build`; capturas con servidor estático local a 1440 y 375 px, claro y oscuro | Lint y tipos OK; 95/95 pruebas (4 contratos, 55 API, 10 widgets, 20 recolectores, 6 portal); build OK (portal 272 kB inicial, 72 kB transferidos; `dist/v1.js` 4,2 KiB gzip). Contraste medido: botón primario 5,21:1 (claro) y 10,45:1 (oscuro); texto 19,4:1 y 16,4:1; secundario 6,4:1 y 10,1:1. Windows: sin fallos de scripts; `npm ci` (npm 12.0.2) necesita varios GB libres (con 432 MB falló con ENOSPC; con ~9 GB tardó unos 7 min) | Fase 5: acceso a Cloudflare |
 
 ## Matriz de pruebas (10-PRUEBAS)
 
@@ -78,6 +79,6 @@ Hecho tras esas respuestas: fichas BCU/BCC (`documentacion/fuentes/divisas.md`),
 
 Pendiente de Yoenis:
 1. Acceso a Cloudflare (opción a o b de la guía de staging). Sin él no se crea nada real.
-2. ~~Carpeta `assets`~~: recibida el 18/12/2026; el kit está en `recursos/marca/` y se está aplicando al portal y los widgets.
+2. ~~Carpeta `assets`~~: recibida el 18/12/2026; el kit está en `recursos/marca/` y ya está aplicado al portal y a los widgets.
 3. Condiciones de uso del BCU y canal oficial del BCC (o permiso escrito) para aprobar las fuentes.
 4. Apps OAuth de Google/GitHub y proveedor de correo gratuito para el registro clásico.

@@ -60,7 +60,7 @@ export class Referencia implements OnDestroy {
         darkMode: this.tema.tema() === 'oscuro',
         hideDarkModeToggle: true,
         theme: 'none',
-        customCss: ':root{--scalar-color-accent:#216442;}',
+        customCss: ':root{--scalar-color-accent:#0B7A70;}',
       });
     } catch {
       this.error.set(true);

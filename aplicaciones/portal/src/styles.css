@@ -1,78 +1,33 @@
 @import 'tailwindcss';
 
 /*
- * Tokens de 07-PORTAL-Y-DISENO. PROVISIONALES: no son los colores corporativos
- * confirmados de ManinHood. Sustituir aquí (un único sitio) tras revisar el logo
- * y la hoja de estilo oficiales.
+ * Identidad oficial (brand kit 1.0): marca.css es la única fuente de tokens
+ * (tema claro por defecto, oscuro con data-theme="dark") y tailwind-theme.css
+ * los expone como utilidades mh-*. Los componentes solo consumen esas utilidades.
  */
-:root {
-  --mh-verde-900: #173c2b;
-  --mh-verde-700: #216442;
-  --mh-verde-600: #287a4f;
-  --mh-verde-500: #3b9e63;
-  --mh-verde-100: #e5f3e9;
-  --mh-fondo: #f7f9f7;
-  --mh-superficie: #ffffff;
-  --mh-texto: #192821;
-  --mh-secundario: #53635a;
-  --mh-borde: #dce5de;
-  --mh-codigo: #13231b;
-  --mh-exito: #207343;
-  --mh-alerta: #966014;
-  --mh-error: #ac3030;
-  --mh-acento: var(--mh-verde-700);
-  --mh-acento-suave: var(--mh-verde-100);
-  color-scheme: light;
-}
+@import './estilos/marca.css';
+@import './estilos/tailwind-theme.css';
 
-/* Tema oscuro: tonos aclarados para mantener contraste AA sobre fondo oscuro. */
-:root[data-tema='oscuro'] {
-  --mh-fondo: #0f1a14;
-  --mh-superficie: #15231b;
-  --mh-texto: #e6efe9;
-  --mh-secundario: #a9bbb0;
-  --mh-borde: #2a3d32;
-  --mh-codigo: #0a120d;
-  --mh-acento: #6fcf97;
-  --mh-acento-suave: #1d3528;
-  --mh-exito: #6fcf97;
-  --mh-alerta: #e0b068;
-  --mh-error: #f08a8a;
-  color-scheme: dark;
-}
-
+/* Fuentes de marca con respaldo del sistema: sin peticiones a CDNs de tipografías. */
 @theme inline {
-  --color-fondo: var(--mh-fondo);
-  --color-superficie: var(--mh-superficie);
-  --color-texto: var(--mh-texto);
-  --color-secundario: var(--mh-secundario);
-  --color-borde: var(--mh-borde);
-  --color-codigo: var(--mh-codigo);
-  --color-acento: var(--mh-acento);
-  --color-acento-suave: var(--mh-acento-suave);
-  --color-verde-900: var(--mh-verde-900);
-  --color-verde-700: var(--mh-verde-700);
-  --color-exito: var(--mh-exito);
-  --color-alerta: var(--mh-alerta);
-  --color-error: var(--mh-error);
-  /* Fuentes del sistema: sin peticiones a CDNs de tipografías. */
-  --font-sans: ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+  --font-sans: var(--mh-font-body);
+  --font-mono: var(--mh-font-mono);
 }
 
 @layer base {
   body {
-    @apply bg-fondo text-texto font-sans antialiased;
+    @apply bg-mh-background text-mh-text font-sans antialiased;
   }
   a {
-    @apply text-acento underline-offset-4 hover:underline;
+    @apply text-mh-link underline-offset-4 hover:underline;
   }
   :focus-visible {
-    outline: 3px solid var(--mh-verde-500);
-    outline-offset: 2px;
+    outline: 2px solid var(--mh-focus);
+    outline-offset: 3px;
   }
   h1, h2, h3 {
-    @apply tracking-tight text-texto;
+    font-family: var(--mh-font-display);
+    @apply tracking-tight text-mh-text;
   }
   code {
     @apply font-mono text-[0.9em];
@@ -84,13 +39,13 @@
   @apply mx-auto w-full max-w-6xl px-5;
 }
 @utility boton {
-  @apply inline-flex items-center gap-2 rounded-md border border-borde bg-superficie px-4 py-2 text-sm font-medium text-texto no-underline hover:border-acento hover:no-underline disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex items-center gap-2 rounded-mh-md border border-mh-border bg-mh-surface px-4 py-2 text-sm font-medium text-mh-text no-underline hover:border-mh-primary hover:no-underline disabled:cursor-not-allowed disabled:opacity-60;
 }
 @utility boton-principal {
-  @apply boton border-verde-700 bg-verde-700 text-white hover:bg-verde-900;
+  @apply boton border-mh-primary bg-mh-primary text-mh-primary-foreground hover:border-mh-primary-hover hover:bg-mh-primary-hover hover:text-mh-primary-foreground;
 }
 @utility campo {
-  @apply w-full rounded-md border border-borde bg-superficie px-3 py-2 text-sm text-texto;
+  @apply w-full rounded-mh-md border border-mh-border bg-mh-surface px-3 py-2 text-sm text-mh-text;
 }
 @utility etiqueta {
   @apply mb-1 block text-sm font-medium;
@@ -101,13 +56,13 @@
     @apply w-full border-collapse text-left text-sm;
   }
   .tabla th {
-    @apply border-b border-borde py-2 pr-4 font-medium text-secundario;
+    @apply border-b border-mh-border-subtle py-2 pr-4 font-medium text-mh-text-muted;
   }
   .tabla td {
-    @apply border-b border-borde py-2 pr-4 align-top;
+    @apply border-b border-mh-border-subtle py-2 pr-4 align-top;
   }
   .prosa p {
-    @apply mb-4 leading-relaxed text-secundario;
+    @apply mb-4 leading-relaxed text-mh-text-muted;
   }
   .prosa h2 {
     @apply mt-10 mb-3 text-xl font-semibold;

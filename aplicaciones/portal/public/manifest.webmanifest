@@ -1,0 +1,13 @@
+{
+  "name": "ManinHood API Hub",
+  "short_name": "API Hub",
+  "lang": "es",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#FDFDFC",
+  "theme_color": "#0C2924",
+  "icons": [
+    { "src": "assets/brand/icono-apihub-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/brand/icono-apihub-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

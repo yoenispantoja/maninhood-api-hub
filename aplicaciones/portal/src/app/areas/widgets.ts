@@ -10,7 +10,7 @@ import { cargarWidgets } from '../compartido/cargar-widgets';
   template: `
     <div class="contenedor py-12">
       <h1 class="text-3xl font-bold">Widgets</h1>
-      <p class="mt-3 max-w-2xl text-secundario">
+      <p class="mt-3 max-w-2xl text-mh-text-muted">
         Componentes web nativos que funcionan en cualquier página, sin frameworks. Usan una clave pública limitada a tus dominios,
         consultan solo cuando están visibles y siempre muestran la fuente. Las vistas previas usan datos de ejemplo.
       </p>
@@ -25,7 +25,7 @@ import { cargarWidgets } from '../compartido/cargar-widgets';
       </div>
       <h2 class="mt-14 mb-4 text-xl font-semibold">Instalación</h2>
       <mh-bloque-codigo titulo="HTML" [codigo]="instalacion" />
-      <p class="mt-4 max-w-3xl text-sm text-secundario">
+      <p class="mt-4 max-w-3xl text-sm text-mh-text-muted">
         Si tu sitio usa una política CSP restrictiva o un CMS que bloquea scripts, tendrás que permitir el script de widgets y la API.
         No se garantiza compatibilidad con todos los CMS.
       </p>

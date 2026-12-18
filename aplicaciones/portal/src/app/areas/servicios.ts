@@ -9,7 +9,7 @@ import { catalogo } from '../catalogo';
   template: `
     <div class="contenedor py-12">
       <h1 class="text-3xl font-bold">Servicios</h1>
-      <p class="mt-3 max-w-2xl text-secundario">Un servicio por dominio, parametrizable con filtros. Los marcados como «solo datos de prueba» funcionan, pero aún sirven datos ficticios mientras se aprueba la fuente.</p>
+      <p class="mt-3 max-w-2xl text-mh-text-muted">Un servicio por dominio, parametrizable con filtros. Los marcados como «solo datos de prueba» funcionan, pero aún sirven datos ficticios mientras se aprueba la fuente.</p>
 
       <div class="mt-8 flex flex-wrap gap-4">
         <div class="min-w-64 flex-1">
@@ -36,7 +36,7 @@ import { catalogo } from '../catalogo';
           <tbody>
             @for (s of filtrados(); track s.slug) {
               <tr>
-                <td><span class="font-medium">{{ s.nombre }}</span><p class="mt-1 text-secundario">{{ s.descripcion }}</p></td>
+                <td><span class="font-medium">{{ s.nombre }}</span><p class="mt-1 text-mh-text-muted">{{ s.descripcion }}</p></td>
                 <td class="whitespace-nowrap"><code>GET /v1/{{ s.slug }}</code></td>
                 <td>{{ s.categoria }}</td>
                 <td><mh-estado-servicio [estado]="s.estado" /></td>
@@ -48,7 +48,7 @@ import { catalogo } from '../catalogo';
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="5" class="py-8 text-center text-secundario">Ningún servicio coincide con la búsqueda.</td></tr>
+              <tr><td colspan="5" class="py-8 text-center text-mh-text-muted">Ningún servicio coincide con la búsqueda.</td></tr>
             }
           </tbody>
         </table>

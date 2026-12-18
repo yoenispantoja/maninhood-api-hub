@@ -26,6 +26,7 @@ export class ServicioTema {
   }
 
   private aplicar(tema: Tema): void {
-    document.documentElement.dataset['tema'] = tema;
+    // marca.css conmuta los tokens con data-theme; el valor es el del kit de marca.
+    document.documentElement.dataset['theme'] = tema === 'oscuro' ? 'dark' : 'light';
   }
 }

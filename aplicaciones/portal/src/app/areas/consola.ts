@@ -22,12 +22,12 @@ interface Resultado {
   template: `
     <div class="contenedor py-12">
       <h1 class="text-3xl font-bold">Consola</h1>
-      <p class="mt-3 max-w-2xl text-secundario">
-        Prueba los servicios con tu <strong class="text-texto">clave pública</strong> (las privadas no funcionan desde el navegador, a propósito).
-        La clave solo vive en esta pestaña. Sin clave, puedes ver una <button type="button" class="text-acento underline" (click)="verEjemplo()">respuesta de ejemplo</button>.
+      <p class="mt-3 max-w-2xl text-mh-text-muted">
+        Prueba los servicios con tu <strong class="text-mh-text">clave pública</strong> (las privadas no funcionan desde el navegador, a propósito).
+        La clave solo vive en esta pestaña. Sin clave, puedes ver una <button type="button" class="text-mh-link underline" (click)="verEjemplo()">respuesta de ejemplo</button>.
       </p>
 
-      <form class="mt-8 grid gap-5 rounded-lg border border-borde bg-superficie p-6 md:grid-cols-2" (submit)="$event.preventDefault(); enviar()">
+      <form class="mt-8 grid gap-5 rounded-lg border border-mh-border bg-mh-surface p-6 md:grid-cols-2" (submit)="$event.preventDefault(); enviar()">
         <div>
           <label for="servicio" class="etiqueta">Servicio</label>
           <select id="servicio" class="campo" (change)="elegir($any($event.target).value)">
@@ -50,30 +50,30 @@ interface Resultado {
         </div>
         <div class="md:col-span-2 flex flex-wrap items-center gap-3">
           <button type="submit" class="boton-principal" [disabled]="!clave() || enviando()">{{ enviando() ? 'Enviando…' : 'Enviar' }}</button>
-          <code class="text-xs text-secundario break-all">GET {{ urlCompleta() }}</code>
+          <code class="text-xs text-mh-text-muted break-all">GET {{ urlCompleta() }}</code>
         </div>
       </form>
 
       <section aria-live="polite" class="mt-8">
         @if (aviso()) {
-          <p class="rounded-md border border-alerta p-4 text-sm">{{ aviso() }}</p>
+          <p class="rounded-md border border-mh-warning p-4 text-sm">{{ aviso() }}</p>
         }
         @if (resultado(); as r) {
-          <div class="rounded-lg border border-borde bg-superficie">
-            <p class="border-b border-borde px-4 py-3 text-sm">
-              <strong [class]="r.estado < 400 ? 'text-exito' : 'text-error'">HTTP {{ r.estado || '—' }}</strong>
-              @if (r.ms) { <span class="text-secundario"> · {{ r.ms }} ms</span> }
+          <div class="rounded-lg border border-mh-border bg-mh-surface">
+            <p class="border-b border-mh-border px-4 py-3 text-sm">
+              <strong [class]="r.estado < 400 ? 'text-mh-success' : 'text-mh-error'">HTTP {{ r.estado || '—' }}</strong>
+              @if (r.ms) { <span class="text-mh-text-muted"> · {{ r.ms }} ms</span> }
             </p>
             @if (r.cabeceras.length) {
-              <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-b border-borde px-4 py-3 font-mono text-xs">
-                @for (c of r.cabeceras; track c[0]) { <dt class="text-secundario">{{ c[0] }}</dt><dd class="break-all">{{ c[1] }}</dd> }
+              <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-b border-mh-border px-4 py-3 font-mono text-xs">
+                @for (c of r.cabeceras; track c[0]) { <dt class="text-mh-text-muted">{{ c[0] }}</dt><dd class="break-all">{{ c[1] }}</dd> }
               </dl>
             }
-            <pre class="overflow-x-auto bg-codigo p-4 text-sm text-[#d8e9de]"><code>{{ r.cuerpo }}</code></pre>
+            <pre class="overflow-x-auto bg-mh-code-background p-4 text-sm text-mh-code-text"><code>{{ r.cuerpo }}</code></pre>
           </div>
         }
       </section>
-      <p class="mt-6 text-sm text-secundario">¿Sin clave? <a routerLink="/acceso">Cómo obtenerla</a>. En local, <code>npm run semilla</code> crea una clave pública para <code>http://localhost:4200</code>.</p>
+      <p class="mt-6 text-sm text-mh-text-muted">¿Sin clave? <a routerLink="/acceso">Cómo obtenerla</a>. En local, <code>npm run semilla</code> crea una clave pública para <code>http://localhost:4200</code>.</p>
     </div>
   `,
 })

@@ -57,7 +57,7 @@ export class Cambios {}
   template: `
     <div class="contenedor py-24 text-center">
       <h1 class="text-3xl font-bold">Página no encontrada</h1>
-      <p class="mt-4 text-secundario"><a routerLink="/">Volver al inicio</a></p>
+      <p class="mt-4 text-mh-text-muted"><a routerLink="/">Volver al inicio</a></p>
     </div>
   `,
 })

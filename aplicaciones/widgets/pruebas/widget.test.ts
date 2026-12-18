@@ -136,12 +136,12 @@ describe('<mh-hub-widget>', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => okHora());
     const el = montar({ tipo: 'hora', 'clave-publica': CLAVE, color: 'red;background:url(x)', ancho: 'calc(1px)', zonas: 'x,<script>' });
     expect(el.style.maxWidth).toBe('100%');
-    expect(el.style.getPropertyValue('--mh-color')).toBe('#216442');
+    expect(el.style.getPropertyValue('--mh-color')).toBe('#0B7A70');
   });
 
   it('un color con poco contraste se sustituye por el de la marca', () => {
     const el = montar({ tipo: 'hora', demostracion: '', color: '#eeeeee' });
-    expect(el.style.getPropertyValue('--mh-color')).toBe('#216442');
+    expect(el.style.getPropertyValue('--mh-color')).toBe('#0B7A70');
   });
 
   it('modo demostración: sin clave y sin red, con aviso de datos de ejemplo', async () => {

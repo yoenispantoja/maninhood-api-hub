@@ -1,12 +1,13 @@
-/** CSS encapsulado en el Shadow DOM: no afecta ni se ve afectado por la página. */
+/** Valores del brand kit 1.0 (marca.css) en línea: el Shadow DOM no hereda variables de la página.
+ * CSS encapsulado en el Shadow DOM: no afecta ni se ve afectado por la página. */
 export const estilos = `
-:host { display: block; font: 14px/1.45 ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif; --mh-color: #216442; }
+:host { display: block; font: 14px/1.45 'Instrument Sans', system-ui, sans-serif; --mh-color: #0B7A70; }
 :host([hidden]) { display: none; }
 .caja { box-sizing: border-box; border: 1px solid var(--borde); border-radius: 10px; background: var(--fondo); color: var(--texto); padding: 14px 16px; }
-.claro { --fondo: #ffffff; --texto: #192821; --secundario: #53635a; --borde: #dce5de; }
-.oscuro { --fondo: #15231b; --texto: #e6efe9; --secundario: #a9bbb0; --borde: #2a3d32; }
-@media (prefers-color-scheme: dark) { .automatico { --fondo: #15231b; --texto: #e6efe9; --secundario: #a9bbb0; --borde: #2a3d32; } }
-@media (prefers-color-scheme: light) { .automatico { --fondo: #ffffff; --texto: #192821; --secundario: #53635a; --borde: #dce5de; } }
+.claro { --fondo: #FFFFFF; --texto: #0A0A0B; --secundario: #52615E; --borde: #D1D5DB; }
+.oscuro { --fondo: #12211F; --texto: #F4F8F7; --secundario: #B5C9C5; --borde: #344B46; }
+@media (prefers-color-scheme: dark) { .automatico { --fondo: #12211F; --texto: #F4F8F7; --secundario: #B5C9C5; --borde: #344B46; } }
+@media (prefers-color-scheme: light) { .automatico { --fondo: #FFFFFF; --texto: #0A0A0B; --secundario: #52615E; --borde: #D1D5DB; } }
 h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--mh-color); }
 .oscuro h2, .automatico h2 { filter: brightness(1.6); }
 ul { list-style: none; margin: 0; padding: 0; }
@@ -20,7 +21,7 @@ li:first-child { border-top: 0; }
 .cintillo li { border: 0; padding: 0; gap: 6px; }
 footer { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--secundario); font-size: 11px; }
 footer a { color: inherit; }
-.aviso { color: #966014; }
-.oscuro .aviso { color: #e0b068; }
+.aviso { color: #92400E; }
+.oscuro .aviso { color: #FCD34D; }
 .estado { color: var(--secundario); }
 `;

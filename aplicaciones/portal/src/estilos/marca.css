@@ -1,0 +1,84 @@
+/* ManinHood API Hub — fuente única de tokens visuales.
+ * mh-brand-* = colores corporativos verificados; mh-* = semántica UI del producto.
+ * Los ajustes de contraste y las superficies oscuras son decisiones del kit.
+ */
+:root {
+  --mh-brand-primary: #0E9488;
+  --mh-brand-primary-light: #5EEAD4;
+  --mh-brand-primary-dark: #0B7A70;
+  --mh-brand-accent: #5EEAD4;
+  --mh-brand-accent-light: #99F6E4;
+  --mh-brand-secondary: #12211F;
+  --mh-brand-secondary-light: #1C3330;
+  --mh-brand-theme-color: #0C2924;
+  --mh-brand-surface: #F4F8F7;
+  --mh-brand-base: #FDFDFC;
+  --mh-brand-surface-raised: #EBF4F2;
+  --mh-brand-surface-overlay: #F4F8F7;
+  --mh-brand-border: #E5E7EB;
+  --mh-brand-border-strong: #D1D5DB;
+  --mh-brand-text: #0A0A0B;
+  --mh-brand-text-secondary: #6B7280;
+  --mh-brand-text-tertiary: #9CA3AF;
+  --mh-brand-text-inverse: #FFFFFF;
+  --mh-brand-success: #10B981;
+  --mh-brand-warning: #F59E0B;
+  --mh-brand-error: #EF4444;
+  --mh-brand-info: #3B82F6;
+  --mh-font-display: "Sora", "Instrument Sans", system-ui, sans-serif;
+  --mh-font-body: "Instrument Sans", system-ui, sans-serif;
+  --mh-font-mono: "Fira Code", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  --mh-radius-sm: 6px;
+  --mh-radius-md: 10px;
+  --mh-radius-lg: 16px;
+  color-scheme: light;
+  --mh-background: #FDFDFC;
+  --mh-surface: #FFFFFF;
+  --mh-surface-muted: #F4F8F7;
+  --mh-surface-raised: #EBF4F2;
+  --mh-text: #0A0A0B;
+  --mh-text-muted: #52615E;
+  --mh-border: #D1D5DB;
+  --mh-border-subtle: #E5E7EB;
+  --mh-primary: #0B7A70;
+  --mh-primary-hover: #09645C;
+  --mh-primary-foreground: #FFFFFF;
+  --mh-brand: #0E9488;
+  --mh-brand-accent: #5EEAD4;
+  --mh-focus: #0B7A70;
+  --mh-link: #0B7A70;
+  --mh-success: #047857;
+  --mh-warning: #92400E;
+  --mh-error: #B91C1C;
+  --mh-info: #1D4ED8;
+  --mh-code-background: #12211F;
+  --mh-code-text: #F0FDFA;
+  --mh-code-muted: #A7C6C1;
+  --mh-code-accent: #5EEAD4;
+}
+[data-theme="dark"], .dark {
+  color-scheme: dark;
+  --mh-background: #0C1C19;
+  --mh-surface: #12211F;
+  --mh-surface-muted: #1C3330;
+  --mh-surface-raised: #24413B;
+  --mh-text: #F4F8F7;
+  --mh-text-muted: #B5C9C5;
+  --mh-border: #46605B;
+  --mh-border-subtle: #344B46;
+  --mh-primary: #5EEAD4;
+  --mh-primary-hover: #99F6E4;
+  --mh-primary-foreground: #0C2924;
+  --mh-brand: #0E9488;
+  --mh-brand-accent: #5EEAD4;
+  --mh-focus: #5EEAD4;
+  --mh-link: #5EEAD4;
+  --mh-success: #6EE7B7;
+  --mh-warning: #FCD34D;
+  --mh-error: #FCA5A5;
+  --mh-info: #93C5FD;
+  --mh-code-background: #0A1715;
+  --mh-code-text: #F0FDFA;
+  --mh-code-muted: #A7C6C1;
+  --mh-code-accent: #5EEAD4;
+}

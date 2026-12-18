@@ -41,7 +41,7 @@ export const escapar = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&q
             <div>
               <label class="etiqueta" [for]="f.nombre">{{ f.etiqueta }}</label>
               <input class="campo" [id]="f.nombre" [value]="valor(f.nombre, f.defecto)" (input)="fijar(f.nombre, $any($event.target).value)" [attr.aria-describedby]="f.nombre + '-ayuda'" />
-              <p class="mt-1 text-xs text-secundario" [id]="f.nombre + '-ayuda'">{{ f.ayuda }}</p>
+              <p class="mt-1 text-xs text-mh-text-muted" [id]="f.nombre + '-ayuda'">{{ f.ayuda }}</p>
             </div>
           }
           <div class="grid grid-cols-2 gap-4">
@@ -60,27 +60,27 @@ export const escapar = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&q
           </div>
           <div>
             <label class="etiqueta" for="color">Color de acento</label>
-            <input id="color" type="color" class="h-10 w-20 rounded border border-borde" value="#216442" (input)="fijar('color', $any($event.target).value)" />
-            <p class="mt-1 text-xs text-secundario">Si no contrasta con texto blanco, el widget usa el verde por defecto.</p>
+            <input id="color" type="color" class="h-10 w-20 rounded border border-mh-border" value="#0B7A70" (input)="fijar('color', $any($event.target).value)" />
+            <p class="mt-1 text-xs text-mh-text-muted">Si no contrasta con texto blanco, el widget usa el verde por defecto.</p>
           </div>
           <div>
             <label class="etiqueta" for="clave">Clave pública (opcional)</label>
             <input id="clave" class="campo font-mono" type="password" autocomplete="off" placeholder="mhhub_pub_…" (change)="clave.set($any($event.target).value.trim())" />
-            <p class="mt-1 text-xs text-secundario">Sin clave, la vista previa usa datos de ejemplo. Con ella, datos reales si este origen está autorizado.</p>
+            <p class="mt-1 text-xs text-mh-text-muted">Sin clave, la vista previa usa datos de ejemplo. Con ella, datos reales si este origen está autorizado.</p>
           </div>
         </form>
         <div class="min-w-0 space-y-6">
           <section aria-label="Vista previa">
             <div class="mb-3 flex gap-2">
-              <button type="button" class="boton !py-1" [class.!border-acento]="vista() === 'escritorio'" (click)="vista.set('escritorio')">Escritorio</button>
-              <button type="button" class="boton !py-1" [class.!border-acento]="vista() === 'movil'" (click)="vista.set('movil')">Móvil</button>
+              <button type="button" class="boton !py-1" [class.!border-mh-primary]="vista() === 'escritorio'" (click)="vista.set('escritorio')">Escritorio</button>
+              <button type="button" class="boton !py-1" [class.!border-mh-primary]="vista() === 'movil'" (click)="vista.set('movil')">Móvil</button>
             </div>
-            <div class="rounded-lg border border-dashed border-borde bg-superficie p-6">
+            <div class="rounded-lg border border-dashed border-mh-border bg-mh-surface p-6">
               <div #previa [style.max-width]="vista() === 'movil' ? '360px' : '100%'"></div>
             </div>
           </section>
           <mh-bloque-codigo titulo="Pega esto en tu página" [codigo]="fragmento()" />
-          <p class="text-sm text-secundario">Actualización: hora y divisas cada hora como mínimo; efemérides una vez al día. El widget solo consulta mientras es visible.</p>
+          <p class="text-sm text-mh-text-muted">Actualización: hora y divisas cada hora como mínimo; efemérides una vez al día. El widget solo consulta mientras es visible.</p>
         </div>
       </div>
     </div>

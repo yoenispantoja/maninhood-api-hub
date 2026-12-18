@@ -5,8 +5,8 @@ import { Component, input, signal } from '@angular/core';
   selector: 'mh-bloque-codigo',
   host: { class: 'block min-w-0' },
   template: `
-    <figure class="overflow-hidden rounded-lg border border-borde bg-codigo text-[#d8e9de]">
-      <figcaption class="flex items-center justify-between border-b border-white/10 px-4 py-2 text-xs text-[#a9bbb0]">
+    <figure class="overflow-hidden rounded-lg border border-mh-border bg-mh-code-background text-mh-code-text">
+      <figcaption class="flex items-center justify-between border-b border-white/10 px-4 py-2 text-xs text-mh-code-muted">
         <span>{{ titulo() }}</span>
         <button type="button" class="rounded px-2 py-1 hover:bg-white/10" (click)="copiar()">
           {{ copiado() ? 'Copiado' : 'Copiar' }}<span class="sr-only"> código {{ titulo() }}</span>

@@ -14,9 +14,9 @@ export class EstadoServicio {
   protected readonly clases = computed(
     () =>
       ({
-        disponible: 'border-exito text-exito',
-        'datos-de-prueba': 'border-alerta text-alerta',
-        proximamente: 'border-borde text-secundario',
+        disponible: 'border-mh-success text-mh-success',
+        'datos-de-prueba': 'border-mh-warning text-mh-warning',
+        proximamente: 'border-mh-border text-mh-text-muted',
       })[this.estado()],
   );
 }

@@ -18,7 +18,7 @@ import { URL_API } from '../../nucleo/configuracion';
           <li><a href="/documentacion#respuestas">Respuestas</a></li>
           <li><a href="/documentacion#cuotas">Cuotas</a></li>
           <li><a href="/documentacion#errores">Errores</a></li>
-          <li class="pt-3 text-xs font-semibold uppercase tracking-wider text-secundario">Servicios</li>
+          <li class="pt-3 text-xs font-semibold uppercase tracking-wider text-mh-text-muted">Servicios</li>
           @for (o of contrato.operaciones(); track o.slug) {
             <li><a [routerLink]="['/documentacion', o.slug]">{{ o.summary }}</a></li>
           }
@@ -34,9 +34,9 @@ import { URL_API } from '../../nucleo/configuracion';
 
         <h2 id="autenticacion">Autenticación</h2>
         <p>Envía tu clave en la cabecera <code>X-API-Key</code>, nunca en la URL. Hay dos tipos:</p>
-        <ul class="mb-4 list-disc space-y-2 pl-5 text-secundario">
-          <li><strong class="text-texto">Privada</strong> (<code>mhhub_live_…</code>): solo en tu servidor. No funciona desde navegador (no recibe CORS).</li>
-          <li><strong class="text-texto">Pública</strong> (<code>mhhub_pub_…</code>): para widgets y frontend. Solo responde a los orígenes exactos que registres y tiene cuota menor.</li>
+        <ul class="mb-4 list-disc space-y-2 pl-5 text-mh-text-muted">
+          <li><strong class="text-mh-text">Privada</strong> (<code>mhhub_live_…</code>): solo en tu servidor. No funciona desde navegador (no recibe CORS).</li>
+          <li><strong class="text-mh-text">Pública</strong> (<code>mhhub_pub_…</code>): para widgets y frontend. Solo responde a los orígenes exactos que registres y tiene cuota menor.</li>
         </ul>
 
         <h2 id="inicio-rapido">Inicio rápido</h2>
@@ -65,7 +65,7 @@ import { URL_API } from '../../nucleo/configuracion';
         @if (contrato.error()) {
           <p role="alert">No se pudo cargar el contrato. Recarga la página.</p>
         }
-        <ul class="divide-y divide-borde border-y border-borde">
+        <ul class="divide-y divide-mh-border border-y border-mh-border">
           @for (o of contrato.operaciones(); track o.slug) {
             <li class="flex flex-wrap items-center justify-between gap-3 py-3">
               <a [routerLink]="['/documentacion', o.slug]"><code>GET {{ o.ruta }}</code> · {{ o.summary }}</a>

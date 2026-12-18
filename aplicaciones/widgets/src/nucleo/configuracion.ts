@@ -41,7 +41,7 @@ export interface Configuracion {
   filtros: Record<string, string>;
 }
 
-export const COLOR_POR_DEFECTO = '#216442';
+export const COLOR_POR_DEFECTO = '#0B7A70';
 const ANCHO = /^(100%|auto|([2-7]\d{2}|800)px)$/;
 
 /** Contraste WCAG del texto blanco sobre el color de acento. */
