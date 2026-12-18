@@ -55,10 +55,13 @@ function operacionDatos(opciones: {
   consulta: z.ZodObject;
   datos: z.ZodType;
   errores422: CodigoError[];
+  /** Estado mostrado en el catálogo del portal: no anunciar datos de prueba como reales. */
+  estado: 'disponible' | 'datos-de-prueba';
 }) {
   return {
     get: {
       operationId: opciones.id,
+      'x-estado': opciones.estado,
       summary: opciones.resumen,
       description: opciones.descripcion,
       tags: [opciones.etiqueta],
@@ -99,7 +102,7 @@ export function generarOpenApi() {
         'API REST de información popular en español. Todas las rutas /v1 requieren la cabecera X-API-Key. ' +
         'Los datos se sirven desde instantáneas propias o cálculo local: ninguna petición consulta proveedores externos.',
     },
-    servers: [{ url: 'http://127.0.0.1:8787', description: 'Desarrollo local (wrangler dev)' }],
+    servers: [{ url: 'http://127.0.0.1:8787', description: 'Desarrollo local (wrangler dev). Aún no hay entorno público.' }],
     tags: [
       { name: 'Utilidades', description: 'Servicios calculados localmente.' },
       { name: 'Calendario', description: 'Datos de calendario precargados.' },
@@ -130,6 +133,7 @@ export function generarOpenApi() {
         consulta: esquemaConsultaHora,
         datos: esquemaDatosHora,
         errores422: ['ZONA_NO_ADMITIDA'],
+        estado: 'disponible',
       }),
       '/v1/efemerides': operacionDatos({
         id: 'obtenerEfemerides',
@@ -141,6 +145,7 @@ export function generarOpenApi() {
         consulta: esquemaConsultaEfemerides,
         datos: esquemaDatosEfemerides,
         errores422: ['FECHA_NO_ADMITIDA'],
+        estado: 'datos-de-prueba',
       }),
       '/v1/divisas': operacionDatos({
         id: 'obtenerDivisas',
@@ -153,6 +158,7 @@ export function generarOpenApi() {
         consulta: esquemaConsultaDivisas,
         datos: esquemaDatosDivisas,
         errores422: ['MONEDA_NO_ADMITIDA'],
+        estado: 'datos-de-prueba',
       }),
     },
     components: {

@@ -1,0 +1,4 @@
+# Copias generadas por scripts/preparar-recursos.ts
+public/openapi.json
+public/vendor/
+.angular/

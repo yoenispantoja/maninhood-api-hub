@@ -8,7 +8,7 @@
   "servers": [
     {
       "url": "http://127.0.0.1:8787",
-      "description": "Desarrollo local (wrangler dev)"
+      "description": "Desarrollo local (wrangler dev). Aún no hay entorno público."
     }
   ],
   "tags": [
@@ -99,6 +99,7 @@
     "/v1/hora": {
       "get": {
         "operationId": "obtenerHora",
+        "x-estado": "disponible",
         "summary": "Hora actual por zona horaria",
         "description": "Calcula la hora de hasta 4 zonas IANA. Fuente: base de datos de zonas IANA del entorno de ejecución.",
         "tags": [
@@ -426,6 +427,7 @@
     "/v1/efemerides": {
       "get": {
         "operationId": "obtenerEfemerides",
+        "x-estado": "datos-de-prueba",
         "summary": "Efemérides de un día",
         "description": "Acontecimientos de un día del año desde el catálogo precargado. Mientras el catálogo no esté revisado solo existen fixtures de prueba, marcados con una advertencia en metadatos.",
         "tags": [
@@ -788,6 +790,7 @@
     "/v1/divisas": {
       "get": {
         "operationId": "obtenerDivisas",
+        "x-estado": "datos-de-prueba",
         "summary": "Tipos de cambio de referencia",
         "description": "Tasas informativas del mercado internacional calculadas desde la instantánea diaria (referencia EUR). Monedas admitidas: AUD, BRL, CAD, CHF, CNY, CZK, DKK, EUR, GBP, HKD, HUF, IDR, ILS, INR, ISK, JPY, KRW, MXN, MYR, NOK, NZD, PHP, PLN, RON, SEK, SGD, THB, TRY, USD, ZAR. No es una cotización operativa. Hasta aprobar la fuente solo hay datos de prueba (fixture).",
         "tags": [

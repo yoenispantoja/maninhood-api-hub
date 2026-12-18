@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
 // Documento generado en build por `npm run documentacion:generar` (una prueba vigila que no diverja).
 import openapi from '../../../documentacion/openapi.json';
 import { responderError } from './errores.js';
@@ -19,6 +20,9 @@ export function crearApp(fabrica: FabricaDependencias) {
     c.header('X-Id-Peticion', idPeticion);
   });
 
+  // Rutas públicas sin datos protegidos: legibles desde cualquier origen (portal, docs).
+  app.use('/estado', cors({ origin: '*', allowMethods: ['GET'] }));
+  app.use('/openapi.json', cors({ origin: '*', allowMethods: ['GET'] }));
   app.route('/estado', rutaEstado);
   app.get('/openapi.json', (c) => c.json(openapi));
   app.route('/v1', rutaDatos);

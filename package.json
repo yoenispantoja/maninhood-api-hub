@@ -11,7 +11,8 @@
   "workspaces": [
     "paquetes/contratos",
     "aplicaciones/api",
-    "aplicaciones/recolectores"
+    "aplicaciones/recolectores",
+    "aplicaciones/portal"
   ],
   "scripts": {
     "dev": "npm run dev --workspace aplicaciones/api",
@@ -21,7 +22,8 @@
     "build": "npm run build --workspaces --if-present",
     "documentacion:generar": "npm run documentacion:generar --workspace paquetes/contratos",
     "semilla": "npm run semilla --workspace aplicaciones/api",
-    "dev:recolectores": "npm run dev --workspace aplicaciones/recolectores"
+    "dev:recolectores": "npm run dev --workspace aplicaciones/recolectores",
+    "dev:portal": "npm run dev --workspace aplicaciones/portal"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -31,6 +33,9 @@
   },
   "allowScripts": {
     "workerd@1.20261216.1": true,
-    "esbuild@0.28.2": true
+    "esbuild@0.28.2": true,
+    "lmdb": false,
+    "msgpackr-extract": false,
+    "vue-demi": false
   }
 }

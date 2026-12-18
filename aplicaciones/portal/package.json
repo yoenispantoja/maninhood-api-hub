@@ -1,0 +1,35 @@
+{
+  "name": "@maninhood/portal",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "Portal estático en español: catálogo, documentación, consola y widgets.",
+  "scripts": {
+    "recursos": "node scripts/preparar-recursos.ts",
+    "dev": "npm run recursos && ng serve",
+    "build": "npm run recursos && ng build",
+    "test": "npm run recursos && ng test --watch=false",
+    "tipos": "tsc -p tsconfig.app.json --noEmit"
+  },
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.0",
+    "@scalar/api-reference": "^1.89.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.0.0",
+    "jsdom": "^31.0.0",
+    "tailwindcss": "^4.3.5",
+    "vitest": "^5.1.2"
+  }
+}

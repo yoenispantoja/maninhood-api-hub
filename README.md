@@ -3,7 +3,7 @@
 Catálogo de información popular mediante API REST y widgets embebibles, todo en español.
 Producto independiente de ManinHood (no es el CMS `maninhood-api`).
 
-> Estado: **Fase 2 completada en local** (ver [ESTADO.md](ESTADO.md)). No hay nada desplegado
+> Estado: **Fase 3 completada en local** (ver [ESTADO.md](ESTADO.md)). No hay nada desplegado
 > ni servicios de datos activos. La especificación completa está en [especificaciones/](especificaciones/README.md).
 
 ## Requisitos
@@ -41,6 +41,9 @@ curl.exe -H "X-API-Key: <clave privada>" "http://127.0.0.1:8787/v1/efemerides?di
 Servicios disponibles: `/v1/hora` (cálculo local), `/v1/efemerides` y `/v1/divisas` (estos dos solo con
 datos de prueba marcados como fixture).
 
+Portal (otra terminal): `npm run dev:portal` y abre http://localhost:4200. La consola usa la clave
+pública que crea `npm run semilla` (autorizada para ese origen).
+
 Recolector local (otra terminal): `npm run dev:recolectores` y luego
 `curl.exe "http://127.0.0.1:8788/__scheduled?cron=17+*+*+*+*"` para simular el cron. Comparte el
 estado local de la API (`--persist-to`) y publica divisas con el adaptador simulado. Referencia completa en `/openapi.json`.
@@ -57,7 +60,7 @@ No ejecutes `wrangler deploy`, `wrangler login` ni migraciones remotas sin autor
 aplicaciones/
   api/            Worker REST con Hono: rutas, seguridad (claves HMAC), cuotas (Durable Object),
                   instantáneas KV, migraciones D1 y script de semilla local
-  portal/         Angular + Tailwind (Fase 3, vacío)
+  portal/         Angular + Tailwind: inicio, catálogo, documentación, consola, estado
   widgets/        Web Components (Fase 4, vacío)
   recolectores/   Worker programado: planificador, adaptadores, publicación en KV
 paquetes/

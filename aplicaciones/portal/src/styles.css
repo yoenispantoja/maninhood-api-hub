@@ -1,0 +1,115 @@
+@import 'tailwindcss';
+
+/*
+ * Tokens de 07-PORTAL-Y-DISENO. PROVISIONALES: no son los colores corporativos
+ * confirmados de ManinHood. Sustituir aquí (un único sitio) tras revisar el logo
+ * y la hoja de estilo oficiales.
+ */
+:root {
+  --mh-verde-900: #173c2b;
+  --mh-verde-700: #216442;
+  --mh-verde-600: #287a4f;
+  --mh-verde-500: #3b9e63;
+  --mh-verde-100: #e5f3e9;
+  --mh-fondo: #f7f9f7;
+  --mh-superficie: #ffffff;
+  --mh-texto: #192821;
+  --mh-secundario: #53635a;
+  --mh-borde: #dce5de;
+  --mh-codigo: #13231b;
+  --mh-exito: #207343;
+  --mh-alerta: #966014;
+  --mh-error: #ac3030;
+  --mh-acento: var(--mh-verde-700);
+  --mh-acento-suave: var(--mh-verde-100);
+  color-scheme: light;
+}
+
+/* Tema oscuro: tonos aclarados para mantener contraste AA sobre fondo oscuro. */
+:root[data-tema='oscuro'] {
+  --mh-fondo: #0f1a14;
+  --mh-superficie: #15231b;
+  --mh-texto: #e6efe9;
+  --mh-secundario: #a9bbb0;
+  --mh-borde: #2a3d32;
+  --mh-codigo: #0a120d;
+  --mh-acento: #6fcf97;
+  --mh-acento-suave: #1d3528;
+  --mh-exito: #6fcf97;
+  --mh-alerta: #e0b068;
+  --mh-error: #f08a8a;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-fondo: var(--mh-fondo);
+  --color-superficie: var(--mh-superficie);
+  --color-texto: var(--mh-texto);
+  --color-secundario: var(--mh-secundario);
+  --color-borde: var(--mh-borde);
+  --color-codigo: var(--mh-codigo);
+  --color-acento: var(--mh-acento);
+  --color-acento-suave: var(--mh-acento-suave);
+  --color-verde-900: var(--mh-verde-900);
+  --color-verde-700: var(--mh-verde-700);
+  --color-exito: var(--mh-exito);
+  --color-alerta: var(--mh-alerta);
+  --color-error: var(--mh-error);
+  /* Fuentes del sistema: sin peticiones a CDNs de tipografías. */
+  --font-sans: ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-fondo text-texto font-sans antialiased;
+  }
+  a {
+    @apply text-acento underline-offset-4 hover:underline;
+  }
+  :focus-visible {
+    outline: 3px solid var(--mh-verde-500);
+    outline-offset: 2px;
+  }
+  h1, h2, h3 {
+    @apply tracking-tight text-texto;
+  }
+  code {
+    @apply font-mono text-[0.9em];
+  }
+}
+
+/* Utilidades propias (Tailwind 4 solo permite @apply de utilidades, no de clases sueltas). */
+@utility contenedor {
+  @apply mx-auto w-full max-w-6xl px-5;
+}
+@utility boton {
+  @apply inline-flex items-center gap-2 rounded-md border border-borde bg-superficie px-4 py-2 text-sm font-medium text-texto no-underline hover:border-acento hover:no-underline disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility boton-principal {
+  @apply boton border-verde-700 bg-verde-700 text-white hover:bg-verde-900;
+}
+@utility campo {
+  @apply w-full rounded-md border border-borde bg-superficie px-3 py-2 text-sm text-texto;
+}
+@utility etiqueta {
+  @apply mb-1 block text-sm font-medium;
+}
+
+@layer components {
+  .tabla {
+    @apply w-full border-collapse text-left text-sm;
+  }
+  .tabla th {
+    @apply border-b border-borde py-2 pr-4 font-medium text-secundario;
+  }
+  .tabla td {
+    @apply border-b border-borde py-2 pr-4 align-top;
+  }
+  .prosa p {
+    @apply mb-4 leading-relaxed text-secundario;
+  }
+  .prosa h2 {
+    @apply mt-10 mb-3 text-xl font-semibold;
+  }
+}
