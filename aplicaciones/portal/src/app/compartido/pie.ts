@@ -47,13 +47,6 @@ interface Columna {
         <p>© 2026 ManinHood · API Hub, beta privada sin despliegue público todavía.</p>
         <p class="font-mono">0 llamadas a terceros por petición</p>
       </div>
-      <p class="contenedor pb-6 text-xs text-mh-deep-muted/80">
-        Fotografías de
-        <a href="https://unsplash.com/@jakubzerdzicki" rel="noopener" class="text-mh-deep-muted underline">Jakub Żerdzicki</a>,
-        <a href="https://unsplash.com/@traveleroohlala" rel="noopener" class="text-mh-deep-muted underline">Meg von Haartman</a> y
-        <a href="https://unsplash.com/@tvick" rel="noopener" class="text-mh-deep-muted underline">Taylor Vick</a> en Unsplash ·
-        Iconos <a href="https://lucide.dev" rel="noopener" class="text-mh-deep-muted underline">Lucide</a> (ISC) · Tipografías Sora, Instrument Sans y Fira Code (SIL OFL).
-      </p>
     </div>
   `,
 })
