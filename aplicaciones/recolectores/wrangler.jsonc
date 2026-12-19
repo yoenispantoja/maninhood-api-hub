@@ -7,6 +7,8 @@
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
   "minify": true,
+  // Feeds de ejemplo (pruebas/fixtures/noticias) empaquetados como texto para el host de fixtures.
+  "rules": [{ "type": "Text", "globs": ["**/*.xml"], "fallthrough": true }],
   "workers_dev": false,
   "preview_urls": false,
   "vars": {
@@ -15,7 +17,9 @@
     "RECOLECCION_HABILITADA": "false",
     // Presupuesto diario (05-DATOS-Y-CACHE): llamadas externas y escrituras KV.
     "MAXIMO_LLAMADAS_DIA": "150",
-    "MAXIMO_ESCRITURAS_DIA": "250"
+    "MAXIMO_ESCRITURAS_DIA": "250",
+    // Fuentes de noticias leídas como mucho por disparo (límite de 50 consultas D1 por invocación).
+    "MAXIMO_FUENTES_POR_CICLO": "6"
   },
   // Un cron ligero cada 30 min (evita el minuto 00); cada tarea decide si le toca.
   "triggers": { "crons": ["17,47 * * * *"] },
@@ -40,7 +44,8 @@
         "MODO": "staging",
         "RECOLECCION_HABILITADA": "false",
         "MAXIMO_LLAMADAS_DIA": "50",
-        "MAXIMO_ESCRITURAS_DIA": "100"
+        "MAXIMO_ESCRITURAS_DIA": "100",
+        "MAXIMO_FUENTES_POR_CICLO": "4"
       },
       "triggers": { "crons": ["17,47 * * * *"] },
       "kv_namespaces": [{ "binding": "DATOS_KV", "id": "7e28e4cb01a94ebe8453f14d10ffa0ab" }],

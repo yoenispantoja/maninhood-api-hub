@@ -1,0 +1,3 @@
+# Copia a .dev.vars (no se versiona). npm run semilla lo genera automáticamente.
+# Debe coincidir con SECRETO_INTERNO de aplicaciones/api/.dev.vars.
+SECRETO_INTERNO=cambia-esto-por-64-caracteres-hex-aleatorios

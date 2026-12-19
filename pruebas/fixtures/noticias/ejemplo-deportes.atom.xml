@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FIXTURE DE PRUEBA: titulares inventados, no son noticias reales. -->
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="es">
+  <title>Ejemplo Deportes (fixture)</title>
+  <link href="https://ejemplo-deportes.maninhood.test/" />
+  <updated>{{hace-iso:1}}</updated>
+  <entry>
+    <title type="html">Ejemplo: Industriales gana en la Serie Nacional de béisbol</title>
+    <link rel="alternate" href="https://ejemplo-deportes.maninhood.test/cronica-industriales" />
+    <id>tag:ejemplo-deportes.maninhood.test,2026:1</id>
+    <published>{{hace-iso:4}}</published>
+    <summary>Versión de otra fuente del mismo partido ficticio: debe detectarse como duplicado.</summary>
+  </entry>
+  <entry>
+    <title>Ejemplo: El Real Madrid empata en la Champions</title>
+    <link href="https://ejemplo-deportes.maninhood.test/champions" />
+    <id>tag:ejemplo-deportes.maninhood.test,2026:2</id>
+    <updated>{{hace-iso:6}}</updated>
+    <summary>Resumen ficticio de fútbol.</summary>
+    <category term="Fútbol" />
+  </entry>
+  <entry>
+    <title>Ejemplo: Los Dodgers firman a un pelotero cubano</title>
+    <link href="https://ejemplo-deportes.maninhood.test/dodgers" />
+    <id>tag:ejemplo-deportes.maninhood.test,2026:3</id>
+    <published>{{hace-iso:9}}</published>
+    <summary>Movimiento ficticio en las Grandes Ligas.</summary>
+  </entry>
+</feed>

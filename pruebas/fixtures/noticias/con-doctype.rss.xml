@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<!-- FIXTURE DE PRUEBA: intento de expansión de entidades; debe rechazarse. -->
+<!DOCTYPE rss [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;">]>
+<rss version="2.0"><channel><item><title>&b;</title></item></channel></rss>

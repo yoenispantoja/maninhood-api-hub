@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE DE PRUEBA: titulares inventados, no son noticias reales. Las fechas
+     {{hace:N}} se sustituyen por «hace N horas» al servir el fixture. -->
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Ejemplo Cuba (fixture)</title>
+    <link>https://ejemplo-cuba.maninhood.test/</link>
+    <language>es-cu</language>
+    <item>
+      <title>Ejemplo: La Habana prueba un nuevo horario de guaguas</title>
+      <link>https://ejemplo-cuba.maninhood.test/guaguas?utm_source=rss&amp;utm_medium=feed</link>
+      <description><![CDATA[<p>Texto de <strong>ejemplo</strong> para probar el recolector: el resumen sale de la descripción del feed &amp; nunca del artículo.</p><img src="https://ejemplo-cuba.maninhood.test/pixel.gif">]]></description>
+      <pubDate>{{hace:2}}</pubDate>
+      <category>Sociedad</category>
+      <media:content url="https://ejemplo-cuba.maninhood.test/foto-guaguas.jpg" medium="image" />
+    </item>
+    <item>
+      <title>Ejemplo: Industriales gana en la Serie Nacional de béisbol</title>
+      <link>https://ejemplo-cuba.maninhood.test/beisbol</link>
+      <description>Crónica ficticia del partido de pelota.</description>
+      <pubDate>{{hace:5}}</pubDate>
+    </item>
+    <item>
+      <title>Ejemplo: Nuevo parte de la Unión Eléctrica anuncia apagones</title>
+      <link>https://ejemplo-cuba.maninhood.test/apagones</link>
+      <description>Afectación prevista de ejemplo.</description>
+      <dc:date>{{hace-iso:8}}</dc:date>
+    </item>
+    <item>
+      <title>Ejemplo: Horóscopo de hoy para todos los signos</title>
+      <link>https://ejemplo-cuba.maninhood.test/horoscopo</link>
+      <pubDate>{{hace:3}}</pubDate>
+    </item>
+    <item>
+      <title>Ejemplo: noticia antigua que no debe entrar</title>
+      <link>https://ejemplo-cuba.maninhood.test/antigua</link>
+      <pubDate>{{hace:100}}</pubDate>
+    </item>
+    <item>
+      <title>Ejemplo: elemento sin enlace</title>
+      <pubDate>{{hace:1}}</pubDate>
+    </item>
+  </channel>
+</rss>

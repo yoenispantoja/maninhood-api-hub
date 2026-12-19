@@ -1,0 +1,9 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "Ejemplo JSON Feed (fixture: titulares inventados)",
+  "language": "es",
+  "items": [
+    { "id": "1", "url": "https://ejemplo-json.maninhood.test/tecnologia", "title": "Ejemplo: ETECSA amplía la cobertura de internet", "summary": "Texto ficticio de tecnología.", "date_published": "{{hace-iso:3}}", "tags": ["Tecnología"] },
+    { "id": "2", "title": "Ejemplo: elemento sin URL", "date_published": "{{hace-iso:3}}" }
+  ]
+}
