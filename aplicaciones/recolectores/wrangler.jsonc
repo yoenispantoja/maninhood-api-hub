@@ -37,7 +37,7 @@
   ],
   // FASE 5 (preparado, NO desplegado): staging con los mismos KV/D1 de staging de la
   // API. Sin subdominio público: el recolector solo se dispara por cron. La
-  // recolección sigue apagada hasta aprobar una fuente real.
+  // recolección está activa desde el 19/12/2026 (fuentes aprobadas por Yoenis).
   "env": {
     "staging": {
       "name": "maninhood-api-hub-recolectores-staging",
@@ -45,9 +45,9 @@
       "preview_urls": false,
       "vars": {
         "MODO": "staging",
-        "RECOLECCION_HABILITADA": "false",
-        "MAXIMO_LLAMADAS_DIA": "50",
-        "MAXIMO_ESCRITURAS_DIA": "100",
+        "RECOLECCION_HABILITADA": "true",
+        "MAXIMO_LLAMADAS_DIA": "150",
+        "MAXIMO_ESCRITURAS_DIA": "200",
         "MAXIMO_FUENTES_POR_CICLO": "2",
         "MAXIMO_COLECTORES_POR_CICLO": "1"
       },

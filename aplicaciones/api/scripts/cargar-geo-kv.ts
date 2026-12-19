@@ -4,6 +4,8 @@
 // `datos:1:geo:huellas`, de modo que repetir la carga no gasta escrituras (Free: 1 000/día).
 // Uso: npm run geo:cargar-kv                 → KV local de Wrangler (por defecto).
 //      npm run geo:cargar-kv -- --staging    → KV de staging (REMOTO: requiere autorización de Yoenis).
+//      --maximo N                            → escribe como mucho N claves (repartir la carga
+//                                              en varios días: tope de 250 escrituras/día en 09-COSTES).
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -29,8 +31,12 @@ try {
   // Primera carga: aún no hay huellas.
 }
 const sha = (texto: string) => createHash('sha256').update(texto).digest('hex');
-const cambiadas = entradas.filter((e) => huellas[e.key] !== sha(e.value));
-process.stdout.write(`${entradas.length} claves, ${cambiadas.length} con cambios (${staging ? 'STAGING' : 'local'}).\n`);
+const indiceMaximo = process.argv.indexOf('--maximo');
+const maximo = indiceMaximo > 0 ? Number(process.argv[indiceMaximo + 1]) : Infinity;
+if (!(maximo > 0)) throw new Error('--maximo necesita un número positivo');
+const pendientes = entradas.filter((e) => huellas[e.key] !== sha(e.value));
+const cambiadas = pendientes.slice(0, maximo);
+process.stdout.write(`${entradas.length} claves, ${pendientes.length} con cambios, se escriben ${cambiadas.length} (${staging ? 'STAGING' : 'local'}).\n`);
 if (cambiadas.length === 0) process.exit(0);
 
 // Lote en .cache-datos (disco de datos), no en el temporal del sistema.

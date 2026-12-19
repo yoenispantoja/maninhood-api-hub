@@ -109,6 +109,13 @@ Respuestas de Yoenis (18/12/2026): Habana UTC−4 correcto; divisas del BCU y de
 
 Hecho tras esas respuestas: fichas BCU/BCC (`documentacion/fuentes/divisas.md`), diseño de acceso (`documentacion/guias/acceso-cuentas.md`), `env.staging` en ambos Workers y guía `documentacion/guias/despliegue-staging.md` (dry-run verificado).
 
+Despliegue de staging del 19/12/2026 (autorizado por Yoenis):
+- D1 remota con migraciones 0003–0043; secretos `SECRETO_ADMIN` y `SECRETO_INTERNO` generados y subidos (copia en `aplicaciones/api/.dev.vars.staging`, ignorado por Git); recolectores y API desplegados; catálogo regenerado; portal publicado en Pages.
+- Recolección activa en staging (`RECOLECCION_HABILITADA=true`, 150 llamadas y 200 escrituras KV/día); local y producción siguen en `false` por defecto.
+- Las claves de prueba de staging tienen permiso sobre todos los servicios.
+- KV geográfico: 180 de 625 claves cargadas (`npm run geo:cargar-kv -- --staging --maximo 180`). Repetir el mismo comando los próximos días hasta completar (ciudades de algunos países y códigos postales aún vacíos).
+- Claves locales regeneradas: en `aplicaciones/api/.claves-local.txt` (ignorado por Git).
+
 Decididas por Yoenis (candidatos §2, 19/12/2026):
 - ZonaDeStrike: su job existente, al terminar, envía el JSON al Hub con un POST autenticado. Falta diseñar el endpoint de ingesta y revisar los términos de la FCB.
 - Cuota de widgets en apps propias: plan `propio` (2.000 unidades/día, 60/min, subcuota pública 2.000), asignado a mano solo a apps de ManinHood. Se descarta la caché antes de contar porque contradice CLAUDE.md (contar antes de leer la caché). Migración 0021.
