@@ -177,7 +177,7 @@ export async function ejecutarColector(
             tiposContenido: o.tipos,
             ...(o.cabeceras && { cabeceras: o.cabeceras }),
             fetch: herramientas.fetch,
-            ...(condicional && previo && (previo.etag || previo.ultimaModificacion) && { condicional: { etag: previo.etag ?? null, ultimaModificacion: previo.ultimaModificacion ?? null } }),
+            ...(condicional && !o.sinValidadores && previo && (previo.etag || previo.ultimaModificacion) && { condicional: { etag: previo.etag ?? null, ultimaModificacion: previo.ultimaModificacion ?? null } }),
           });
         },
         2,
@@ -229,7 +229,8 @@ export async function ejecutarColector(
     for (const salida of salidas) {
       const usadas = salida.fuentesUsadas.map((id) => fuentes.find((f) => f.id === id)).filter((f): f is FuenteColector => Boolean(f));
       const base = Date.parse(salida.fechaActualizacion);
-      const versionDatos = `${colector.servicio}-${await huella(salida.datos)}`;
+      // Incluye el día de los datos: una instantánea sin cambios se reescribe una vez al día y no parece caducada.
+      const versionDatos = `${colector.servicio}-${await huella([salida.datos, salida.fechaActualizacion.slice(0, 10)])}`;
       const instantanea = colector.esquemaInstantanea.parse({
         version: 1,
         servicio: colector.servicio,

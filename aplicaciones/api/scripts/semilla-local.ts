@@ -64,7 +64,9 @@ UPDATE fichas_servicio SET ciclo = 'publicado', datos_prueba = 1 WHERE id IN ('e
 UPDATE fichas_servicio SET visibilidad = 'visible' WHERE id IN ('noticias', 'tiempo');
 -- Fuentes de EJEMPLO de los colectores de servicios (host reservado .test, solo MODO local).
 INSERT OR REPLACE INTO fuentes_servicio (id, servicio_id, rol, nombre, url, url_sitio, url_terminos, formato, licencia, atribucion, notas_terminos, estado, es_ejemplo, actualizado_en) VALUES
-  ('ejemplo-tiempo', 'tiempo', 'principal', 'Ejemplo tiempo (fixture)', 'https://fixtures.maninhood.test/tiempo/compact', 'https://fixtures.maninhood.test/', NULL, 'json', 'Fixture', 'Datos de ejemplo', 'Fixture local: pronóstico sintético.', 'aprobado', 1, '${ahora}');
+  ('ejemplo-tiempo', 'tiempo', 'principal', 'Ejemplo tiempo (fixture)', 'https://fixtures.maninhood.test/tiempo/compact', 'https://fixtures.maninhood.test/', NULL, 'json', 'Fixture', 'Datos de ejemplo', 'Fixture local: pronóstico sintético.', 'aprobado', 1, '${ahora}'),
+  ('ejemplo-efemerides-es', 'efemerides', 'principal', 'Ejemplo efemérides es (fixture)', 'https://fixtures.maninhood.test/efemerides/es', 'https://fixtures.maninhood.test/', NULL, 'json', 'Fixture', 'Datos de ejemplo', 'Fixture local: acontecimientos inventados.', 'aprobado', 1, '${ahora}'),
+  ('ejemplo-efemerides-en', 'efemerides', 'cotejo', 'Ejemplo efemérides en (fixture)', 'https://fixtures.maninhood.test/efemerides/en', 'https://fixtures.maninhood.test/', NULL, 'json', 'Fixture', 'Datos de ejemplo', 'Fixture local: cotejo inventado.', 'aprobado', 1, '${ahora}');
 
 -- Fuentes de EJEMPLO servidas desde pruebas/fixtures (host reservado .test; titulares
 -- inventados). Solo funcionan en MODO local y marcan la edición como datos de prueba.

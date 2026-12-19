@@ -1,0 +1,12 @@
+{
+  "_fixture": "DATOS SINTÉTICOS DE PRUEBA con la forma de la API REST «onthisday» de Wikipedia (es). Los acontecimientos son inventados.",
+  "events": [
+    { "text": "Ejemplo: se inaugura en La Habana un teatro ficticio de pruebas.", "year": 1901, "pages": [{ "title": "La Habana", "wikibase_item": "Q1", "content_urls": { "desktop": { "page": "https://es.wikipedia.org/wiki/La_Habana" } } }, { "title": "Teatro ficticio", "wikibase_item": "Q100", "content_urls": { "desktop": { "page": "https://es.wikipedia.org/wiki/Teatro_ficticio" } } }] },
+    { "text": "Ejemplo: un equipo ficticio gana el primer campeonato de béisbol de pruebas.", "year": 1923, "pages": [{ "title": "Béisbol", "wikibase_item": "Q2", "content_urls": { "desktop": { "page": "https://es.wikipedia.org/wiki/B%C3%A9isbol" } } }] },
+    { "text": "Ejemplo: se publica el álbum de rock ficticio «Pruebas».", "year": 1967, "pages": [{ "title": "Álbum de pruebas", "wikibase_item": "Q3", "content_urls": { "desktop": { "page": "https://es.wikipedia.org/wiki/%C3%81lbum_de_pruebas" } } }] },
+    { "text": "Ejemplo: un telescopio ficticio descubre un cometa de pruebas.", "year": 1985, "pages": [{ "title": "Cometa de pruebas", "wikibase_item": "Q4", "content_urls": { "desktop": { "page": "https://es.wikipedia.org/wiki/Cometa_de_pruebas" } } }] },
+    { "text": "Ejemplo: un tratado ficticio pone fin a una guerra de pruebas.", "year": 1815, "pages": [{ "title": "Tratado de pruebas", "wikibase_item": "Q5", "content_urls": { "desktop": { "page": "https://es.wikipedia.org/wiki/Tratado_de_pruebas" } } }] },
+    { "text": "Ejemplo sin contraste: este acontecimiento no aparece en la edición inglesa.", "year": 1700, "pages": [{ "title": "Sin contraste", "wikibase_item": "Q6", "content_urls": { "desktop": { "page": "https://es.wikipedia.org/wiki/Sin_contraste" } } }] },
+    { "text": "Ejemplo: acontecimiento con enlace fuera de Wikipedia en español.", "year": 1800, "pages": [{ "title": "Enlace ajeno", "wikibase_item": "Q7", "content_urls": { "desktop": { "page": "https://ejemplo.invalid/ajeno" } } }] }
+  ]
+}

@@ -1,7 +1,8 @@
+import { colectorEfemerides } from './efemerides.js';
 import type { Colector } from './tipos.js';
 import { colectorTiempo } from './tiempo.js';
 
 /** Colectores de servicios activos. Añadir uno exige contrato, ficha, fuentes registradas y su prueba. */
-export const colectores: readonly Colector[] = [colectorTiempo];
+export const colectores: readonly Colector[] = [colectorTiempo, colectorEfemerides];
 
 export const colectorDe = (servicio: string): Colector | undefined => colectores.find((c) => c.servicio === servicio);

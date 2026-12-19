@@ -320,6 +320,17 @@ describe('/v1/efemerides', () => {
   });
 });
 
+describe('/v1/efemerides con enlace de origen', () => {
+  it('devuelve el enlace al artículo (CC BY-SA) y permite pedirlo con campos', async () => {
+    const { env } = await import('cloudflare:workers');
+    const base = (await import('../../../pruebas/fixtures/efemerides/fixture-07-22.json')).default;
+    const datos = [{ anio: 1901, titulo: 'Teatro', descripcion: 'Ejemplo.', categoria: 'cultura', enlace: 'https://es.wikipedia.org/wiki/Teatro' }];
+    await env.DATOS_KV.put('datos:1:efemerides:07-23', JSON.stringify({ ...base, segmento: '07-23', datos }));
+    const r = await (await pedir('/v1/efemerides?dia=23&mes=7&campos=enlace', { clave })).json<{ datos: Record<string, unknown>[] }>();
+    expect(r.datos).toEqual([{ anio: 1901, enlace: 'https://es.wikipedia.org/wiki/Teatro' }]);
+  });
+});
+
 describe('/v1/divisas', () => {
   beforeAll(async () => {
     const { env } = await import('cloudflare:workers');

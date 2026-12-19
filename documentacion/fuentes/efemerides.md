@@ -1,0 +1,46 @@
+# Ficha de fuente: efemérides (`/v1/efemerides`)
+
+| Campo | Valor |
+|---|---|
+| Fuente principal | Wikipedia en español, Feed API «onthisday» (`events`) de Wikimedia |
+| URL | `https://api.wikimedia.org/feed/v1/wikipedia/es/onthisday/events/MM/DD` |
+| Cotejo | Misma ruta con `en`: solo se compara año y entidad de Wikidata; su texto no se publica |
+| Términos consultados (19/12/2026) | Condiciones de Uso de la Fundación Wikimedia (secciones 7, 4 y 12), límites de la API (mediawiki.org, Wikimedia APIs/Rate limits), texto legal de CC BY-SA 4.0 |
+| Licencia | **CC BY-SA 4.0** (texto de Wikipedia) |
+| Estado | **pendiente**: las dos fuentes están registradas sin aprobar y el servicio sigue `en_pruebas` |
+| Fuente real probada | **No**: el colector solo se ha ejecutado contra fixtures; no se ha llamado a Wikimedia desde el recolector |
+
+## Veredicto de licencia (a decidir por Yoenis)
+
+Lo que permite: uso comercial y redistribución, también por API, con atribución. Las Condiciones de Uso admiten el acceso automatizado mientras no sea abusivo ni sobrepase los límites; la API pide un `User-Agent` identificable con contacto (ya lo envía el recolector) y respetar `Retry-After`. El límite documentado es de 200 peticiones por minuto para bots con agente conforme; el Hub hace unas 8 al día. Para un volumen comercial alto, Wikimedia remite a Wikimedia Enterprise.
+
+Lo que obliga (CC BY-SA 4.0):
+
+1. **Atribución**: crédito, enlace a la licencia y enlace al artículo. Cada elemento lleva `enlace` al artículo de es.wikipedia.org y `metadatos.fuentes` declara «Texto de Wikipedia, disponible bajo CC BY-SA 4.0».
+2. **Indicar los cambios**: el Hub selecciona, recorta (descripción ≤ 650 caracteres) y clasifica por categoría. Debe constar en la documentación pública.
+3. **Compartir igual**: lo derivado debe ofrecerse bajo la misma licencia (o una compatible) y **sin restricciones adicionales**.
+
+**Problema**: el punto 3 choca con una API con claves, cuotas y, en el futuro, planes de pago: los términos del Hub no pueden impedir que un cliente reutilice o redistribuya estas efemérides, ni cobrar por restringirlas. Es defendible publicar `/v1/efemerides` como un conjunto abierto CC BY-SA 4.0 (el valor que se cobra sería el servicio, no los datos), pero requiere una decisión expresa y una excepción en los términos comerciales. Hasta entonces el servicio **sigue `en_pruebas`** y las fuentes `pendiente`; ninguna aprobación se ha hecho desde el código.
+
+Alternativas si no se acepta compartir igual: efemérides de redacción propia a partir de hechos (los hechos no tienen copyright, el texto sí) o un catálogo con licencia permisiva.
+
+## Qué recopila
+
+- Un día de calendario por lectura (español + inglés = 2 peticiones). Cada pasada del cron (120 min) baja como mucho un día, empezando por hoy en Cuba; una lectura vigente (20 h) no se repite, así que el día de hoy y los dos siguientes quedan cubiertos en unas pocas pasadas.
+- Verificación: solo se publica un acontecimiento con año pasado, texto, página de es.wikipedia.org y la misma entidad de Wikidata y año en el feed inglés. Mínimo 3 verificados por día; máximo 12. Si no se alcanza, no se publica (se conserva lo anterior y queda una incidencia).
+- Orden: puntúan Cuba/La Habana (+4) y música, béisbol, fútbol (+2); empate por orden de Wikipedia.
+- Categoría por palabras clave (deporte, ciencia, cultura; si no, historia).
+- Sin lectura condicional: el recolector no envía `ETag`/`If-Modified-Since` (opción `sinValidadores`) para que cada lectura traiga el cuerpo completo; el día de los datos entra en la huella, así que una instantánea sin cambios se reescribe una vez al día y no parece caducada.
+- Frescura: vigencia 30 días y límite 400 días. Un día ya recopilado se sirve el año siguiente marcado `desactualizado` hasta que se relea.
+
+## Presupuesto Free (estimado por día, 09-COSTES)
+
+| Recurso | Uso |
+|---|---|
+| Peticiones salientes | ≈ 6 lecturas (3 días × es/en) + 2 de robots.txt ≈ 8 (tope del proyecto: 150) |
+| Escrituras KV | ≈ 3 (una por día de calendario, sin respaldo; tope del proyecto: 250) |
+| CPU | Respuesta de ~0,5 MB por lectura y dos lecturas por pasada: **sin medir en workerd**; por eso una sola fecha por pasada |
+
+## Pendiente de verificar contra la fuente real
+
+Forma exacta de `pages[].content_urls`, presencia de `wikibase_item` en todas las páginas, tamaño real de la respuesta y CPU de una pasada. Hasta entonces los datos publicados solo pueden ser de prueba.

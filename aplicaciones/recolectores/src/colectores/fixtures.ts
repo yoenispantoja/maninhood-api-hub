@@ -1,3 +1,5 @@
+import wikipediaEn from '../../../../pruebas/fixtures/efemerides/wikipedia-en-ejemplo.json';
+import wikipediaEs from '../../../../pruebas/fixtures/efemerides/wikipedia-es-ejemplo.json';
 import metEjemplo from '../../../../pruebas/fixtures/tiempo/met-compact-ejemplo.json';
 
 /**
@@ -34,5 +36,8 @@ export function fixtureColector(url: URL, ahora: Date): Response | null {
     const lon = Number(url.searchParams.get('lon'));
     return Number.isFinite(lat) && Number.isFinite(lon) ? json(metSintetico(ahora, lat, lon)) : new Response('Parámetros no válidos', { status: 400 });
   }
+  // /efemerides/{es|en}/MM/DD: mismo cuerpo de ejemplo para cualquier día (datos inventados).
+  const efemerides = /^\/efemerides\/(es|en)\/\d{2}\/\d{2}$/.exec(url.pathname);
+  if (efemerides) return json(efemerides[1] === 'es' ? wikipediaEs : wikipediaEn);
   return null;
 }

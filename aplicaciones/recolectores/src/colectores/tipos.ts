@@ -30,6 +30,8 @@ export interface OpcionesLecturaColector {
   cabeceras?: Record<string, string>;
   /** Por defecto true: ETag/If-Modified-Since y respeto de Expires (no en pruebas). */
   condicional?: boolean;
+  /** Respeta Expires pero no envía ETag/If-Modified-Since: cuando toca leer, siempre llega el cuerpo completo. */
+  sinValidadores?: boolean;
   /** Mínimo entre lecturas de esta clave aunque el proveedor no dé Expires. */
   minimoMinutos?: number;
 }
