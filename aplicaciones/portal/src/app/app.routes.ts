@@ -15,6 +15,8 @@ export const routes: Routes = [
   { path: 'acceso', title: 'Acceso · ManinHood API Hub', loadComponent: () => import('./areas/acceso').then((m) => m.Acceso) },
   { path: 'mi-cuenta', title: 'Mi cuenta · ManinHood API Hub', loadComponent: () => import('./areas/acceso').then((m) => m.AreaProtegida), data: { area: 'cuenta' } },
   { path: 'administracion', title: 'Administración · ManinHood API Hub', loadComponent: () => import('./areas/acceso').then((m) => m.AreaProtegida), data: { area: 'administracion' } },
+  // Panel del motor: fuera del menú público y con noindex (lo fija el propio componente).
+  { path: 'admin', title: 'Administración del motor · ManinHood API Hub', loadComponent: () => import('./areas/admin/admin').then((m) => m.Admin) },
   { path: 'cambios', title: 'Cambios · ManinHood API Hub', loadComponent: () => import('./areas/legal').then((m) => m.Cambios) },
   { path: 'terminos', title: 'Términos · ManinHood API Hub', loadComponent: () => import('./areas/legal').then((m) => m.Terminos) },
   { path: 'privacidad', title: 'Privacidad · ManinHood API Hub', loadComponent: () => import('./areas/legal').then((m) => m.Privacidad) },

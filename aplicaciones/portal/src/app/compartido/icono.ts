@@ -77,7 +77,17 @@ const iconos = {
   cohete: Rocket,
 } satisfies Record<string, IconNode>;
 
-export type NombreIcono = keyof typeof iconos;
+/**
+ * Iconos que solo usan áreas de carga diferida (p. ej. /admin). Sus trazados se
+ * registran desde esa área con `registrarIconos`, así no engordan el bundle inicial.
+ */
+export type NombreIconoDiferido = 'prohibido' | 'marca' | 'ojo' | 'lista' | 'salir' | 'lapiz' | 'mas' | 'recargar' | 'registro' | 'enviar' | 'ajustes' | 'papelera' | 'alerta' | 'radar';
+export type NombreIcono = keyof typeof iconos | NombreIconoDiferido;
+
+const diferidos: Partial<Record<NombreIconoDiferido, IconNode>> = {};
+export function registrarIconos(extra: Record<NombreIconoDiferido, IconNode>): void {
+  Object.assign(diferidos, extra);
+}
 
 /** Icono por servicio del catálogo. */
 export const iconoDeServicio: Record<string, NombreIcono> = {
@@ -112,5 +122,5 @@ export class Icono {
   readonly nombre = input.required<NombreIcono>();
   readonly tamano = input(20);
   readonly grosor = input(1.75);
-  protected readonly nodos = computed(() => iconos[this.nombre()]);
+  protected readonly nodos = computed((): IconNode => (iconos as Record<string, IconNode>)[this.nombre()] ?? diferidos[this.nombre() as NombreIconoDiferido] ?? []);
 }

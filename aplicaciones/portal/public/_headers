@@ -1,0 +1,4 @@
+# Cloudflare Pages: el panel del motor no se indexa (además del meta robots del componente).
+/admin
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
