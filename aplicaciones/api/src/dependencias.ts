@@ -74,8 +74,11 @@ export interface RepositorioInstantaneas {
  * Puente al Worker de recolectores (service binding). La API nunca importa
  * adaptadores de proveedores: solo pide al recolector que ejecute o pruebe.
  */
+/** Acciones internas del Worker de recolectores (noticias y colectores de servicios). */
+export type AccionRecolector = 'probar-fuente' | 'ejecutar' | 'vista-previa' | 'publicar-edicion' | 'probar-fuente-servicio' | 'recopilar-servicio';
+
 export interface ClienteRecolector {
-  ejecutar(accion: 'probar-fuente' | 'ejecutar' | 'vista-previa' | 'publicar-edicion', cuerpo: Record<string, unknown>): Promise<{ estado: number; cuerpo: unknown }>;
+  ejecutar(accion: AccionRecolector, cuerpo: Record<string, unknown>): Promise<{ estado: number; cuerpo: unknown }>;
 }
 
 export interface Reloj {

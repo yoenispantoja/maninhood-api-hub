@@ -60,8 +60,12 @@ INSERT INTO dominios_clave VALUES ${origenes.map((o) => `('dev-clave-publica', '
 `;
 const sql = `${sqlClaves}
 -- Solo en local: se publican los servicios con contrato, marcados como datos de prueba.
-UPDATE fichas_servicio SET ciclo = 'publicado', datos_prueba = 1 WHERE id IN ('efemerides', 'divisas', 'noticias');
-UPDATE fichas_servicio SET visibilidad = 'visible' WHERE id = 'noticias';
+UPDATE fichas_servicio SET ciclo = 'publicado', datos_prueba = 1 WHERE id IN ('efemerides', 'divisas', 'noticias', 'tiempo');
+UPDATE fichas_servicio SET visibilidad = 'visible' WHERE id IN ('noticias', 'tiempo');
+-- Fuentes de EJEMPLO de los colectores de servicios (host reservado .test, solo MODO local).
+INSERT OR REPLACE INTO fuentes_servicio (id, servicio_id, rol, nombre, url, url_sitio, url_terminos, formato, licencia, atribucion, notas_terminos, estado, es_ejemplo, actualizado_en) VALUES
+  ('ejemplo-tiempo', 'tiempo', 'principal', 'Ejemplo tiempo (fixture)', 'https://fixtures.maninhood.test/tiempo/compact', 'https://fixtures.maninhood.test/', NULL, 'json', 'Fixture', 'Datos de ejemplo', 'Fixture local: pronóstico sintético.', 'aprobado', 1, '${ahora}');
+
 -- Fuentes de EJEMPLO servidas desde pruebas/fixtures (host reservado .test; titulares
 -- inventados). Solo funcionan en MODO local y marcan la edición como datos de prueba.
 INSERT OR REPLACE INTO fuentes_noticias (id, nombre, editor, url_feed, url_sitio, url_terminos, formato, idioma, categorias_json,

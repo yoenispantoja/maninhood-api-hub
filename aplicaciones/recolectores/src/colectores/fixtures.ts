@@ -1,0 +1,38 @@
+import metEjemplo from '../../../../pruebas/fixtures/tiempo/met-compact-ejemplo.json';
+
+/**
+ * Fixtures de los colectores de servicios, servidos SOLO en MODO local por el
+ * host reservado `fixtures.maninhood.test` (ver noticias/fixtures.ts). Los datos
+ * son sintéticos y las fechas se desplazan a «ahora» para que superen las
+ * validaciones de frescura; las instantáneas que los usan salen marcadas como
+ * datos de prueba.
+ */
+
+const json = (cuerpo: unknown) => new Response(JSON.stringify(cuerpo), { headers: { 'Content-Type': 'application/json' } });
+const HORA_MS = 3_600_000;
+
+/** Pronóstico MET sintético con las horas desplazadas a la hora actual y las coordenadas pedidas. */
+export function metSintetico(ahora: Date, lat: number, lon: number): unknown {
+  const inicioFixture = Date.parse(metEjemplo.properties.timeseries[0]?.time ?? '');
+  const desplazamiento = Math.floor(ahora.getTime() / HORA_MS) * HORA_MS - inicioFixture;
+  const mover = (iso: string) => new Date(Date.parse(iso) + desplazamiento).toISOString().replace('.000Z', 'Z');
+  return {
+    ...metEjemplo,
+    geometry: { ...metEjemplo.geometry, coordinates: [lon, lat, 10] },
+    properties: {
+      ...metEjemplo.properties,
+      meta: { ...metEjemplo.properties.meta, updated_at: new Date(ahora.getTime() - 30 * 60_000).toISOString().replace(/\.\d+Z$/, 'Z') },
+      timeseries: metEjemplo.properties.timeseries.map((e) => ({ ...e, time: mover(e.time) })),
+    },
+  };
+}
+
+/** Respuesta de fixture para una URL del host de fixtures, o null si no es de un colector. */
+export function fixtureColector(url: URL, ahora: Date): Response | null {
+  if (url.pathname === '/tiempo/compact') {
+    const lat = Number(url.searchParams.get('lat'));
+    const lon = Number(url.searchParams.get('lon'));
+    return Number.isFinite(lat) && Number.isFinite(lon) ? json(metSintetico(ahora, lat, lon)) : new Response('Parámetros no válidos', { status: 400 });
+  }
+  return null;
+}

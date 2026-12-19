@@ -4,6 +4,7 @@ import { esquemaConsultaDivisas, esquemaDatosDivisas } from '../servicios/divisa
 import { esquemaConsultaEfemerides, esquemaDatosEfemerides } from '../servicios/efemerides.ts';
 import { esquemaConsultaHora, esquemaDatosHora } from '../servicios/hora.ts';
 import { esquemaConsultaNoticias, esquemaDatosNoticias } from '../servicios/noticias.ts';
+import { esquemaConsultaTiempo, esquemaDatosTiempo } from '../servicios/tiempo.ts';
 
 /**
  * Contratos implementados en código. Una ficha referencia uno por su id; sin
@@ -23,6 +24,7 @@ export const contratosServicio: Readonly<Record<string, ContratoServicio>> = {
   efemerides: { consulta: esquemaConsultaEfemerides, datos: esquemaDatosEfemerides, errores422: ['FECHA_NO_ADMITIDA'] },
   divisas: { consulta: esquemaConsultaDivisas, datos: esquemaDatosDivisas, errores422: ['MONEDA_NO_ADMITIDA'] },
   noticias: { consulta: esquemaConsultaNoticias, datos: esquemaDatosNoticias, errores422: [] },
+  tiempo: { consulta: esquemaConsultaTiempo, datos: esquemaDatosTiempo, errores422: ['CIUDAD_NO_ADMITIDA'] },
 };
 
 /** Filtros que un contrato ofrece (sus parámetros menos los comunes). */

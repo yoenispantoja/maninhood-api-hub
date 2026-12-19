@@ -24,7 +24,7 @@ interface OpcionesLectura {
 }
 
 /** Identificación del recolector ante las fuentes (sin datos personales). */
-export const AGENTE_USUARIO = 'ManinHoodApiHub/0.2 (recolector de titulares; +https://maninhood-api-hub.pages.dev)';
+export const AGENTE_USUARIO = 'ManinHoodApiHub/0.2 (recolector de datos publicos; +https://maninhood-api-hub.pages.dev)';
 
 export interface RespuestaTexto {
   estado: 200 | 304 | 404;
@@ -32,6 +32,8 @@ export interface RespuestaTexto {
   tipo: string;
   etag: string | null;
   ultimaModificacion: string | null;
+  /** Cabecera Expires del proveedor (el recolector no vuelve a leer antes). */
+  expira: string | null;
 }
 
 /**
@@ -57,7 +59,7 @@ export async function obtenerTextoSeguro(
   }).catch((causa: unknown) => {
     throw new ErrorRed(causa instanceof Error && causa.name === 'TimeoutError' ? 'Tiempo de espera agotado' : 'Fallo de conexión', true);
   });
-  const meta = { etag: respuesta.headers.get('ETag'), ultimaModificacion: respuesta.headers.get('Last-Modified') };
+  const meta = { etag: respuesta.headers.get('ETag'), ultimaModificacion: respuesta.headers.get('Last-Modified'), expira: respuesta.headers.get('Expires') };
   if (respuesta.status === 304) return { estado: 304, texto: '', tipo: '', ...meta };
   if (respuesta.status === 404 && opciones.admitir404) return { estado: 404, texto: '', tipo: '', ...meta };
   if (respuesta.status >= 300 && respuesta.status < 400) throw new ErrorRed('Redirección no permitida: registra la URL final del feed', false);

@@ -1,6 +1,7 @@
 import feedCuba from '../../../../pruebas/fixtures/noticias/ejemplo-cuba.rss.xml';
 import feedDeportes from '../../../../pruebas/fixtures/noticias/ejemplo-deportes.atom.xml';
 import feedJson from '../../../../pruebas/fixtures/noticias/ejemplo.feed.json';
+import { fixtureColector } from '../colectores/fixtures.js';
 
 /**
  * Host de ejemplo para probar el pipeline completo SIN red: en MODO local las
@@ -31,7 +32,7 @@ export function fetchConFixtures(siguiente: typeof fetch, ahora: () => Date): ty
     if (url.hostname !== HOST_FIXTURES) return siguiente(entrada, init);
     if (url.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\n', { headers: { 'Content-Type': 'text/plain' } });
     const feed = feeds[url.pathname];
-    if (!feed) return new Response('No encontrado', { status: 404 });
+    if (!feed) return fixtureColector(url, ahora()) ?? new Response('No encontrado', { status: 404 });
     return new Response(fechasRelativas(feed.texto, ahora()), { headers: { 'Content-Type': feed.tipo } });
   };
 }

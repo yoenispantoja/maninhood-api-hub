@@ -13,16 +13,18 @@ export async function publicar(
   servicio: string,
   segmento: string,
   instantanea: { versionDatos: string },
+  /** Con `respaldo: false` no se copia la versión anterior (ahorra una escritura KV en datos que cambian cada pocas horas). */
+  opciones: { respaldo?: boolean } = {},
 ): Promise<ResultadoPublicacion> {
   const claveDatos = `datos:1:${servicio}:${segmento}`;
   const actual = await kv.get(claveDatos);
   if (actual !== null) {
     const previa = JSON.parse(actual) as { versionDatos?: string };
     if (previa.versionDatos === instantanea.versionDatos) return { publicada: false, escrituras: 0 };
-    await kv.put(`respaldo:1:${servicio}:${segmento}`, actual);
+    if (opciones.respaldo !== false) await kv.put(`respaldo:1:${servicio}:${segmento}`, actual);
   }
   await kv.put(claveDatos, JSON.stringify(instantanea));
-  return { publicada: true, escrituras: actual === null ? 1 : 2 };
+  return { publicada: true, escrituras: actual === null || opciones.respaldo === false ? 1 : 2 };
 }
 
 /** Huella corta y estable de los datos para versionDatos (detecta «sin cambios»). */
