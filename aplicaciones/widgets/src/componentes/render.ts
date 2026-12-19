@@ -44,7 +44,7 @@ export function listar(tipo: TipoWidget, respuesta: Respuesta, ahoraMs: number):
   for (const dato of respuesta.datos) {
     const fila = nodo('li');
     if (tipo === 'hora') {
-      fila.append(nodo('span', texto(dato['zona']).replaceAll('_', ' ')), nodo('span', horaConDesplazamiento(ahoraMs, texto(dato['desplazamientoUtc'])), 'valor'));
+      fila.append(nodo('span', texto(dato['ciudad']) || texto(dato['nombre']) || texto(dato['zona']).replaceAll('_', ' ')), nodo('span', horaConDesplazamiento(ahoraMs, texto(dato['desplazamientoUtc'])), 'valor'));
     } else if (tipo === 'divisas') {
       fila.append(nodo('span', `${texto(dato['base'])} → ${texto(dato['moneda'])}`), nodo('span', texto(dato['tasa']), 'valor'));
     } else {

@@ -27,7 +27,7 @@ export const rutaDatos = new Hono<Entorno>();
 
 // Preflight CORS: sin clave no hay contexto, así que solo se responde a orígenes
 // que alguna clave pública activa tenga registrados. Nunca se refleja cualquier origen.
-rutaDatos.options('/:servicio', async (c) => {
+rutaDatos.options('/:servicio/:recurso?', async (c) => {
   const origen = c.req.header('Origin');
   c.header('Vary', 'Origin');
   if (!origen || !patronIdServicio.test(c.req.param('servicio'))) return c.body(null, 403);
@@ -43,8 +43,7 @@ rutaDatos.options('/:servicio', async (c) => {
   return c.body(null, 204);
 });
 
-rutaDatos.get('/:servicio', async (c) => {
-  const slug = c.req.param('servicio');
+async function atender(c: Context<Entorno>, slug: string, recurso?: string) {
   const noEncontrado = () => responderError(c, 404, 'SERVICIO_NO_ENCONTRADO', 'El servicio solicitado no existe.');
   if (!patronIdServicio.test(slug)) return noEncontrado();
   const error = (estado: Parameters<typeof responderError>[1], codigo: Parameters<typeof responderError>[2], mensaje: string) =>
@@ -78,7 +77,9 @@ rutaDatos.get('/:servicio', async (c) => {
   // La ficha decide si el servicio existe para el público: en borrador o en
   // pruebas no se anuncia (404); pausado responde 503 tras validar parámetros.
   const { ficha } = autorizacion;
-  const servicio = ficha ? implementaciones.get(ficha.contrato) : undefined;
+  const base = ficha ? implementaciones.get(ficha.contrato) : undefined;
+  // Subrecurso (p. ej. /v1/hora/zonas): mismo ciclo de vida y cuota que su servicio.
+  const servicio = recurso ? base?.subrecursos?.[recurso] : base;
   if (!ficha || !servicio || ficha.ciclo === 'borrador' || ficha.ciclo === 'en_pruebas') return noEncontrado();
 
   // 3. Permisos y origen. Las claves públicas exigen un Origin registrado; con él
@@ -96,7 +97,7 @@ rutaDatos.get('/:servicio', async (c) => {
     return error(400, 'PARAMETRO_NO_VALIDO', 'Hay parámetros repetidos.');
   }
   // Solo los filtros habilitados en la ficha (más los comunes que admita el contrato).
-  const habilitados = new Set<string>([...ficha.filtros, ...parametrosComunes]);
+  const habilitados = new Set<string>([...(recurso && servicio ? (servicio.filtros ?? []) : ficha.filtros), ...parametrosComunes]);
   const deshabilitado = pares.find(([nombre]) => !habilitados.has(nombre));
   if (deshabilitado) return error(400, 'PARAMETRO_NO_VALIDO', `Parámetro no válido o no admitido: ${deshabilitado[0]}.`);
   const analizada = servicio.esquemaConsulta.safeParse(Object.fromEntries(pares));
@@ -153,4 +154,7 @@ rutaDatos.get('/:servicio', async (c) => {
   if (coincideEtag(c.req.header('If-None-Match'), etag)) return c.body(null, 304);
   c.header('Content-Type', 'application/json; charset=utf-8');
   return c.body(cuerpo, 200);
-});
+}
+
+rutaDatos.get('/:servicio', (c) => atender(c, c.req.param('servicio')));
+rutaDatos.get('/:servicio/:recurso', (c) => atender(c, c.req.param('servicio'), c.req.param('recurso')));

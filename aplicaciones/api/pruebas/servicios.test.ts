@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { esquemaDatosEfemerides, esquemaDatosHora, esquemaRespuestaExito } from '@maninhood/contratos';
+import { esquemaDatosEfemerides, esquemaDatosHora, esquemaDatosZonasHora, esquemaRespuestaExito } from '@maninhood/contratos';
 import { horaEnZona } from '../src/servicios/hora.js';
 import { activarServicio, crearAplicacion, guardarEfemerides, pedir } from './ayudantes.js';
 
@@ -35,6 +35,50 @@ describe('/v1/hora', () => {
     expect(await r.json()).toMatchObject({ error: { codigo: 'ZONA_NO_ADMITIDA' } });
   });
 
+  it('admite zonas de toda la base IANA y hasta 50 por petición', async () => {
+    const zonas = ['Asia/Kolkata', 'Pacific/Auckland', 'Africa/Lagos', 'America/Argentina/Buenos_Aires', 'Australia/Lord_Howe'];
+    const cuerpo = esquemaRespuestaExito(esquemaDatosHora).parse(await (await pedir(`/v1/hora?zonas=${zonas.join(',')}`, { clave })).json());
+    expect(cuerpo.datos.map((d) => d.zona)).toEqual(zonas);
+    expect(cuerpo.datos[4]?.desplazamientoUtc).toMatch(/^\+1[01]:[03]0$/);
+  });
+
+  it('pais devuelve todas las zonas del país; un país sin zonas → 422', async () => {
+    const us = esquemaRespuestaExito(esquemaDatosHora).parse(await (await pedir('/v1/hora?pais=us&campos=nombre,pais', { clave })).json());
+    expect(us.datos.length).toBeGreaterThan(20);
+    expect(us.datos.every((d) => d.pais === 'US')).toBe(true);
+    const cu = esquemaRespuestaExito(esquemaDatosHora).parse(await (await pedir('/v1/hora?pais=CU', { clave })).json());
+    expect(cu.datos).toMatchObject([{ zona: 'America/Havana', nombre: 'La Habana', pais: 'CU', desplazamientoUtc: '-04:00' }]);
+    expect((await pedir('/v1/hora?pais=ZZ', { clave })).status).toBe(422);
+  });
+
+  it('ciudad resuelve nombres en español, sin acentos y con alias; con pais desambigua', async () => {
+    const zona = async (consulta: string) => {
+      const r = await pedir(`/v1/hora?${consulta}`, { clave });
+      return r.status === 200 ? (await r.json<{ datos: { zona: string; ciudad?: string }[] }>()).datos : r.status;
+    };
+    expect(await zona('ciudad=Miami')).toMatchObject([{ zona: 'America/New_York', ciudad: 'Miami' }]);
+    expect(await zona('ciudad=la%20habana')).toMatchObject([{ zona: 'America/Havana' }]);
+    expect(await zona('ciudad=Nueva%20York')).toMatchObject([{ zona: 'America/New_York' }]);
+    expect(await zona('ciudad=bogota')).toMatchObject([{ zona: 'America/Bogota' }]);
+    expect(await zona('ciudad=Cordoba&pais=ES')).toMatchObject([{ zona: 'Europe/Madrid' }]);
+    expect(await zona('ciudad=Ciudadinexistente')).toBe(422);
+  });
+
+  it('/v1/hora/zonas lista y filtra con paginación, y cuenta una unidad de cuota', async () => {
+    const antes = Number((await pedir('/v1/hora', { clave })).headers.get('X-Cuota-Restante'));
+    const r = await pedir('/v1/hora/zonas?pais=CU', { clave });
+    expect(r.status).toBe(200);
+    expect(Number(r.headers.get('X-Cuota-Restante'))).toBe(antes - 1);
+    const cuerpo = esquemaRespuestaExito(esquemaDatosZonasHora).parse(await r.json());
+    expect(cuerpo.datos).toEqual([{ zona: 'America/Havana', nombre: 'La Habana', pais: 'CU', paisNombre: 'Cuba' }]);
+    const pagina = await (await pedir('/v1/hora/zonas?cantidad=10', { clave })).json<{ datos: unknown[]; metadatos: { paginacion: { hayMas: boolean } } }>();
+    expect(pagina.datos).toHaveLength(10);
+    expect(pagina.metadatos.paginacion.hayMas).toBe(true);
+    expect((await (await pedir('/v1/hora/zonas?q=HABANA', { clave })).json<{ datos: unknown[] }>()).datos).toHaveLength(1);
+    expect((await pedir('/v1/hora/zonas?pais=ZZ', { clave })).status).toBe(422);
+    expect((await pedir('/v1/hora/inexistente', { clave })).status).toBe(404);
+  });
+
   it('T23: cambio de horario de verano (Nueva York, 8 de marzo de 2026)', () => {
     expect(horaEnZona(new Date('2026-03-08T06:30:00Z'), 'America/New_York').fechaHora).toBe('2026-03-08T01:30:00-05:00');
     expect(horaEnZona(new Date('2026-03-08T07:30:00Z'), 'America/New_York').fechaHora).toBe('2026-03-08T03:30:00-04:00');
@@ -46,7 +90,9 @@ describe('T11: validación temprana de filtros', () => {
   it.each([
     ['/v1/hora?desconocido=1', 400, 'PARAMETRO_NO_VALIDO'],
     ['/v1/hora?zonas=UTC&zonas=UTC', 400, 'PARAMETRO_NO_VALIDO'],
-    ['/v1/hora?zonas=A/B,C/D,E/F,G/H,I/J', 400, 'PARAMETRO_NO_VALIDO'],
+    [`/v1/hora?zonas=${Array.from({ length: 51 }, (_, i) => `Zona/Z${i}`).join(',')}`, 400, 'PARAMETRO_NO_VALIDO'],
+    ['/v1/hora?pais=ESP', 400, 'PARAMETRO_NO_VALIDO'],
+    ['/v1/hora/zonas?zonas=UTC', 400, 'PARAMETRO_NO_VALIDO'],
     ['/v1/hora?campos=inexistente', 400, 'PARAMETRO_NO_VALIDO'],
     ['/v1/efemerides?dia=22', 400, 'PARAMETRO_NO_VALIDO'],
     ['/v1/efemerides?dia=1e1&mes=7', 400, 'PARAMETRO_NO_VALIDO'],

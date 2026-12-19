@@ -22,9 +22,9 @@ export const fichasIniciales: readonly FichaInicial[] = [
     id: 'hora',
     nombre: 'Hora mundial',
     dominio: 'Utilidades',
-    descripcion: 'Hora actual en hasta 4 zonas horarias IANA, calculada al momento. Fuente: base de datos de zonas IANA del entorno de ejecución.',
+    descripcion: 'Hora actual en cualquier zona horaria IANA (hasta 50 por petición), por zona, ciudad o país, calculada al momento. Incluye el listado /v1/hora/zonas. Fuente: base de datos de zonas IANA del entorno de ejecución.',
     contrato: 'hora',
-    filtros: ['zonas'],
+    filtros: ['zonas', 'ciudad', 'pais'],
     origen: 'calculo',
     fuente: {
       nombre: 'Base de datos de zonas horarias IANA',

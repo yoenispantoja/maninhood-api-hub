@@ -2,7 +2,7 @@ import type { z } from 'zod';
 import type { CodigoError } from '../errores.ts';
 import { esquemaConsultaDivisas, esquemaDatosDivisas } from '../servicios/divisas.ts';
 import { esquemaConsultaEfemerides, esquemaDatosEfemerides } from '../servicios/efemerides.ts';
-import { esquemaConsultaHora, esquemaDatosHora } from '../servicios/hora.ts';
+import { esquemaConsultaHora, esquemaConsultaZonasHora, esquemaDatosHora, esquemaDatosZonasHora } from '../servicios/hora.ts';
 import { esquemaConsultaNoticias, esquemaDatosNoticias } from '../servicios/noticias.ts';
 import { esquemaConsultaTiempo, esquemaDatosTiempo } from '../servicios/tiempo.ts';
 
@@ -14,13 +14,20 @@ export interface ContratoServicio {
   consulta: z.ZodObject;
   datos: z.ZodType;
   errores422: CodigoError[];
+  /** Rutas colgadas del servicio (/v1/{servicio}/{recurso}), documentadas con él. */
+  subrecursos?: Readonly<Record<string, Omit<ContratoServicio, 'subrecursos'> & { resumen: string }>>;
 }
 
 /** Parámetros siempre disponibles cuando el contrato los admite (no son «filtros»). */
 export const parametrosComunes = ['campos', 'cantidad', 'pagina'] as const;
 
 export const contratosServicio: Readonly<Record<string, ContratoServicio>> = {
-  hora: { consulta: esquemaConsultaHora, datos: esquemaDatosHora, errores422: ['ZONA_NO_ADMITIDA'] },
+  hora: {
+    consulta: esquemaConsultaHora,
+    datos: esquemaDatosHora,
+    errores422: ['ZONA_NO_ADMITIDA'],
+    subrecursos: { zonas: { resumen: 'Zonas horarias disponibles', consulta: esquemaConsultaZonasHora, datos: esquemaDatosZonasHora, errores422: ['ZONA_NO_ADMITIDA'] } },
+  },
   efemerides: { consulta: esquemaConsultaEfemerides, datos: esquemaDatosEfemerides, errores422: ['FECHA_NO_ADMITIDA'] },
   divisas: { consulta: esquemaConsultaDivisas, datos: esquemaDatosDivisas, errores422: ['MONEDA_NO_ADMITIDA'] },
   noticias: { consulta: esquemaConsultaNoticias, datos: esquemaDatosNoticias, errores422: [] },

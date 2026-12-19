@@ -26,6 +26,11 @@ export interface DefinicionServicio<C extends { campos?: readonly string[] | und
   esquemaConsulta: z.ZodType<C>;
   validar?(consulta: C): ErrorServicio | null;
   resolver(consulta: C, deps: Dependencias, servicio: string): Promise<ResultadoDatos | ErrorServicio>;
+  /** Solo en subrecursos (/v1/{servicio}/{recurso}): parámetros que admite, ya que no dependen de la ficha. */
+  filtros?: readonly string[];
+  /** Rutas colgadas del servicio (p. ej. /v1/hora/zonas); comparten ficha, ciclo de vida y cuota. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- cada subrecurso tiene su propio tipo de consulta
+  subrecursos?: Readonly<Record<string, DefinicionServicio<any>>>;
 }
 
 export function esError(valor: ResultadoDatos | ErrorServicio): valor is ErrorServicio {

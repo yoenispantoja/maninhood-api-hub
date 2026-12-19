@@ -94,7 +94,7 @@ function operacionDatos(opciones: {
 }
 
 /** Versión del contrato publicada en info.version; subirla al cambiar rutas o esquemas. */
-export const VERSION_CONTRATO = '0.2.0';
+export const VERSION_CONTRATO = '0.3.0';
 
 /** Nombre de operación estable a partir del id del servicio: cuenta-regresiva → obtenerCuentaRegresiva. */
 const idOperacion = (id: string) => `obtener${id.replace(/(^|-)([a-z])/g, (_, _g, letra: string) => letra.toUpperCase())}`;
@@ -139,6 +139,19 @@ export function generarOpenApi(servicios: readonly ServicioDocumentado[] = servi
       errores422: contrato.errores422,
       estado: s.estado === 'datos-de-prueba' ? 'datos-de-prueba' : 'disponible',
     });
+    for (const [recurso, sub] of Object.entries(contrato.subrecursos ?? {})) {
+      paths[`/v1/${s.id}/${recurso}`] = operacionDatos({
+        id: `${idOperacion(s.id)}${idOperacion(recurso).slice('obtener'.length)}`,
+        resumen: sub.resumen,
+        descripcion: `${sub.resumen} de «${s.nombre}». Comparte clave, cuota y ciclo de vida con /v1/${s.id}.`,
+        etiqueta: s.dominio,
+        consulta: sub.consulta,
+        filtros: Object.keys(sub.consulta.shape),
+        datos: sub.datos,
+        errores422: sub.errores422,
+        estado: s.estado === 'datos-de-prueba' ? 'datos-de-prueba' : 'disponible',
+      });
+    }
   }
   const dominiosUsados = new Set(documentados.map((s) => s.dominio));
   return {
