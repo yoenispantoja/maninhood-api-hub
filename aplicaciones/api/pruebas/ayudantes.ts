@@ -6,6 +6,10 @@ import { instantaneasKv } from '../src/almacenamiento/instantaneas-kv.js';
 import type { ClienteRecolector, Dependencias } from '../src/dependencias.js';
 import { registroD1 } from '../src/seguridad/registro-d1.js';
 import { generarClave, hashClave, prefijoVisible, type TipoClave } from '../src/seguridad/claves.js';
+import ciudadesCU from '../../../pruebas/fixtures/ciudades/CU.json';
+import ciudadesES from '../../../pruebas/fixtures/ciudades/ES.json';
+import ciudadesUS from '../../../pruebas/fixtures/ciudades/US.json';
+import indiceCiudades from '../../../pruebas/fixtures/ciudades/indice-100k.json';
 import fixtureEfemerides from '../../../pruebas/fixtures/efemerides/fixture-07-22.json';
 
 export const ORIGEN_OK = 'https://cliente.example';
@@ -95,4 +99,10 @@ export async function pedir(
   const respuesta = await aplicacion.fetch(new Request(`http://local.test${ruta}`, { method: metodo, headers, ...(cuerpo !== undefined && { body: cuerpo }) }), env, ctx);
   await waitOnExecutionContext(ctx);
   return respuesta;
+}
+
+/** Siembra el KV con ciudades reales de GeoNames recortadas (CU, ES, US) y el índice de ≥ 100 000 hab. */
+export async function guardarCiudades() {
+  const claves: Record<string, unknown> = { CU: ciudadesCU, ES: ciudadesES, US: ciudadesUS, 'indice-100k': indiceCiudades };
+  await Promise.all(Object.entries(claves).map(([k, v]) => env.DATOS_KV.put(`datos:1:ciudades:${k}`, JSON.stringify(v))));
 }

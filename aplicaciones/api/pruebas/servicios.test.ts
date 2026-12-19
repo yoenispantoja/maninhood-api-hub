@@ -1,12 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { esquemaDatosEfemerides, esquemaDatosCiudades, esquemaDatosHora, esquemaDatosPaises, esquemaDatosZonasHora, esquemaRespuestaExito } from '@maninhood/contratos';
 import { horaEnZona } from '../src/servicios/hora.js';
-import { activarServicio, crearAplicacion, guardarEfemerides, pedir } from './ayudantes.js';
+import { activarServicio, crearAplicacion, guardarCiudades, guardarEfemerides, pedir } from './ayudantes.js';
 
 let clave = '';
 beforeAll(async () => {
   await activarServicio('efemerides');
   await guardarEfemerides();
+  await guardarCiudades();
   ({ clave } = await crearAplicacion({ limiteDiario: 1000, servicios: ['hora', 'efemerides', 'divisas', 'paises', 'ciudades'] }));
 });
 

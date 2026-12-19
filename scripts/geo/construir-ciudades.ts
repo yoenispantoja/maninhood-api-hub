@@ -1,15 +1,15 @@
-// Genera aplicaciones/api/src/servicios/datos/ciudades/{PAIS}.json y su índice para /v1/ciudades:
-//   · ciudades de GeoNames con ≥ 15 000 habitantes (cities15000, CC BY 4.0), un fichero por país
-//     para que una petición solo analice el JSON de su país;
+// Prepara los datos de /v1/ciudades para KV (.cache-datos/kv/ciudades.json, gitignored):
+//   · ciudades de GeoNames con ≥ 15 000 habitantes (cities15000, CC BY 4.0), una clave por país
+//     para que una petición solo lea y analice el JSON de su país;
 //   · región = nombre de admin1 (admin1CodesASCII.txt de GeoNames; si falta, el código);
-//   · indice.json: las ciudades de ≥ 100 000 habitantes de todos los países, para `q` sin `pais`.
+//   · clave indice-100k: las ciudades de ≥ 100 000 habitantes de todos los países, para `q` sin `pais`.
 // Lee solo de .cache-datos/geo (gitignored); ninguna petición pública usa estas fuentes.
 // Uso: node scripts/geo/construir-ciudades.ts
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 
 const cache = (nombre: string) => new URL(`../../.cache-datos/geo/${nombre}`, import.meta.url);
-const carpeta = new URL('../../aplicaciones/api/src/servicios/datos/ciudades/', import.meta.url);
+const salida = new URL('../../.cache-datos/kv/', import.meta.url);
 const POBLACION_INDICE = 100_000;
 
 /** Extrae el primer archivo de un .zip (método deflate) leyendo el directorio central. */
@@ -42,26 +42,18 @@ for (const linea of primerArchivoZip(readFileSync(cache('cities15000.zip'))).spl
   porPais.set(pais, [...(porPais.get(pais) ?? []), fila]);
 }
 
-rmSync(carpeta, { recursive: true, force: true });
-mkdirSync(carpeta, { recursive: true });
+// Lote para KV: una clave por país y otra con el índice. Se carga con
+// `npm run geo:cargar-kv` (aplicaciones/api); nada de esto entra en el bundle del Worker.
+const lote: { key: string; value: string }[] = [];
 const indice: [...Fila, string][] = [];
 for (const [pais, filas] of [...porPais].sort((a, b) => a[0].localeCompare(b[0]))) {
   // Más pobladas primero: es el orden de las páginas.
   filas.sort((a, b) => b[6] - a[6] || a[0] - b[0]);
-  writeFileSync(new URL(`${pais}.json`, carpeta), JSON.stringify(filas));
+  lote.push({ key: `datos:1:ciudades:${pais}`, value: JSON.stringify(filas) });
   indice.push(...filas.filter((f) => f[6] >= POBLACION_INDICE).map((f): [...Fila, string] => [...f, pais]));
 }
 indice.sort((a, b) => b[6] - a[6] || a[0] - b[0]);
-writeFileSync(new URL('indice.json', carpeta), JSON.stringify(indice));
-
-// Cargadores perezosos: el empaquetador incluye cada JSON, pero solo se analiza el del país pedido.
-const codigos = [...porPais.keys()].sort();
-writeFileSync(
-  new URL('cargadores.ts', carpeta),
-  `// Generado por scripts/geo/construir-ciudades.ts; no editar a mano.\n` +
-    `export const PAISES_CON_CIUDADES: ReadonlySet<string> = new Set(${JSON.stringify(codigos)});\n` +
-    `export const cargadores: Readonly<Record<string, () => Promise<{ default: unknown }>>> = {\n` +
-    codigos.map((c) => `  ${c}: () => import('./${c}.json'),`).join('\n') +
-    `\n};\n`,
-);
-process.stdout.write(`países ${codigos.length}, ciudades ${[...porPais.values()].reduce((n, f) => n + f.length, 0)}, índice ${indice.length}\n`);
+lote.push({ key: 'datos:1:ciudades:indice-100k', value: JSON.stringify(indice) });
+mkdirSync(salida, { recursive: true });
+writeFileSync(new URL('ciudades.json', salida), JSON.stringify(lote));
+process.stdout.write(`países ${porPais.size}, ciudades ${[...porPais.values()].reduce((n, f) => n + f.length, 0)}, índice ${indice.length}\n`);
