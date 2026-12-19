@@ -50,7 +50,8 @@ function eventos(bruto: unknown): Evento[] {
     for (const p of e['pages'].slice(0, 20)) {
       const o = objeto(p);
       if (!o) continue;
-      const title = cadena(o['title'], 300);
+      // La API da el título del artículo con guiones bajos (Andréi_Kárlov): se muestra con espacios.
+      const title = cadena(o['title'], 300)?.replaceAll('_', ' ');
       const wikibase_item = cadena(o['wikibase_item'], 30);
       const pagina = cadena(objeto(objeto(o['content_urls'])?.['desktop'])?.['page'], 500);
       pages.push({ ...(title && { title }), ...(wikibase_item && { wikibase_item }), ...(pagina && { pagina }) });
