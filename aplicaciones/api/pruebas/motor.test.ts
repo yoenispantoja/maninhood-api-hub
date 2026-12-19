@@ -321,6 +321,49 @@ describe('/admin/v1: fuentes y reglas', () => {
     expect((await admin('/noticias/publicar', { metodo: 'POST', aplicacion: app2 })).status).toBe(429);
   });
 
+  it('las candidatas traen términos revisados y veredicto; elTOQUE no se aprueba sin confirmación expresa', async () => {
+    const { datos } = await (await admin('/fuentes')).json<{ datos: { id: string; recomendacion: string | null; urlTerminos: string | null; terminosVerificadosEn: string | null }[] }>();
+    const porId = Object.fromEntries(datos.map((f) => [f.id, f]));
+    expect(porId['asere']).toMatchObject({ recomendacion: 'recomendada', urlTerminos: 'https://www.asere.com/terminos-y-condiciones/', terminosVerificadosEn: '2026-12-19' });
+    expect(porId['eltoque']?.recomendacion).toBe('no_recomendada');
+    expect(datos.filter((f) => f.recomendacion === null && f.id !== 'medio-ejemplo')).toEqual([]);
+    const sinConfirmar = await admin('/fuentes/eltoque/estado', { metodo: 'POST', cuerpo: { estado: 'aprobado' } });
+    expect(await sinConfirmar.json()).toMatchObject({ error: { codigo: 'FUENTE_NO_RECOMENDADA' } });
+    // Una fuente sin página de términos (ya revisada) sí se puede aprobar de forma individual.
+    expect(await (await admin('/fuentes/granma/estado', { metodo: 'POST', cuerpo: { estado: 'aprobado' } })).json()).toMatchObject({ datos: { estado: 'aprobado' } });
+    await admin('/fuentes/granma/estado', { metodo: 'POST', cuerpo: { estado: 'pendiente' } });
+  });
+
+  it('aprobar las recomendadas: solo asere; con reservas suma las que tienen términos vistos; nunca las no recomendadas; audita y enfría', async () => {
+    const estados = async () => Object.fromEntries((await (await admin('/fuentes')).json<{ datos: { id: string; estado: string }[] }>()).datos.map((f) => [f.id, f.estado]));
+    const primera = await (await admin('/fuentes/aprobar-recomendadas', { metodo: 'POST', cuerpo: {} })).json<{ datos: { aprobadas: { id: string }[] } }>();
+    expect(primera.datos.aprobadas.map((f) => f.id)).toEqual(['asere']);
+    expect((await admin('/fuentes/aprobar-recomendadas', { metodo: 'POST', cuerpo: {} })).status).toBe(429);
+    await env.REGISTRO_D1.exec("DELETE FROM eventos_auditoria WHERE tipo = 'fuentes.aprobar_recomendadas'");
+    const segunda = await (await admin('/fuentes/aprobar-recomendadas', { metodo: 'POST', cuerpo: { incluirConReservas: true } })).json<{ datos: { aprobadas: { id: string }[] } }>();
+    const ids = segunda.datos.aprobadas.map((f) => f.id).sort();
+    expect(ids).toEqual(['14ymedio', 'cibercuba', 'diario-de-cuba', 'genbeta', 'periodico-cubano']);
+    const despues = await estados();
+    for (const id of ['el-pais', 'el-mundo', '20-minutos', 'mundo-deportivo', 'marca', 'mlb-es', 'eltoque', 'granma', 'cubadebate', 'as']) expect(despues[id], id).toBe('pendiente');
+    const auditoria = await env.REGISTRO_D1.prepare("SELECT COUNT(*) AS n FROM eventos_auditoria WHERE tipo = 'fuente.estado' AND detalles_sanitizados LIKE '%aprobar-recomendadas%'").first();
+    expect(auditoria).toEqual({ n: 6 });
+    await env.REGISTRO_D1.exec("UPDATE fuentes_noticias SET estado = 'pendiente' WHERE es_ejemplo = 0");
+  });
+
+  it('«recopilar y publicar» encadena los tres pasos, resume y se detiene si uno falla', async () => {
+    await env.REGISTRO_D1.exec("DELETE FROM eventos_auditoria WHERE tipo = 'noticias.recopilar_publicar'");
+    const { cliente, llamadas } = recolectorFalso({ exito: true, datos: { ok: 1 } });
+    const bien = await admin('/noticias/recopilar-y-publicar', { metodo: 'POST', cuerpo: {}, aplicacion: appCon({ recolector: cliente }) });
+    expect(await bien.json()).toEqual({ exito: true, datos: { recopilacion: { ok: 1 }, vistaPrevia: { ok: 1 }, publicacion: { ok: 1 } } });
+    expect(llamadas.map((l) => l.accion)).toEqual(['ejecutar', 'vista-previa', 'publicar-edicion']);
+    expect((await admin('/noticias/recopilar-y-publicar', { metodo: 'POST', cuerpo: {}, aplicacion: appCon({ recolector: cliente }) })).status).toBe(429);
+    const pasos: string[] = [];
+    const roto = appCon({ recolector: { ejecutar: async (accion) => (pasos.push(accion), { estado: accion === 'vista-previa' ? 500 : 200, cuerpo: {} }) } });
+    const fallo = await admin('/noticias/recopilar-y-publicar', { metodo: 'POST', cuerpo: { forzar: true }, aplicacion: roto });
+    expect(fallo.status).toBe(502);
+    expect(pasos).toEqual(['ejecutar', 'vista-previa']);
+  });
+
   it('reglas: alta, edición, borrado y validación (sin expresiones regulares libres)', async () => {
     const regla = { tipo: 'palabra', valor: 'serie del caribe|caribe*', categoria: 'deportes', etiqueta: 'beisbol', peso: 3, activa: true };
     const creada = await (await admin('/reglas', { metodo: 'POST', cuerpo: regla })).json<{ datos: { id: string } }>();

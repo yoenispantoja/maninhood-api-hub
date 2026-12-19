@@ -55,7 +55,7 @@ KV Free admite 1 000 escrituras/día. Guardar cada noticia como clave las agotar
 
 - `/admin/v1` exige `Authorization: Bearer <SECRETO_ADMIN>` (comparación de hashes en tiempo constante; mínimo 40 caracteres y nunca el valor de ejemplo) y origen del portal (`ORIGENES_ADMIN`). El token se valida antes de tocar ningún Durable Object; los fallos se limitan a 10 por minuto e IP y las peticiones autenticadas a 120 por minuto, en la instancia `admin` del DO, separada de las cuotas públicas. Responde con `X-Robots-Tag: noindex`.
 - Toda escritura deja un evento en `eventos_auditoria` con actor `operador-secreto`.
-- Aprobar una fuente exige URL de términos y notas de revisión (≥ 20 caracteres), salvo las de ejemplo. Cambiar URL, uso permitido o permiso de imagen de una fuente aprobada la devuelve a `pendiente`.
+- Aprobar una fuente exige un resumen de sus términos (≥ 20 caracteres) y su URL (o la constancia de que la revisión previa no encontró página). Las 19 candidatas ya vienen revisadas (`documentacion/fuentes/noticias-terminos.md`) con un veredicto `recomendada`, `con_reservas` o `no_recomendada`; aprobar una `no_recomendada` exige `confirmarNoRecomendada: true`. «Aprobar recomendadas» aprueba en bloque, auditado y con enfriamiento de 30 s, las recomendadas (y, con `incluirConReservas`, las con reservas que tienen términos vistos); nunca las no recomendadas. Cambiar URL, uso permitido o permiso de imagen de una fuente aprobada la devuelve a `pendiente`.
 
 | Método y ruta | Uso |
 | --- | --- |
@@ -63,7 +63,9 @@ KV Free admite 1 000 escrituras/día. Guardar cada noticia como clave las agotar
 | `GET/POST /servicios`, `GET/PUT /servicios/:id`, `POST /servicios/:id/ciclo` | Fichas y ciclo de vida |
 | `GET/POST /fuentes`, `PUT /fuentes/:id`, `POST /fuentes/:id/estado`, `POST /fuentes/:id/probar` | Registro de fuentes y prueba en seco |
 | `GET/POST /reglas`, `PUT/DELETE /reglas/:id` | Reglas de clasificación |
+| `POST /fuentes/aprobar-recomendadas` | Aprobación en bloque de las recomendadas |
 | `POST /noticias/ejecutar`, `POST /noticias/vista-previa`, `POST /noticias/publicar` | Recopilar ahora, ver la edición, publicarla |
+| `POST /noticias/recopilar-y-publicar` | Los tres pasos en uno, con resumen (enfriamiento de 120 s) |
 | `POST /catalogo/regenerar` | Rehace el manifiesto |
 | `GET /ejecuciones?fuente=`, `GET /incidencias`, `GET /auditoria` | Registro de operación |
 

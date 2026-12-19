@@ -23,3 +23,5 @@ export async function enfriamiento(c: Context<Entorno>, tipo: string, objeto: st
 export const ENFRIAMIENTO_PROBAR_S = 60;
 export const ENFRIAMIENTO_EJECUTAR_S = 300;
 export const ENFRIAMIENTO_PUBLICAR_S = 60;
+export const ENFRIAMIENTO_APROBAR_MASIVO_S = 30;
+export const ENFRIAMIENTO_RECOPILAR_PUBLICAR_S = 120;

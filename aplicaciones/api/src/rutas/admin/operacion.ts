@@ -2,8 +2,8 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { patronIdFuente } from '@maninhood/contratos';
 import { sentenciaAuditoria } from '../../admin/auditoria.js';
-import { ENFRIAMIENTO_EJECUTAR_S, ENFRIAMIENTO_PUBLICAR_S, enfriamiento } from '../../admin/enfriamiento.js';
-import { leerCuerpo, okAdmin } from '../../admin/respuestas.js';
+import { ENFRIAMIENTO_EJECUTAR_S, ENFRIAMIENTO_PUBLICAR_S, ENFRIAMIENTO_RECOPILAR_PUBLICAR_S, enfriamiento } from '../../admin/enfriamiento.js';
+import { errorAdmin, leerCuerpo, okAdmin } from '../../admin/respuestas.js';
 import { regenerarManifiesto } from '../../motor/manifiesto.js';
 import type { Entorno } from '../../tipos.js';
 import { delegarEnRecolector } from './fuentes.js';
@@ -30,6 +30,34 @@ rutaAdminOperacion.post('/noticias/publicar', async (c) => {
   if (espera) return espera;
   await sentenciaAuditoria(c.env.REGISTRO_D1, { actor: c.var.actor, tipo: 'noticias.publicar', objeto: 'noticias', fecha: c.var.deps.reloj.ahora() }).run();
   return delegarEnRecolector(c, 'publicar-edicion', {});
+});
+
+/**
+ * «Publicar noticias ahora»: recopila, calcula la vista previa y publica la edición
+ * en una sola acción, y devuelve un resumen. Se detiene en el primer paso que falle
+ * (nada se publica a medias) y comparte un único enfriamiento.
+ */
+rutaAdminOperacion.post('/noticias/recopilar-y-publicar', async (c) => {
+  const cuerpo = await leerCuerpo(c, z.object({ forzar: z.boolean().optional() }));
+  if ('respuesta' in cuerpo) return cuerpo.respuesta;
+  if (!(cuerpo.datos.forzar && c.env.MODO === 'local')) {
+    const espera = await enfriamiento(c, 'noticias.recopilar_publicar', 'noticias', ENFRIAMIENTO_RECOPILAR_PUBLICAR_S);
+    if (espera) return espera;
+  }
+  await sentenciaAuditoria(c.env.REGISTRO_D1, { actor: c.var.actor, tipo: 'noticias.recopilar_publicar', objeto: 'noticias', fecha: c.var.deps.reloj.ahora() }).run();
+  const datos = (r: { cuerpo: unknown }) => (r.cuerpo as { datos?: unknown } | null)?.datos;
+  try {
+    const recopilacion = await c.var.deps.recolector.ejecutar('ejecutar', {});
+    if (recopilacion.estado >= 400) return errorAdmin(c, 502, 'RECOPILACION_FALLIDA', 'No se pudieron leer las fuentes. Inténtalo de nuevo en unos minutos.');
+    const vista = await c.var.deps.recolector.ejecutar('vista-previa', {});
+    if (vista.estado >= 400) return errorAdmin(c, 502, 'VISTA_PREVIA_FALLIDA', 'Se leyeron las fuentes, pero no se pudo preparar la edición.');
+    const publicacion = await c.var.deps.recolector.ejecutar('publicar-edicion', {});
+    if (publicacion.estado >= 400) return errorAdmin(c, 502, 'PUBLICACION_FALLIDA', 'Se prepararon las noticias, pero no se pudieron publicar.');
+    return okAdmin(c, { recopilacion: datos(recopilacion), vistaPrevia: datos(vista), publicacion: datos(publicacion) });
+  } catch (causa) {
+    console.error('Recolector no disponible', { idPeticion: c.var.idPeticion, causa });
+    return errorAdmin(c, 502, 'RECOLECTOR_NO_DISPONIBLE', 'El Worker de recolectores no responde. En local, arráncalo con npm run dev:recolectores.');
+  }
 });
 
 rutaAdminOperacion.post('/catalogo/regenerar', async (c) => {

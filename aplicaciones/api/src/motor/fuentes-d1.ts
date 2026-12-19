@@ -19,6 +19,8 @@ interface FilaFuente {
   notas_terminos: string;
   estado: string;
   es_ejemplo: number;
+  recomendacion: string | null;
+  terminos_verificados_en: string | null;
   robots: string;
   robots_comprobado_en: string | null;
   ultima_lectura_en: string | null;
@@ -43,6 +45,8 @@ const aFuente = (f: FilaFuente): FuenteNoticias =>
     notasTerminos: f.notas_terminos,
     estado: f.estado,
     esEjemplo: f.es_ejemplo === 1,
+    recomendacion: f.recomendacion,
+    terminosVerificadosEn: f.terminos_verificados_en,
     robots: f.robots,
     robotsComprobadoEn: f.robots_comprobado_en,
     ultimaLecturaEn: f.ultima_lectura_en,

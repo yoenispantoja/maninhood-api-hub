@@ -11,6 +11,8 @@ export const estadosFuenteNoticias = ['pendiente', 'aprobado', 'rechazado', 'pau
 export const formatosFeed = ['auto', 'rss', 'atom', 'jsonfeed'] as const;
 /** Uso permitido según los términos de la fuente. Nunca se guarda el artículo completo. */
 export const usosPermitidos = ['titular_enlace', 'titular_enlace_resumen'] as const;
+/** Veredicto prudente de la revisión de términos (no es un permiso legal). */
+export const recomendacionesFuente = ['recomendada', 'con_reservas', 'no_recomendada'] as const;
 export const estadosRobots = ['sin_comprobar', 'permitido', 'bloqueado', 'error'] as const;
 
 export const patronIdFuente = /^[a-z0-9][a-z0-9-]{1,39}$/;
@@ -71,6 +73,9 @@ export const esquemaFuenteNoticias = esquemaDatosFuenteNoticias.extend({
   estado: z.enum(estadosFuenteNoticias),
   /** Fuente de ejemplo servida desde fixtures; solo válida en MODO local. */
   esEjemplo: z.boolean(),
+  /** Revisión de términos ya hecha: veredicto y fecha (null = sin revisar). */
+  recomendacion: z.enum(recomendacionesFuente).nullable().default(null),
+  terminosVerificadosEn: z.string().nullable().default(null),
   robots: z.enum(estadosRobots),
   robotsComprobadoEn: z.iso.datetime().nullable(),
   ultimaLecturaEn: z.iso.datetime().nullable(),

@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
-import { esquemaDatosFuenteNoticias, esquemaDatosRegla, estadosFuenteNoticias, patronIdFuente } from '@maninhood/contratos';
-import { ENFRIAMIENTO_PROBAR_S, enfriamiento } from '../../admin/enfriamiento.js';
+import { esquemaDatosFuenteNoticias, esquemaDatosRegla, estadosFuenteNoticias, patronIdFuente, type FuenteNoticias } from '@maninhood/contratos';
+import { ENFRIAMIENTO_APROBAR_MASIVO_S, ENFRIAMIENTO_PROBAR_S, enfriamiento } from '../../admin/enfriamiento.js';
 import { sentenciaAuditoria } from '../../admin/auditoria.js';
 import { errorAdmin, leerCuerpo, okAdmin } from '../../admin/respuestas.js';
 import { listarFuentes, listarReglas, obtenerFuente, sentenciaActualizarFuente, sentenciaCrearFuente, sentenciaGuardarRegla } from '../../motor/fuentes-d1.js';
@@ -46,23 +46,80 @@ rutaAdminFuentes.put('/fuentes/:id', async (c) => {
   return okAdmin(c, await obtenerFuente(db, actual.id));
 });
 
+/**
+ * Una fuente solo se aprueba con sus términos revisados: un resumen de lo que dicen
+ * y, o bien la URL de la página, o bien la constancia de que ya se buscó y no existe
+ * (la revisión previa deja su veredicto). Las de ejemplo no llevan términos.
+ */
+function motivoNoAprobable(f: FuenteNoticias): string | null {
+  if (f.esEjemplo) return null;
+  if (f.notasTerminos.length < 20 || (!f.urlTerminos && !f.recomendacion)) {
+    return 'Para aprobar, registra la URL de los términos y un resumen de lo que permiten.';
+  }
+  return null;
+}
+
 rutaAdminFuentes.post('/fuentes/:id/estado', async (c) => {
   const db = c.env.REGISTRO_D1;
   const actual = await obtenerFuente(db, c.req.param('id'));
   if (!actual) return errorAdmin(c, 404, 'NO_ENCONTRADO', 'No existe esa fuente.');
-  const cuerpo = await leerCuerpo(c, z.object({ estado: z.enum(estadosFuenteNoticias), motivo: z.string().trim().max(500).optional() }));
+  const cuerpo = await leerCuerpo(
+    c,
+    z.object({ estado: z.enum(estadosFuenteNoticias), motivo: z.string().trim().max(500).optional(), confirmarNoRecomendada: z.boolean().optional() }),
+  );
   if ('respuesta' in cuerpo) return cuerpo.respuesta;
-  const { estado, motivo } = cuerpo.datos;
-  // Aprobar exige haber revisado los términos: URL y resumen de lo que permiten.
-  if (estado === 'aprobado' && !actual.esEjemplo && (!actual.urlTerminos || actual.notasTerminos.length < 20)) {
-    return errorAdmin(c, 409, 'TERMINOS_SIN_REVISAR', 'Para aprobar, registra la URL de los términos y un resumen de lo que permiten.');
+  const { estado, motivo, confirmarNoRecomendada } = cuerpo.datos;
+  if (estado === 'aprobado') {
+    const motivoRechazo = motivoNoAprobable(actual);
+    if (motivoRechazo) return errorAdmin(c, 409, 'TERMINOS_SIN_REVISAR', motivoRechazo);
+    // Una fuente cuyos términos la desaconsejan solo se aprueba con una confirmación explícita.
+    if (actual.recomendacion === 'no_recomendada' && !confirmarNoRecomendada) {
+      return errorAdmin(c, 409, 'FUENTE_NO_RECOMENDADA', 'Los términos de esta fuente no recomiendan usarla. Para aprobarla igualmente, confírmalo de forma expresa.');
+    }
   }
   const ahora = c.var.deps.reloj.ahora();
   await db.batch([
     db.prepare('UPDATE fuentes_noticias SET estado = ?, actualizado_en = ? WHERE id = ?').bind(estado, ahora.toISOString(), actual.id),
-    sentenciaAuditoria(db, { actor: c.var.actor, tipo: 'fuente.estado', objeto: actual.id, detalles: { desde: actual.estado, hasta: estado, motivo }, fecha: ahora }),
+    sentenciaAuditoria(db, {
+      actor: c.var.actor,
+      tipo: 'fuente.estado',
+      objeto: actual.id,
+      detalles: { desde: actual.estado, hasta: estado, motivo, ...(confirmarNoRecomendada && estado === 'aprobado' && { confirmoNoRecomendada: true }) },
+      fecha: ahora,
+    }),
   ]);
   return okAdmin(c, await obtenerFuente(db, actual.id));
+});
+
+/**
+ * Aprobación en bloque de las fuentes pendientes que la revisión de términos
+ * recomienda. Nunca incluye las «no recomendadas» ni las de ejemplo. Con
+ * `incluirConReservas`, suma las «con reservas» que tienen página de términos vista.
+ */
+rutaAdminFuentes.post('/fuentes/aprobar-recomendadas', async (c) => {
+  const cuerpo = await leerCuerpo(c, z.object({ incluirConReservas: z.boolean().optional() }));
+  if ('respuesta' in cuerpo) return cuerpo.respuesta;
+  const espera = await enfriamiento(c, 'fuentes.aprobar_recomendadas', null, ENFRIAMIENTO_APROBAR_MASIVO_S);
+  if (espera) return espera;
+  const db = c.env.REGISTRO_D1;
+  const conReservas = cuerpo.datos.incluirConReservas === true;
+  const elegibles = (await listarFuentes(db)).filter(
+    (f) =>
+      f.estado === 'pendiente' &&
+      !f.esEjemplo &&
+      motivoNoAprobable(f) === null &&
+      (f.recomendacion === 'recomendada' || (conReservas && f.recomendacion === 'con_reservas' && f.urlTerminos !== null)),
+  );
+  const ahora = c.var.deps.reloj.ahora();
+  const sentencias = elegibles.flatMap((f) => [
+    db.prepare("UPDATE fuentes_noticias SET estado = 'aprobado', actualizado_en = ? WHERE id = ? AND estado = 'pendiente'").bind(ahora.toISOString(), f.id),
+    sentenciaAuditoria(db, { actor: c.var.actor, tipo: 'fuente.estado', objeto: f.id, detalles: { desde: 'pendiente', hasta: 'aprobado', via: 'aprobar-recomendadas', recomendacion: f.recomendacion }, fecha: ahora }),
+  ]);
+  sentencias.push(
+    sentenciaAuditoria(db, { actor: c.var.actor, tipo: 'fuentes.aprobar_recomendadas', objeto: null, detalles: { aprobadas: elegibles.map((f) => f.id), incluirConReservas: conReservas }, fecha: ahora }),
+  );
+  await db.batch(sentencias);
+  return okAdmin(c, { aprobadas: elegibles.map((f) => ({ id: f.id, nombre: f.nombre })) });
 });
 
 /** Pide al recolector una acción y reenvía su respuesta (o un 502 si no responde). */
