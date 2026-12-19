@@ -1,6 +1,7 @@
 import { esquemaConsultaPaises } from '@maninhood/contratos';
 import type { z } from 'zod';
 import datos from './datos/paises.json' with { type: 'json' };
+import { normalizar } from './texto.js';
 import type { DefinicionServicio } from './tipos.js';
 
 type ConsultaPaises = z.output<typeof esquemaConsultaPaises>;
@@ -21,7 +22,6 @@ interface PaisBase {
   zonasHorarias: string[];
 }
 const CONTINENTES: Readonly<Record<string, string>> = datos.continentes;
-const normalizar = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** Bandera como emoji: cada letra ISO se convierte en su indicador regional Unicode. */
 const bandera = (codigo: string) => String.fromCodePoint(...[...codigo].map((l) => 0x1f1a5 + l.charCodeAt(0)));

@@ -3,6 +3,7 @@ export * from './errores.ts';
 export * from './estado.ts';
 export * from './servicios/hora.ts';
 export * from './servicios/paises.ts';
+export * from './servicios/ciudades.ts';
 export * from './servicios/efemerides.ts';
 export * from './servicios/divisas.ts';
 export * from './servicios/noticias.ts';

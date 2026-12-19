@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { esquemaDatosEfemerides, esquemaDatosHora, esquemaDatosPaises, esquemaDatosZonasHora, esquemaRespuestaExito } from '@maninhood/contratos';
+import { esquemaDatosEfemerides, esquemaDatosCiudades, esquemaDatosHora, esquemaDatosPaises, esquemaDatosZonasHora, esquemaRespuestaExito } from '@maninhood/contratos';
 import { horaEnZona } from '../src/servicios/hora.js';
 import { activarServicio, crearAplicacion, guardarEfemerides, pedir } from './ayudantes.js';
 
@@ -7,7 +7,7 @@ let clave = '';
 beforeAll(async () => {
   await activarServicio('efemerides');
   await guardarEfemerides();
-  ({ clave } = await crearAplicacion({ limiteDiario: 1000, servicios: ['hora', 'efemerides', 'divisas', 'paises'] }));
+  ({ clave } = await crearAplicacion({ limiteDiario: 1000, servicios: ['hora', 'efemerides', 'divisas', 'paises', 'ciudades'] }));
 });
 
 describe('/v1/paises', () => {
@@ -73,6 +73,69 @@ describe('/v1/paises', () => {
 
   it('sin clave → 401 antes de leer datos', async () => {
     expect((await pedir('/v1/paises')).status).toBe(401);
+  });
+});
+
+describe('/v1/ciudades', () => {
+  const listar = async (consulta: string) => esquemaRespuestaExito(esquemaDatosCiudades).parse(await (await pedir(`/v1/ciudades${consulta}`, { clave })).json());
+
+  it('lista las ciudades de un país por población, con capital y zona horaria', async () => {
+    const r = await pedir('/v1/ciudades?pais=cu', { clave });
+    expect(r.status).toBe(200);
+    const cuerpo = esquemaRespuestaExito(esquemaDatosCiudades).parse(await r.json());
+    expect(cuerpo.datos[0]).toMatchObject({ id: 3553478, pais: 'CU', zonaHoraria: 'America/Havana', esCapital: true });
+    expect(cuerpo.datos[0]?.latitud).toBeCloseTo(23.13, 1);
+    const poblaciones = cuerpo.datos.map((c) => c.poblacion ?? 0);
+    expect(poblaciones).toEqual([...poblaciones].sort((a, b) => b - a));
+    expect(cuerpo.metadatos.fuentes[0]?.nombre).toBe('GeoNames');
+  });
+
+  it('q busca por prefijo sin acentos y region filtra por nombre sin acentos', async () => {
+    expect((await listar('?pais=CU&q=CAMAGUEY&campos=nombre,region')).datos).toEqual([{ id: expect.any(Number), nombre: 'Camagüey', region: 'Camagüey' }]);
+    const madrid = await listar('?pais=ES&region=castille%20and%20leon&campos=nombre');
+    expect(madrid.datos.map((c) => c.nombre)).toContain('Valladolid');
+    expect(madrid.datos.map((c) => c.nombre)).not.toContain('Madrid');
+  });
+
+  it('poblacionMinima, paginación y campos', async () => {
+    const grandes = await listar('?pais=ES&poblacionMinima=500000&campos=nombre,poblacion');
+    expect(grandes.datos.map((c) => c.nombre)).toContain('Madrid');
+    expect(grandes.datos.every((c) => (c.poblacion ?? 0) >= 500000)).toBe(true);
+    const p1 = await listar('?pais=US&cantidad=5&campos=nombre');
+    expect(p1.datos).toHaveLength(5);
+    expect(p1.metadatos.paginacion?.hayMas).toBe(true);
+    expect((await listar('?pais=US&cantidad=5&pagina=2&campos=nombre')).datos[0]?.id).not.toBe(p1.datos[0]?.id);
+  });
+
+  it('q sin pais busca solo entre las ciudades grandes y lo avisa; país sin ciudades avisa', async () => {
+    const r = await listar('?q=santiago%20de%20cu&campos=nombre,pais');
+    expect(r.datos).toMatchObject([{ nombre: 'Santiago de Cuba', pais: 'CU' }]);
+    expect(r.metadatos.advertencias?.[0]).toContain('100');
+    const vacio = await listar('?pais=AQ&campos=nombre');
+    expect(vacio.datos).toEqual([]);
+    expect(vacio.metadatos.advertencias?.[0]).toContain('AQ');
+  });
+
+  it('cuenta una unidad de cuota por petición', async () => {
+    const antes = Number((await pedir('/v1/ciudades?pais=CU', { clave })).headers.get('X-Cuota-Restante'));
+    const despues = Number((await pedir('/v1/ciudades?pais=CU', { clave })).headers.get('X-Cuota-Restante'));
+    expect(despues).toBe(antes - 1);
+  });
+
+  it.each([
+    '/v1/ciudades',
+    '/v1/ciudades?q=ma',
+    '/v1/ciudades?region=Madrid',
+    '/v1/ciudades?pais=ESP',
+    '/v1/ciudades?pais=ES&pais=CU',
+    '/v1/ciudades?pais=ES&poblacionMinima=-1',
+    '/v1/ciudades?pais=ES&desconocido=1',
+    '/v1/ciudades?pais=ES&campos=inexistente',
+    '/v1/ciudades?pais=ES&cantidad=51',
+  ])('%s → 400', async (ruta) => {
+    const r = await pedir(ruta, { clave });
+    expect(r.status).toBe(400);
+    expect(await r.json()).toMatchObject({ error: { codigo: 'PARAMETRO_NO_VALIDO' } });
   });
 });
 

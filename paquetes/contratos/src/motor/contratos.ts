@@ -3,6 +3,7 @@ import type { CodigoError } from '../errores.ts';
 import { esquemaConsultaDivisas, esquemaDatosDivisas } from '../servicios/divisas.ts';
 import { esquemaConsultaEfemerides, esquemaDatosEfemerides } from '../servicios/efemerides.ts';
 import { esquemaConsultaHora, esquemaConsultaZonasHora, esquemaDatosHora, esquemaDatosZonasHora } from '../servicios/hora.ts';
+import { esquemaConsultaCiudades, esquemaDatosCiudades } from '../servicios/ciudades.ts';
 import { esquemaConsultaPaises, esquemaDatosPaises } from '../servicios/paises.ts';
 import { esquemaConsultaNoticias, esquemaDatosNoticias } from '../servicios/noticias.ts';
 import { esquemaConsultaTiempo, esquemaDatosTiempo } from '../servicios/tiempo.ts';
@@ -29,6 +30,7 @@ export const contratosServicio: Readonly<Record<string, ContratoServicio>> = {
     errores422: ['ZONA_NO_ADMITIDA'],
     subrecursos: { zonas: { resumen: 'Zonas horarias disponibles', consulta: esquemaConsultaZonasHora, datos: esquemaDatosZonasHora, errores422: ['ZONA_NO_ADMITIDA'] } },
   },
+  ciudades: { consulta: esquemaConsultaCiudades, datos: esquemaDatosCiudades, errores422: [] },
   paises: { consulta: esquemaConsultaPaises, datos: esquemaDatosPaises, errores422: [] },
   efemerides: { consulta: esquemaConsultaEfemerides, datos: esquemaDatosEfemerides, errores422: ['FECHA_NO_ADMITIDA'] },
   divisas: { consulta: esquemaConsultaDivisas, datos: esquemaDatosDivisas, errores422: ['MONEDA_NO_ADMITIDA'] },

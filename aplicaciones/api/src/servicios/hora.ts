@@ -1,6 +1,7 @@
 import { MAXIMO_ZONAS_HORA, esquemaConsultaHora, esquemaConsultaZonasHora, type HoraZona } from '@maninhood/contratos';
 import type { z } from 'zod';
 import datos from './datos/zonas-hora.json' with { type: 'json' };
+import { normalizar } from './texto.js';
 import type { DefinicionServicio, ErrorServicio, ResultadoDatos } from './tipos.js';
 
 type ConsultaHora = z.output<typeof esquemaConsultaHora>;
@@ -28,10 +29,6 @@ function zonaValida(zona: string): boolean {
     return false;
   }
 }
-
-/** Minúsculas, sin acentos ni signos: «Bogotá», «bogota» y «Bogota_» coinciden. */
-const normalizar = (texto: string) =>
-  texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 // Índices por nombre normalizado, calculados una vez por aislado del Worker.
 const CIUDADES_NORMALIZADAS = CIUDADES.map((c) => normalizar(c[0]));
