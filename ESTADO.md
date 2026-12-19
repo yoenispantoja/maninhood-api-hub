@@ -109,6 +109,11 @@ Respuestas de Yoenis (18/12/2026): Habana UTC−4 correcto; divisas del BCU y de
 
 Hecho tras esas respuestas: fichas BCU/BCC (`documentacion/fuentes/divisas.md`), diseño de acceso (`documentacion/guias/acceso-cuentas.md`), `env.staging` en ambos Workers y guía `documentacion/guias/despliegue-staging.md` (dry-run verificado).
 
+Punto de retomada (19/12/2026, 17:20 UTC):
+- Staging publica con datos reales noticias (Asere), tiempo (MET Norway), divisas `mercado=oficial-cuba` (BCC), efemérides (Wikipedia), hora, países y ciudades parciales.
+- Cada día: `npm run geo:cargar-kv -- --staging --maximo 180` (desde `aplicaciones/api`) hasta completar las 625 claves geográficas.
+- Siguiente: colector de apagones desde CiberCuba (decidido: gratis, crédito y enlace, retirable), mercado internacional de `/v1/divisas` sin fuente real (decidir fuente o quitarlo del valor por defecto), nombres de ciudades en español.
+
 Despliegue de staging del 19/12/2026 (autorizado por Yoenis):
 - D1 remota con migraciones 0003–0043; secretos `SECRETO_ADMIN` y `SECRETO_INTERNO` generados y subidos (copia en `aplicaciones/api/.dev.vars.staging`, ignorado por Git); recolectores y API desplegados; catálogo regenerado; portal publicado en Pages.
 - Recolección activa en staging (`RECOLECCION_HABILITADA=true`, 150 llamadas y 200 escrituras KV/día); local y producción siguen en `false` por defecto.
