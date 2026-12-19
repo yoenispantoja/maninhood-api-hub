@@ -24,13 +24,15 @@ npm ci            # instala exactamente lo del lockfile
 npm run lint      # ESLint + comprobación de tipos (genera los tipos de Wrangler)
 npm test          # Vitest; la API corre dentro de workerd con bindings emulados
 npm run build     # empaqueta el Worker en aplicaciones/api/dist sin subir nada
-npm run semilla   # D1/KV locales: migraciones, aplicación de desarrollo, 2 claves y fixtures
+npm run semilla   # D1/KV locales: migraciones, secretos, 2 claves, fichas, fuentes de ejemplo y fixtures
 npm run dev       # API local en http://127.0.0.1:8787
 npm run documentacion:generar   # regenera documentacion/openapi.json desde los esquemas Zod
 ```
 
-`npm run semilla` crea `aplicaciones/api/.dev.vars` con un secreto aleatorio (Git lo ignora) y
-muestra una sola vez una clave privada y otra pública. Con la API en marcha:
+`npm run semilla` crea `aplicaciones/api/.dev.vars` (Git lo ignora) con `SECRETO_CLAVES`,
+`SECRETO_ADMIN` (token del panel de administración) y `SECRETO_INTERNO` (API ↔ recolectores, copiado a
+`aplicaciones/recolectores/.dev.vars`), y muestra una sola vez una clave privada y otra pública.
+`npm run semilla -- --conservar-claves` aplica migraciones y datos sin regenerar las claves. Con la API en marcha:
 
 ```powershell
 curl.exe -i http://127.0.0.1:8787/estado
@@ -38,8 +40,20 @@ curl.exe -i -H "X-API-Key: <clave privada>" "http://127.0.0.1:8787/v1/hora?zonas
 curl.exe -H "X-API-Key: <clave privada>" "http://127.0.0.1:8787/v1/efemerides?dia=22&mes=7"
 ```
 
-Servicios disponibles: `/v1/hora` (cálculo local), `/v1/efemerides` y `/v1/divisas` (estos dos solo con
-datos de prueba marcados como fixture).
+Servicios disponibles en local: `/v1/hora` (cálculo local), `/v1/efemerides`, `/v1/divisas` y
+`/v1/noticias` (estos tres solo con datos de prueba marcados como fixture). Qué servicios existen lo
+deciden las fichas del motor (`documentacion/guias/motor-de-servicios.md`).
+
+### Motor y administración
+
+1. `npm run dev` (API) y `npm run dev:recolectores` (recolectores) en dos terminales: la API llama al
+   recolector por el service binding local para «probar fuente», «recopilar» y «publicar».
+2. `npm run dev:portal` y abre http://localhost:4200/admin (no aparece en el menú). Pega el
+   `SECRETO_ADMIN` de `aplicaciones/api/.dev.vars`; se guarda solo en `sessionStorage` de esa pestaña.
+3. Las fuentes de ejemplo (`ejemplo-*`) leen feeds inventados de `pruebas/fixtures/noticias/` y solo
+   funcionan en local. Las fuentes reales quedan `pendiente` hasta que se revisen sus términos.
+
+Sin panel: `curl.exe -X POST -H "Authorization: Bearer <SECRETO_ADMIN>" -H "Content-Type: application/json" -d "{}" http://127.0.0.1:8787/admin/v1/noticias/ejecutar`.
 
 Portal (otra terminal): `npm run dev:portal` y abre http://localhost:4200. La consola usa la clave
 pública que crea `npm run semilla` (autorizada para ese origen).
