@@ -48,20 +48,26 @@ describe('panel de administración', () => {
       frescura: { actualizacionMinutos: null, vigenciaHoras: 1, antiguedadMaximaHoras: 1 }, ciclo: 'publicado', visibilidad: 'visible', widget: true,
       datosDePrueba: false, unidades: 1, actualizadoEn: '2026-12-18T00:00:00.000Z', contratoRegistrado: true, filtrosDisponibles: ['zonas'], transiciones: ['pausado'],
     };
-    vi.stubGlobal('fetch', vi.fn<typeof globalThis.fetch>().mockImplementation(async () => respuesta([ficha])));
+    vi.stubGlobal('fetch', vi.fn<typeof globalThis.fetch>().mockImplementation(async (url) => respuesta(String(url).endsWith('/fuentes') ? [] : [ficha])));
     const fixture = TestBed.createComponent(Admin);
     await fixture.whenStable();
     await new Promise((r) => setTimeout(r));
     await fixture.whenStable();
     const html = fixture.nativeElement as HTMLElement;
-    const pestanas = [...html.querySelectorAll<HTMLButtonElement>('[role=tab]')];
-    expect(pestanas.map((p) => p.textContent?.trim())).toEqual(['Servicios', 'Fuentes', 'Reglas', 'Edición', 'Registro']);
-    expect(pestanas[0]?.getAttribute('aria-selected')).toBe('true');
-    expect(html.textContent).toContain('Hora mundial');
-    expect(html.textContent).toContain('Publicado');
+    const botones = () => [...html.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    expect(botones().map((p) => p.textContent?.trim())).toEqual(['Noticias', 'Servicios']);
+    expect(botones()[0]?.getAttribute('aria-selected')).toBe('true');
     html.querySelector('[role=tablist]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     await fixture.whenStable();
-    expect(pestanas[1]?.getAttribute('aria-selected')).toBe('true');
+    await new Promise((r) => setTimeout(r));
+    await fixture.whenStable();
+    expect(botones()[1]?.getAttribute('aria-selected')).toBe('true');
+    expect(html.textContent).toContain('Hora mundial');
+    expect(html.textContent).toContain('Publicado');
+    // Las reglas, las ediciones y el registro viven tras «Opciones avanzadas».
+    [...html.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Opciones avanzadas'))?.click();
+    await fixture.whenStable();
+    expect(botones().map((p) => p.textContent?.trim())).toEqual(['Noticias', 'Servicios', 'Reglas', 'Edición', 'Registro']);
     fixture.destroy();
   });
 });

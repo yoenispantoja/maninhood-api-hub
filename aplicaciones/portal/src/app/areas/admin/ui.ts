@@ -1,6 +1,6 @@
 import { Component, ElementRef, Injectable, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Icono, type NombreIcono } from '../../compartido/icono';
-import type { Ciclo, EstadoFuente } from './tipos';
+import type { Ciclo, EstadoFuente, Recomendacion } from './tipos';
 
 export type Tono = 'exito' | 'aviso' | 'error' | 'info' | 'neutro';
 
@@ -42,6 +42,12 @@ export const chipFuente: Record<EstadoFuente, { texto: string; tono: Tono; icono
   aprobado: { texto: 'Aprobada', tono: 'exito', icono: 'correcto' },
   rechazado: { texto: 'Rechazada', tono: 'error', icono: 'prohibido' },
   pausado: { texto: 'Pausada', tono: 'neutro', icono: 'pausa' },
+};
+
+export const chipRecomendacion: Record<Recomendacion, { texto: string; tono: Tono; icono: NombreIcono }> = {
+  recomendada: { texto: 'Recomendada', tono: 'exito', icono: 'correcto' },
+  con_reservas: { texto: 'Con reservas', tono: 'aviso', icono: 'alerta' },
+  no_recomendada: { texto: 'No recomendada', tono: 'error', icono: 'prohibido' },
 };
 
 export const tonoResultado = (r: string | null): Tono =>
@@ -115,7 +121,7 @@ export class InteraccionAdmin {
             </span>
             <div class="min-w-0">
               <h2 id="dialogo-titulo" class="text-lg">{{ s.titulo }}</h2>
-              <p class="mt-2 text-sm leading-relaxed text-mh-text-muted">{{ s.mensaje }}</p>
+              <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-mh-text-muted">{{ s.mensaje }}</p>
             </div>
           </div>
           <div [hidden]="!s.conMotivo" class="mt-5">

@@ -1,5 +1,5 @@
 import './iconos';
-import { Component, ElementRef, OnDestroy, inject, signal, viewChildren } from '@angular/core';
+import { Component, ElementRef, OnDestroy, computed, inject, signal, viewChildren } from '@angular/core';
 import { Meta } from '@angular/platform-browser';
 import { CabeceraPagina } from '../../compartido/cabecera-pagina';
 import { Icono, type NombreIcono } from '../../compartido/icono';
@@ -14,12 +14,12 @@ import { DialogoConfirmacion, InteraccionAdmin } from './ui';
 
 type Pestana = 'servicios' | 'fuentes' | 'reglas' | 'edicion' | 'registro';
 
-const pestanas: { id: Pestana; texto: string; icono: NombreIcono }[] = [
-  { id: 'servicios', texto: 'Servicios', icono: 'modulos' },
-  { id: 'fuentes', texto: 'Fuentes', icono: 'periodico' },
-  { id: 'reglas', texto: 'Reglas', icono: 'ajustes' },
-  { id: 'edicion', texto: 'Edición', icono: 'enviar' },
-  { id: 'registro', texto: 'Registro', icono: 'registro' },
+const pestanas: { id: Pestana; texto: string; icono: NombreIcono; avanzada: boolean }[] = [
+  { id: 'fuentes', texto: 'Noticias', icono: 'periodico', avanzada: false },
+  { id: 'servicios', texto: 'Servicios', icono: 'modulos', avanzada: false },
+  { id: 'reglas', texto: 'Reglas', icono: 'ajustes', avanzada: true },
+  { id: 'edicion', texto: 'Edición', icono: 'enviar', avanzada: true },
+  { id: 'registro', texto: 'Registro', icono: 'registro', avanzada: true },
 ];
 
 /**
@@ -34,7 +34,7 @@ const pestanas: { id: Pestana; texto: string; icono: NombreIcono }[] = [
   providers: [InteraccionAdmin],
   template: `
     <mh-cabecera-pagina sobretitulo="Motor de servicios" titulo="Administración">
-      Recopilar, construir y disponer: fichas de servicio, fuentes, reglas de clasificación y ediciones. Entorno <strong>{{ entorno }}</strong> · API <code>{{ urlApi }}</code>.
+      Aprueba medios, recoge sus titulares y publícalos. Entorno <strong>{{ entorno }}</strong> · API <code>{{ urlApi }}</code>.
     </mh-cabecera-pagina>
 
     <div class="contenedor py-10">
@@ -53,7 +53,7 @@ const pestanas: { id: Pestana; texto: string; icono: NombreIcono }[] = [
       } @else {
         <div class="flex flex-wrap items-center gap-4 border-b border-mh-border-subtle">
           <div role="tablist" aria-label="Secciones de la administración" class="-mb-px flex flex-wrap gap-1" (keydown)="teclado($event)">
-            @for (p of pestanas; track p.id) {
+            @for (p of visibles(); track p.id) {
               <button
                 #botonPestana
                 type="button"
@@ -70,13 +70,14 @@ const pestanas: { id: Pestana; texto: string; icono: NombreIcono }[] = [
               </button>
             }
           </div>
-          <button type="button" class="boton ml-auto !px-4 !py-1.5 mb-2" (click)="cliente.salir()"><mh-icono nombre="salir" [tamano]="15" /> Salir</button>
+          <button type="button" class="boton ml-auto !px-4 !py-1.5 mb-2" [attr.aria-pressed]="avanzado()" title="Muestra reglas de clasificación, ediciones manuales, registro y controles técnicos de las fuentes." (click)="alternarAvanzado()"><mh-icono nombre="ajustes" [tamano]="15" /> Opciones avanzadas</button>
+          <button type="button" class="boton !px-4 !py-1.5 mb-2" (click)="cliente.salir()"><mh-icono nombre="salir" [tamano]="15" /> Salir</button>
         </div>
 
         <section class="pt-8" role="tabpanel" [id]="'panel-' + activa()" [attr.aria-labelledby]="'pestana-' + activa()">
           @switch (activa()) {
             @case ('servicios') { <mh-pestana-servicios /> }
-            @case ('fuentes') { <mh-pestana-fuentes /> }
+            @case ('fuentes') { <mh-pestana-fuentes [avanzado]="avanzado()" /> }
             @case ('reglas') { <mh-pestana-reglas /> }
             @case ('edicion') { <mh-pestana-edicion /> }
             @case ('registro') { <mh-pestana-registro /> }
@@ -101,7 +102,9 @@ export class Admin implements OnDestroy {
   protected readonly interaccion = inject(InteraccionAdmin);
   private readonly meta = inject(Meta);
   protected readonly pestanas = pestanas;
-  protected readonly activa = signal<Pestana>('servicios');
+  protected readonly activa = signal<Pestana>('fuentes');
+  protected readonly avanzado = signal(false);
+  protected readonly visibles = computed(() => pestanas.filter((p) => this.avanzado() || !p.avanzada));
   protected readonly entrando = signal(false);
   protected readonly errorAcceso = signal<string | null>(null);
   protected readonly entorno = ENTORNO;
@@ -129,14 +132,21 @@ export class Admin implements OnDestroy {
     }
   }
 
+  /** Al ocultar las opciones avanzadas, si estabas en una pestaña avanzada se vuelve a Noticias. */
+  protected alternarAvanzado(): void {
+    this.avanzado.update((v) => !v);
+    if (!this.avanzado() && pestanas.find((p) => p.id === this.activa())?.avanzada) this.activa.set('fuentes');
+  }
+
   /** Flechas, Inicio y Fin entre pestañas (patrón WAI-ARIA de tabs). */
   protected teclado(evento: KeyboardEvent): void {
-    const i = pestanas.findIndex((p) => p.id === this.activa());
-    const destino = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: pestanas.length - 1 }[evento.key];
+    const lista = this.visibles();
+    const i = lista.findIndex((p) => p.id === this.activa());
+    const destino = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: lista.length - 1 }[evento.key];
     if (destino === undefined) return;
     evento.preventDefault();
-    const j = (destino + pestanas.length) % pestanas.length;
-    this.activa.set(pestanas[j]?.id ?? 'servicios');
+    const j = (destino + lista.length) % lista.length;
+    this.activa.set(lista[j]?.id ?? 'fuentes');
     this.botones()[j]?.nativeElement.focus();
   }
 }

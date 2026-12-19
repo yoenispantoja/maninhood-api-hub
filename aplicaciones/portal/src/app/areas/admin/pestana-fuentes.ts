@@ -1,10 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Icono } from '../../compartido/icono';
 import { ClienteAdmin, mensajeDeError } from './cliente-admin';
-import { categoriasNoticias, type EstadoFuente, type Fuente, type Lectura, type ResultadoPrueba } from './tipos';
-import { Chip, InteraccionAdmin, chipFuente, fechaCorta, tonoResultado, type Tono } from './ui';
+import { categoriasNoticias, type EstadoFuente, type Fuente, type Lectura, type ResultadoPrueba, type ResumenPublicacion } from './tipos';
+import { Chip, InteraccionAdmin, chipFuente, chipRecomendacion, fechaCorta, tonoResultado, type Tono } from './ui';
 
-type DatosFuente = Omit<Fuente, 'id' | 'estado' | 'esEjemplo' | 'robots' | 'robotsComprobadoEn' | 'ultimaLecturaEn' | 'actualizadoEn'>;
+type DatosFuente = Omit<Fuente, 'id' | 'estado' | 'esEjemplo' | 'recomendacion' | 'terminosVerificadosEn' | 'robots' | 'robotsComprobadoEn' | 'ultimaLecturaEn' | 'actualizadoEn'>;
 
 const fuenteVacia = (): DatosFuente => ({
   nombre: '',
@@ -30,7 +30,7 @@ const textoRobots: Record<Fuente['robots'], { texto: string; tono: Tono }> = {
 };
 
 const accionesEstado: Record<EstadoFuente, { texto: string; peligro: boolean; mensaje: string }> = {
-  aprobado: { texto: 'Aprobar', peligro: false, mensaje: 'La fuente entrará en el próximo ciclo de recopilación y sus titulares podrán publicarse. Confirma que revisaste sus términos de uso.' },
+  aprobado: { texto: 'Aprobar', peligro: false, mensaje: 'Sus titulares entrarán en la próxima recopilación y podrán publicarse, siempre con enlace y crédito a la fuente.' },
   rechazado: { texto: 'Rechazar', peligro: true, mensaje: 'La fuente no se leerá ni se publicará. Sus noticias ya recopiladas dejan de entrar en las ediciones.' },
   pausado: { texto: 'Pausar', peligro: true, mensaje: 'Se deja de leer la fuente y sus noticias salen de la próxima edición.' },
   pendiente: { texto: 'Devolver a pendiente', peligro: false, mensaje: 'La fuente queda en revisión: no se lee ni se publica.' },
@@ -44,18 +44,68 @@ const mostrar = (id: string) => setTimeout(() => document.getElementById(id)?.sc
   selector: 'mh-pestana-fuentes',
   imports: [Chip, Icono],
   template: `
-    <div class="flex flex-wrap items-end justify-between gap-4">
+    <section class="rounded-mh-lg border border-mh-border-subtle bg-mh-surface p-5" aria-labelledby="titulo-como">
+      <h2 id="titulo-como" class="text-xl">¿Cómo funciona?</h2>
+      <ol class="mt-4 grid gap-4 md:grid-cols-3">
+        <li class="flex gap-3"><span class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-mh-primary text-sm font-bold text-mh-primary-foreground" aria-hidden="true">1</span><p class="text-sm leading-relaxed"><strong>Aprueba fuentes.</strong> Son los medios de los que mostraremos titulares. Hasta que apruebes una, no se lee.</p></li>
+        <li class="flex gap-3"><span class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-mh-primary text-sm font-bold text-mh-primary-foreground" aria-hidden="true">2</span><p class="text-sm leading-relaxed"><strong>El motor recoge titulares cada hora.</strong> Lee solo los feeds públicos de las fuentes aprobadas y clasifica cada noticia.</p></li>
+        <li class="flex gap-3"><span class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-mh-primary text-sm font-bold text-mh-primary-foreground" aria-hidden="true">3</span><p class="text-sm leading-relaxed"><strong>Publica.</strong> Con un clic se leen las fuentes y se publica la edición que verán las apps y los widgets.</p></li>
+      </ol>
+      <p class="mt-4 rounded-mh-md bg-mh-surface-muted px-4 py-3 text-sm leading-relaxed text-mh-text-muted"><strong class="text-mh-text">¿Por qué importan los términos?</strong> Cada medio dice en su página legal qué se puede hacer con sus contenidos. Ya los revisamos por ti y marcamos cada fuente como recomendada, con reservas o no recomendada. Es una guía prudente, no un permiso legal: la decisión final es tuya.</p>
+    </section>
+
+    <section class="mt-6 grid gap-4 lg:grid-cols-2" aria-label="Acciones principales">
+      <div class="rounded-mh-lg border border-mh-primary/40 bg-mh-surface p-5">
+        <h2 class="text-lg">Fuentes recomendadas</h2>
+        @if (recomendadas().length || conReservas().length) {
+          <p class="mt-1 text-sm text-mh-text-muted">Pendientes de aprobar. Solo titular, extracto breve y enlace con crédito.</p>
+          @if (recomendadas().length) {
+            <ul class="mt-3 flex flex-wrap gap-2">
+              @for (f of recomendadas(); track f.id) { <li><mh-chip [texto]="f.nombre" tono="exito" icono="correcto" /></li> }
+            </ul>
+            <button type="button" class="boton-principal mt-4" (click)="aprobarRecomendadas(false)" [disabled]="aprobando()"><mh-icono nombre="marca" [tamano]="16" /> Aprobar {{ recomendadas().length === 1 ? 'la recomendada' : 'las ' + recomendadas().length + ' recomendadas' }}</button>
+          } @else {
+            <p class="mt-3 text-sm">Ninguna fuente «recomendada» está pendiente.</p>
+          }
+          @if (conReservas().length) {
+            <div class="mt-4 border-t border-mh-border-subtle pt-4">
+              <p class="text-sm text-mh-text-muted">Con reservas ({{ conReservas().length }}): sus términos son restrictivos o ambiguos, aunque enlazar titulares es lo más defendible. Revisa cada resumen abajo o apruébalas todas de una vez.</p>
+              <button type="button" class="boton mt-3" (click)="aprobarRecomendadas(true)" [disabled]="aprobando()">Aprobar también las {{ conReservas().length }} con reservas</button>
+            </div>
+          }
+        } @else {
+          <p class="mt-2 text-sm text-mh-text-muted">No hay fuentes recomendadas pendientes. Las que quedan por decidir están en la tabla.</p>
+        }
+        <p class="mt-4 text-xs text-mh-text-muted">Las «no recomendadas» nunca se aprueban en bloque.</p>
+      </div>
+      <div class="rounded-mh-lg border border-mh-border-subtle bg-mh-surface p-5">
+        <h2 class="text-lg">Publicar noticias ahora</h2>
+        <p class="mt-1 text-sm text-mh-text-muted">Lee las fuentes aprobadas, prepara la edición y la publica en un solo paso. Hay {{ aprobadas() }} {{ aprobadas() === 1 ? 'fuente aprobada' : 'fuentes aprobadas' }}.</p>
+        <button type="button" class="boton-principal mt-4" (click)="publicarAhora()" [disabled]="publicando() || aprobadas() === 0"><mh-icono nombre="enviar" [tamano]="16" /> {{ publicando() ? 'Publicando…' : 'Publicar noticias ahora' }}</button>
+        @if (aprobadas() === 0) { <p class="mt-2 text-xs text-mh-warning">Aprueba al menos una fuente primero.</p> }
+        <div aria-live="polite">
+          @if (resumenPublicacion(); as r) {
+            <p class="mt-4 rounded-mh-md bg-mh-surface-muted px-4 py-3 text-sm leading-relaxed">
+              <strong>Hecho.</strong> Se leyeron {{ r.recopilacion?.fuentes?.length ?? 0 }} fuentes; hay {{ r.vistaPrevia?.totales?.publicadas ?? 0 }} noticias publicables
+              ({{ r.vistaPrevia?.totales?.duplicadas ?? 0 }} duplicadas y {{ r.vistaPrevia?.totales?.excluidas ?? 0 }} excluidas aparte) y se actualizaron {{ r.publicacion?.escrituras ?? 0 }} secciones.
+            </p>
+          }
+        </div>
+      </div>
+    </section>
+
+    <div class="mt-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h2 class="text-xl">Fuentes de noticias</h2>
-        <p class="mt-1 max-w-3xl text-sm text-mh-text-muted">Solo feeds públicos (RSS, Atom o JSON Feed). Una fuente nueva entra <strong>pendiente</strong> y no se lee hasta aprobarla; aprobar exige registrar sus términos. «Probar» lee el feed en seco: no guarda ni publica.</p>
+        <h2 class="text-xl">Todas las fuentes</h2>
+        <p class="mt-1 max-w-3xl text-sm text-mh-text-muted">Solo feeds públicos (RSS, Atom o JSON Feed). Estados: <strong>pendiente</strong> (aún no se lee), <strong>aprobada</strong> (se lee y se publica), <strong>pausada</strong> (se deja de leer, se puede reactivar) y <strong>rechazada</strong> (descartada).</p>
       </div>
       <div class="flex flex-wrap gap-2">
         <button type="button" class="boton" (click)="cargar()" [disabled]="cargando()"><mh-icono nombre="recargar" [tamano]="16" /> Actualizar</button>
-        <button type="button" class="boton-principal" (click)="nueva()"><mh-icono nombre="mas" [tamano]="16" /> Nueva fuente</button>
+        <button type="button" class="boton" (click)="nueva()"><mh-icono nombre="mas" [tamano]="16" /> Añadir otra fuente</button>
       </div>
     </div>
 
-    <div class="mt-6 flex flex-wrap items-end gap-4">
+    <div class="mt-4 flex flex-wrap items-end gap-4">
       <div class="min-w-60 flex-1">
         <label for="buscar-fuente" class="etiqueta">Buscar</label>
         <input id="buscar-fuente" type="search" class="campo" placeholder="Nombre, editor o id" (input)="texto.set($any($event.target).value)" />
@@ -82,7 +132,11 @@ const mostrar = (id: string) => setTimeout(() => document.getElementById(id)?.sc
         <div><label class="etiqueta" for="f-editor">Editor</label><input class="campo" id="f-editor" required [value]="fm.datos.editor" (input)="campo('editor', $any($event.target).value)" /></div>
         <div class="md:col-span-2"><label class="etiqueta" for="f-feed">URL del feed (https, URL final sin redirecciones)</label><input class="campo font-mono" id="f-feed" type="url" required [value]="fm.datos.urlFeed" (input)="campo('urlFeed', $any($event.target).value)" /></div>
         <div class="md:col-span-2"><label class="etiqueta" for="f-sitio">Sitio</label><input class="campo font-mono" id="f-sitio" type="url" required [value]="fm.datos.urlSitio" (input)="campo('urlSitio', $any($event.target).value)" /></div>
-        <div class="md:col-span-2"><label class="etiqueta" for="f-terminos">URL de los términos de uso</label><input class="campo font-mono" id="f-terminos" type="url" [value]="fm.datos.urlTerminos ?? ''" (input)="campo('urlTerminos', $any($event.target).value || null)" /></div>
+        <div class="md:col-span-2">
+          <label class="etiqueta" for="f-terminos">Página de términos del medio</label>
+          <input class="campo font-mono" id="f-terminos" type="url" aria-describedby="ayuda-terminos" placeholder="https://medio.example/aviso-legal" [value]="fm.datos.urlTerminos ?? ''" (input)="campo('urlTerminos', $any($event.target).value || null)" />
+          <p id="ayuda-terminos" class="mt-1 text-xs text-mh-text-muted">Suele estar al pie de su portada: «Aviso legal», «Términos de uso» o «Condiciones». Cópiala tal cual.</p>
+        </div>
         <div>
           <label class="etiqueta" for="f-uso">Uso permitido</label>
           <select class="campo" id="f-uso" (change)="campo('usoPermitido', $any($event.target).value)">
@@ -110,8 +164,9 @@ const mostrar = (id: string) => setTimeout(() => document.getElementById(id)?.sc
         </fieldset>
         <label class="flex items-center gap-2 self-end text-sm"><input type="checkbox" [checked]="fm.datos.permiteImagen" (change)="campo('permiteImagen', $any($event.target).checked)" /> Los términos permiten la imagen del feed</label>
         <div class="md:col-span-2 xl:col-span-4">
-          <label class="etiqueta" for="f-notas">Qué permiten los términos (resumen y evidencia; ≥ 20 caracteres para aprobar)</label>
-          <textarea class="campo" id="f-notas" rows="3" maxlength="2000" (input)="campo('notasTerminos', $any($event.target).value)">{{ fm.datos.notasTerminos }}</textarea>
+          <label class="etiqueta" for="f-notas">Qué dicen sobre reutilizar sus contenidos (mínimo 20 caracteres)</label>
+          <textarea class="campo" id="f-notas" rows="3" maxlength="2000" aria-describedby="ayuda-notas" placeholder="Ej.: Permite citar titulares con enlace y crédito; prohíbe copiar artículos completos." (input)="campo('notasTerminos', $any($event.target).value)">{{ fm.datos.notasTerminos }}</textarea>
+          <p id="ayuda-notas" class="mt-1 text-xs text-mh-text-muted">Con una frase basta. Si no encuentras términos, escribe «No publica términos» y ten en cuenta que eso no equivale a un permiso.</p>
         </div>
         <div class="flex flex-wrap justify-end gap-2 md:col-span-2 xl:col-span-4">
           <button type="button" class="boton" (click)="formulario.set(null)">Cancelar</button>
@@ -120,11 +175,11 @@ const mostrar = (id: string) => setTimeout(() => document.getElementById(id)?.sc
       </form>
     }
 
-    <div class="mt-6 overflow-x-auto rounded-mh-lg border border-mh-border-subtle bg-mh-surface px-5 py-2">
-      <table class="tabla min-w-[1100px]">
+    <div class="mt-4 overflow-x-auto rounded-mh-lg border border-mh-border-subtle bg-mh-surface px-5 py-2">
+      <table class="tabla min-w-[900px]">
         <caption class="sr-only">Fuentes registradas</caption>
         <thead>
-          <tr><th scope="col">Fuente</th><th scope="col">Estado</th><th scope="col">Uso</th><th scope="col">Categorías</th><th scope="col">Última lectura</th><th scope="col">Acciones</th></tr>
+          <tr><th scope="col">Fuente</th><th scope="col">Estado</th><th scope="col">Qué dicen sus términos</th><th scope="col">Acciones</th></tr>
         </thead>
         <tbody>
           @for (f of filtradas(); track f.id) {
@@ -137,33 +192,43 @@ const mostrar = (id: string) => setTimeout(() => document.getElementById(id)?.sc
               <td>
                 <div class="flex flex-col items-start gap-1">
                   <mh-chip [texto]="chipFuente[f.estado].texto" [tono]="chipFuente[f.estado].tono" [icono]="chipFuente[f.estado].icono" />
-                  <mh-chip [texto]="textoRobots[f.robots].texto" [tono]="textoRobots[f.robots].tono" icono="radar" />
+                  @if (avanzado()) { <mh-chip [texto]="textoRobots[f.robots].texto" [tono]="textoRobots[f.robots].tono" icono="radar" /> }
                 </div>
               </td>
-              <td class="text-xs">
-                {{ f.usoPermitido === 'titular_enlace' ? 'Titular + enlace' : 'Titular + enlace + extracto' }}
-                <div class="text-mh-text-muted">{{ f.permiteImagen ? 'con imagen' : 'sin imagen' }} · cada {{ f.frecuenciaMinutos }} min</div>
-                @if (f.urlTerminos) {
-                  <a [href]="f.urlTerminos" target="_blank" rel="noopener noreferrer nofollow">Términos</a>
-                } @else {
-                  <span class="text-mh-warning">Términos sin registrar</span>
+              <td class="max-w-md text-xs leading-relaxed">
+                @if (f.recomendacion) {
+                  <mh-chip [texto]="chipRecomendacion[f.recomendacion].texto" [tono]="chipRecomendacion[f.recomendacion].tono" [icono]="chipRecomendacion[f.recomendacion].icono" />
                 }
+                <p class="mt-1.5">{{ f.notasTerminos || 'Sin revisar todavía.' }}</p>
+                <p class="mt-1 text-mh-text-muted">
+                  @if (f.urlTerminos) { <a [href]="f.urlTerminos" target="_blank" rel="noopener noreferrer nofollow">Ver sus términos</a> } @else { <span class="text-mh-warning">Sin página de términos registrada</span> }
+                  @if (f.terminosVerificadosEn) { · revisado el {{ f.terminosVerificadosEn }} }
+                </p>
               </td>
-              <td class="text-xs">{{ f.categorias.join(', ') || '—' }}</td>
-              <td class="whitespace-nowrap text-xs">{{ fecha(f.ultimaLecturaEn) }}</td>
               <td>
                 <div class="flex flex-wrap gap-1.5">
-                  <button type="button" class="boton !px-3 !py-1 text-xs" (click)="probar(f)" [disabled]="ocupado() === f.id"><mh-icono nombre="probeta" [tamano]="14" /> Probar</button>
-                  <button type="button" class="boton !px-3 !py-1 text-xs" (click)="verLecturas(f)"><mh-icono nombre="lista" [tamano]="14" /> Lecturas</button>
-                  <button type="button" class="boton !px-3 !py-1 text-xs" (click)="editar(f)"><mh-icono nombre="lapiz" [tamano]="14" /> Editar</button>
-                  @for (destino of destinos(f); track destino) {
-                    <button type="button" class="boton !px-3 !py-1 text-xs" [class.!border-mh-success]="destino === 'aprobado'" [class.!text-mh-success]="destino === 'aprobado'" (click)="cambiarEstado(f, destino)" [disabled]="ocupado() === f.id">{{ accionesEstado[destino].texto }}</button>
+                  @if (f.estado !== 'aprobado' && f.estado !== 'rechazado') {
+                    <button type="button" class="boton !px-3 !py-1 text-xs !border-mh-success !text-mh-success" (click)="aprobar(f)" [disabled]="ocupado() === f.id"><mh-icono nombre="marca" [tamano]="14" /> Aprobar</button>
+                  }
+                  <button type="button" class="boton !px-3 !py-1 text-xs" title="Mira qué titulares traería el feed ahora mismo, sin guardar ni publicar nada." (click)="probar(f)" [disabled]="ocupado() === f.id"><mh-icono nombre="probeta" [tamano]="14" /> Probar</button>
+                  @if (f.estado === 'aprobado') {
+                    <button type="button" class="boton !px-3 !py-1 text-xs" (click)="cambiarEstado(f, 'pausado')" [disabled]="ocupado() === f.id">Pausar</button>
+                  }
+                  @if (f.estado !== 'rechazado' && f.estado !== 'aprobado') {
+                    <button type="button" class="boton !px-3 !py-1 text-xs" (click)="cambiarEstado(f, 'rechazado')" [disabled]="ocupado() === f.id">Rechazar</button>
+                  }
+                  @if (avanzado()) {
+                    <button type="button" class="boton !px-3 !py-1 text-xs" (click)="verLecturas(f)"><mh-icono nombre="lista" [tamano]="14" /> Lecturas</button>
+                    <button type="button" class="boton !px-3 !py-1 text-xs" (click)="editar(f)"><mh-icono nombre="lapiz" [tamano]="14" /> Editar</button>
+                    @if (f.estado === 'aprobado' || f.estado === 'rechazado') {
+                      <button type="button" class="boton !px-3 !py-1 text-xs" (click)="cambiarEstado(f, 'pendiente')" [disabled]="ocupado() === f.id">Devolver a pendiente</button>
+                    }
                   }
                 </div>
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="6" class="py-8 text-center text-mh-text-muted">{{ cargando() ? 'Cargando fuentes…' : 'Ninguna fuente coincide.' }}</td></tr>
+            <tr><td colspan="4" class="py-8 text-center text-mh-text-muted">{{ cargando() ? 'Cargando fuentes…' : 'Ninguna fuente coincide.' }}</td></tr>
           }
         </tbody>
       </table>
@@ -246,6 +311,12 @@ const mostrar = (id: string) => setTimeout(() => document.getElementById(id)?.sc
 export class PestanaFuentes {
   private readonly cliente = inject(ClienteAdmin);
   private readonly interaccion = inject(InteraccionAdmin);
+  /** Muestra los controles técnicos (lecturas, robots, edición). */
+  readonly avanzado = input(false);
+  protected readonly aprobando = signal(false);
+  protected readonly publicando = signal(false);
+  protected readonly resumenPublicacion = signal<ResumenPublicacion | null>(null);
+  protected readonly chipRecomendacion = chipRecomendacion;
   protected readonly fuentes = signal<Fuente[]>([]);
   protected readonly cargando = signal(false);
   protected readonly ocupado = signal<string | null>(null);
@@ -271,6 +342,12 @@ export class PestanaFuentes {
     { valor: 'rechazado', texto: 'Rechazadas' },
   ];
 
+  private readonly pendientes = computed(() => this.fuentes().filter((f) => f.estado === 'pendiente' && !f.esEjemplo && this.aprobable(f)));
+  protected readonly recomendadas = computed(() => this.pendientes().filter((f) => f.recomendacion === 'recomendada'));
+  /** Solo las «con reservas» cuya página de términos se vio: el servidor aplica la misma regla. */
+  protected readonly conReservas = computed(() => this.pendientes().filter((f) => f.recomendacion === 'con_reservas' && f.urlTerminos !== null));
+  protected readonly aprobadas = computed(() => this.fuentes().filter((f) => f.estado === 'aprobado').length);
+
   protected readonly filtradas = computed(() => {
     const q = this.texto().trim().toLowerCase();
     return this.fuentes().filter(
@@ -284,6 +361,62 @@ export class PestanaFuentes {
 
   cuenta(estado: EstadoFuente | ''): number {
     return estado ? this.fuentes().filter((f) => f.estado === estado).length : this.fuentes().length;
+  }
+
+  /** Tiene términos revisados: resumen suficiente y página (o constancia de que no existe). */
+  private aprobable(f: Fuente): boolean {
+    return f.notasTerminos.length >= 20 && (f.urlTerminos !== null || f.recomendacion !== null);
+  }
+
+  async aprobar(f: Fuente): Promise<void> {
+    // Una fuente nueva sin términos no se aprueba a ciegas: se abre su ficha con la ayuda.
+    if (!f.esEjemplo && !this.aprobable(f)) {
+      this.interaccion.avisar('error', 'Antes de aprobarla, anota la página de términos del medio y qué dicen. Te abrimos la ficha.');
+      this.editar(f);
+      return;
+    }
+    const noRecomendada = f.recomendacion === 'no_recomendada';
+    const r = await this.interaccion.confirmar({
+      titulo: noRecomendada ? `¿Aprobar «${f.nombre}» aunque no se recomienda?` : `Aprobar «${f.nombre}»`,
+      mensaje: `${f.notasTerminos || 'Fuente de ejemplo para pruebas.'}\n\n${noRecomendada ? 'Sus términos desaconsejan este uso. Aprobarla es decisión tuya y bajo tu responsabilidad.' : 'Se mostrará solo titular, extracto breve y enlace con crédito.'}`,
+      accion: noRecomendada ? 'Aprobar de todos modos' : 'Aprobar',
+      peligro: noRecomendada,
+    });
+    if (!r) return;
+    await this.enviarEstado(f, 'aprobado', undefined, noRecomendada);
+  }
+
+  async aprobarRecomendadas(conReservas: boolean): Promise<void> {
+    const lista = conReservas ? [...this.recomendadas(), ...this.conReservas()] : this.recomendadas();
+    const r = await this.interaccion.confirmar({
+      titulo: `Aprobar ${lista.length} ${lista.length === 1 ? 'fuente' : 'fuentes'}`,
+      mensaje: `${lista.map((f) => `• ${f.nombre}`).join('\n')}\n\nSe leerán sus feeds públicos y se mostrará solo titular, extracto breve y enlace con crédito.${conReservas ? ' Algunas tienen términos restrictivos: es una decisión tuya.' : ''} Las no recomendadas quedan fuera.`,
+      accion: 'Aprobar',
+    });
+    if (!r) return;
+    this.aprobando.set(true);
+    try {
+      const { aprobadas } = await this.cliente.pedir<{ aprobadas: { id: string }[] }>('POST', '/fuentes/aprobar-recomendadas', { incluirConReservas: conReservas });
+      this.interaccion.avisar('exito', aprobadas.length ? `${aprobadas.length} ${aprobadas.length === 1 ? 'fuente aprobada' : 'fuentes aprobadas'}. Ya puedes publicar noticias.` : 'No había nada nuevo que aprobar.');
+      await this.cargar();
+    } catch (e) {
+      this.interaccion.avisar('error', mensajeDeError(e));
+    } finally {
+      this.aprobando.set(false);
+    }
+  }
+
+  async publicarAhora(): Promise<void> {
+    this.publicando.set(true);
+    try {
+      this.resumenPublicacion.set(await this.cliente.pedir<ResumenPublicacion>('POST', '/noticias/recopilar-y-publicar', {}));
+      this.interaccion.avisar('exito', 'Noticias publicadas.');
+      void this.cargar();
+    } catch (e) {
+      this.interaccion.avisar('error', mensajeDeError(e));
+    } finally {
+      this.publicando.set(false);
+    }
   }
 
   destinos(f: Fuente): EstadoFuente[] {
@@ -330,9 +463,13 @@ export class PestanaFuentes {
     const a = accionesEstado[estado];
     const r = await this.interaccion.confirmar({ titulo: `${a.texto} «${f.nombre}»`, mensaje: a.mensaje, accion: a.texto, peligro: a.peligro, conMotivo: true });
     if (!r) return;
+    await this.enviarEstado(f, estado, r.motivo);
+  }
+
+  private async enviarEstado(f: Fuente, estado: EstadoFuente, motivo?: string, confirmarNoRecomendada = false): Promise<void> {
     this.ocupado.set(f.id);
     try {
-      const nueva = await this.cliente.pedir<Fuente>('POST', `/fuentes/${f.id}/estado`, { estado, ...(r.motivo && { motivo: r.motivo }) });
+      const nueva = await this.cliente.pedir<Fuente>('POST', `/fuentes/${f.id}/estado`, { estado, ...(motivo && { motivo }), ...(confirmarNoRecomendada && { confirmarNoRecomendada: true }) });
       this.fuentes.update((l) => l.map((x) => (x.id === f.id ? nueva : x)));
       this.interaccion.avisar('exito', `«${f.nombre}»: ${chipFuente[estado].texto.toLowerCase()}.`);
     } catch (e) {
@@ -348,7 +485,7 @@ export class PestanaFuentes {
   }
 
   editar(f: Fuente): void {
-    const { id, estado: _e, esEjemplo: _x, robots: _r, robotsComprobadoEn: _rc, ultimaLecturaEn: _u, actualizadoEn: _a, ...datos } = f;
+    const { id, estado: _e, esEjemplo: _x, recomendacion: _rec, terminosVerificadosEn: _tv, robots: _r, robotsComprobadoEn: _rc, ultimaLecturaEn: _u, actualizadoEn: _a, ...datos } = f;
     this.formulario.set({ id, datos: structuredClone(datos) });
   }
 

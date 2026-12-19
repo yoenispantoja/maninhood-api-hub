@@ -28,6 +28,8 @@ export interface Ficha {
   transiciones: Ciclo[];
 }
 
+export type Recomendacion = 'recomendada' | 'con_reservas' | 'no_recomendada';
+
 export interface Fuente {
   id: string;
   nombre: string;
@@ -45,6 +47,8 @@ export interface Fuente {
   notasTerminos: string;
   estado: EstadoFuente;
   esEjemplo: boolean;
+  recomendacion: Recomendacion | null;
+  terminosVerificadosEn: string | null;
   robots: 'sin_comprobar' | 'permitido' | 'bloqueado' | 'error';
   robotsComprobadoEn: string | null;
   ultimaLecturaEn: string | null;
@@ -132,3 +136,10 @@ export interface VistaPrevia {
 }
 
 export const categoriasNoticias = ['cuba', 'migracion', 'deportes', 'internacional', 'economia', 'tecnologia', 'cultura', 'farandula', 'ciencia', 'salud', 'general'] as const;
+
+/** Resumen de «Publicar noticias ahora» (recopilar + vista previa + publicar). */
+export interface ResumenPublicacion {
+  recopilacion: ResumenRecopilacion | null;
+  vistaPrevia: VistaPrevia | null;
+  publicacion: { escrituras: number; omitidosPorPresupuesto: number } | null;
+}
