@@ -10,6 +10,7 @@ import ciudadesCU from '../../../pruebas/fixtures/ciudades/CU.json';
 import ciudadesES from '../../../pruebas/fixtures/ciudades/ES.json';
 import ciudadesUS from '../../../pruebas/fixtures/ciudades/US.json';
 import indiceCiudades from '../../../pruebas/fixtures/ciudades/indice-100k.json';
+import particionesCodigosPostales from '../../../pruebas/fixtures/codigos-postales/particiones.json';
 import fixtureEfemerides from '../../../pruebas/fixtures/efemerides/fixture-07-22.json';
 
 export const ORIGEN_OK = 'https://cliente.example';
@@ -105,4 +106,11 @@ export async function pedir(
 export async function guardarCiudades() {
   const claves: Record<string, unknown> = { CU: ciudadesCU, ES: ciudadesES, US: ciudadesUS, 'indice-100k': indiceCiudades };
   await Promise.all(Object.entries(claves).map(([k, v]) => env.DATOS_KV.put(`datos:1:ciudades:${k}`, JSON.stringify(v))));
+}
+
+/** Siembra el KV con particiones reales de códigos postales de GeoNames recortadas (ES 28 y 04, AR 36, US 33, UY 11). */
+export async function guardarCodigosPostales() {
+  await Promise.all(
+    Object.entries(particionesCodigosPostales).map(([k, v]) => env.DATOS_KV.put(`datos:1:codigos-postales:${k.replace('-', ':')}`, JSON.stringify(v))),
+  );
 }

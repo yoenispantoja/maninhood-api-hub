@@ -1,14 +1,15 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { esquemaDatosEfemerides, esquemaDatosCiudades, esquemaDatosHora, esquemaDatosPaises, esquemaDatosZonasHora, esquemaRespuestaExito } from '@maninhood/contratos';
+import { esquemaDatosEfemerides, esquemaDatosCiudades, esquemaDatosCodigosPostales, esquemaDatosHora, esquemaDatosPaises, esquemaDatosZonasHora, esquemaRespuestaExito } from '@maninhood/contratos';
 import { horaEnZona } from '../src/servicios/hora.js';
-import { activarServicio, crearAplicacion, guardarCiudades, guardarEfemerides, pedir } from './ayudantes.js';
+import { activarServicio, crearAplicacion, guardarCiudades, guardarCodigosPostales, guardarEfemerides, pedir } from './ayudantes.js';
 
 let clave = '';
 beforeAll(async () => {
   await activarServicio('efemerides');
   await guardarEfemerides();
   await guardarCiudades();
-  ({ clave } = await crearAplicacion({ limiteDiario: 1000, servicios: ['hora', 'efemerides', 'divisas', 'paises', 'ciudades'] }));
+  await guardarCodigosPostales();
+  ({ clave } = await crearAplicacion({ limiteDiario: 1000, servicios: ['hora', 'efemerides', 'divisas', 'paises', 'ciudades', 'codigos-postales'] }));
 });
 
 describe('/v1/paises', () => {
@@ -133,6 +134,59 @@ describe('/v1/ciudades', () => {
     '/v1/ciudades?pais=ES&desconocido=1',
     '/v1/ciudades?pais=ES&campos=inexistente',
     '/v1/ciudades?pais=ES&cantidad=51',
+  ])('%s → 400', async (ruta) => {
+    const r = await pedir(ruta, { clave });
+    expect(r.status).toBe(400);
+    expect(await r.json()).toMatchObject({ error: { codigo: 'PARAMETRO_NO_VALIDO' } });
+  });
+});
+
+describe('/v1/codigos-postales', () => {
+  const listar = async (consulta: string) => esquemaRespuestaExito(esquemaDatosCodigosPostales).parse(await (await pedir(`/v1/codigos-postales${consulta}`, { clave })).json());
+
+  it('busca por comienzo del código y devuelve lugar, región y coordenadas', async () => {
+    const r = await pedir('/v1/codigos-postales?pais=es&codigo=28001', { clave });
+    expect(r.status).toBe(200);
+    const cuerpo = esquemaRespuestaExito(esquemaDatosCodigosPostales).parse(await r.json());
+    expect(cuerpo.datos).toMatchObject([{ pais: 'ES', codigo: '28001', lugar: 'Madrid', region: 'Madrid' }]);
+    expect(cuerpo.datos[0]?.latitud).toBeCloseTo(40.43, 1);
+    expect(cuerpo.metadatos.fuentes[0]?.nombre).toBe('GeoNames');
+    const prefijo = await listar('?pais=ES&codigo=2800&campos=codigo');
+    expect(prefijo.datos.map((d) => d.codigo)).toEqual(['28001', '28002', '28003', '28004', '28005', '28006', '28007', '28008', '28009']);
+  });
+
+  it('q filtra por lugar sin acentos ni mayúsculas dentro de la partición', async () => {
+    const r = await listar('?pais=ES&codigo=04&q=ALMERIA&campos=codigo,lugar');
+    expect(r.datos.length).toBeGreaterThan(0);
+    expect(r.datos.every((d) => d.lugar?.toLowerCase().includes('almeria'))).toBe(true);
+    expect((await listar('?pais=ES&codigo=04&q=zzzzzz')).datos).toEqual([]);
+  });
+
+  it('pagina, limita campos y una partición sin datos devuelve lista vacía', async () => {
+    const p1 = await listar('?pais=AR&codigo=36&cantidad=5&campos=codigo,lugar');
+    expect(p1.datos).toHaveLength(5);
+    expect(p1.metadatos.paginacion?.hayMas).toBe(true);
+    expect((await listar('?pais=AR&codigo=36&cantidad=5&pagina=2&campos=codigo,lugar')).datos[0]).not.toEqual(p1.datos[0]);
+    expect((await listar('?pais=UY&codigo=11&campos=pais,codigo&cantidad=1')).datos).toMatchObject([{ pais: 'UY', codigo: expect.stringMatching(/^11/) }]);
+    expect((await listar('?pais=CO&codigo=99')).datos).toEqual([]);
+  });
+
+  it('cuenta una unidad de cuota por petición', async () => {
+    const antes = Number((await pedir('/v1/codigos-postales?pais=ES&codigo=28', { clave })).headers.get('X-Cuota-Restante'));
+    const despues = Number((await pedir('/v1/codigos-postales?pais=ES&codigo=28', { clave })).headers.get('X-Cuota-Restante'));
+    expect(despues).toBe(antes - 1);
+  });
+
+  it.each([
+    '/v1/codigos-postales',
+    '/v1/codigos-postales?pais=ES',
+    '/v1/codigos-postales?codigo=28001',
+    '/v1/codigos-postales?pais=ES&codigo=2',
+    '/v1/codigos-postales?pais=GB&codigo=SW',
+    '/v1/codigos-postales?pais=ES&pais=US&codigo=28',
+    '/v1/codigos-postales?pais=ES&codigo=28&campos=inexistente',
+    '/v1/codigos-postales?pais=ES&codigo=28&desconocido=1',
+    '/v1/codigos-postales?pais=ES&codigo=28&cantidad=0',
   ])('%s → 400', async (ruta) => {
     const r = await pedir(ruta, { clave });
     expect(r.status).toBe(400);

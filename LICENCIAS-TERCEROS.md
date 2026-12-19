@@ -9,7 +9,8 @@ Datos abiertos incluidos en el repositorio ya transformados. Se descargan una so
 | Ciudades más pobladas y capitales (`cities15000`) | GeoNames, https://www.geonames.org/ | CC BY 4.0 | Citar a GeoNames y enlazar la licencia; cada respuesta lo declara en `metadatos.fuentes` | `ciudad=` de `/v1/hora` |
 | Datos de países (códigos, capital, población, superficie, moneda, idiomas, prefijo, dominio; `countryInfo.txt`) | GeoNames, https://download.geonames.org/export/dump/ | CC BY 4.0 | Citar a GeoNames y enlazar la licencia; cada respuesta lo declara en `metadatos.fuentes` | `/v1/paises` |
 | Ciudades de ≥ 15 000 habitantes por país y nombres de regiones (`cities15000`, `admin1CodesASCII`) | GeoNames, https://download.geonames.org/export/dump/ | CC BY 4.0 | Citar a GeoNames y enlazar la licencia; cada respuesta lo declara en `metadatos.fuentes` | `/v1/ciudades` |
+| Códigos postales de ES, US, MX, UY, AR y CO (`export/zip/{PAIS}.zip`) | GeoNames, https://download.geonames.org/export/zip/ | CC BY 4.0 (el readme exceptúa Reino Unido, Chile, China, Irlanda, Malta, Canadá, Países Bajos y Brasil, que no se cargan; Argentina solo trae 5 posiciones) | Citar a GeoNames y enlazar la licencia; cada respuesta lo declara en `metadatos.fuentes` | `/v1/codigos-postales` |
 
-Texto de atribución: «Ciudades: GeoNames (CC BY 4.0). Nombres en español: Unicode CLDR.» Países: «GeoNames (CC BY 4.0). Nombres en español: Unicode CLDR.» Ciudades por país: «Ciudades: GeoNames (CC BY 4.0).»
+Texto de atribución: «Ciudades: GeoNames (CC BY 4.0). Nombres en español: Unicode CLDR.» Países: «GeoNames (CC BY 4.0). Nombres en español: Unicode CLDR.» Ciudades por país: «Ciudades: GeoNames (CC BY 4.0).» Códigos postales: «Códigos postales: GeoNames (CC BY 4.0).»
 
 Los datos de GeoNames se ofrecen «tal cual», sin garantía de exactitud. Detalles en `documentacion/fuentes/zonas-horarias.md`.
