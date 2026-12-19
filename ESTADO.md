@@ -55,6 +55,22 @@ Fecha inicial: 18/12/2026. **Estado: Fases 0–4 completadas en local (18/12/202
 | 19/12/2026 | Colectores 1/6: tiempo | Base común de colectores de servicios: registro `fuentes_servicio` (migración `0005`, fuentes nacen «pendiente»), ejecutor (`recolectores/src/colectores/ejecutor.ts`: robots.txt, lectura condicional con ETag/Last-Modified/Expires, reintentos, presupuesto, solape, último valor bueno, KV solo si cambió, modos ciclo/manual/prueba), analizador HTML lineal con topes (`html.ts`, para los colectores siguientes), segundo cron `2,32 * * * *` con un colector por disparo (`MAXIMO_COLECTORES_POR_CICLO`). `/v1/tiempo` (MET Norway compact, 4 ciudades, `ciudadId`/`dias`/`unidades`, estado fresco/desactualizado/no_disponible por ciudad). Admin: `/admin/v1/fuentes-servicio` (listar, editar, estado, probar) y `/colectores/:servicio/ejecutar`. Corregido: el módulo principal del Worker solo puede exportar el manejador (workerd rechaza constantes exportadas; prueba `entrada.test.ts`) y el User-Agent debe ser ASCII | `npm run lint` OK; pruebas: contratos 4, API 99, recolectores 66, widgets 10, portal 11; build OK. Verificado de punta a punta en local con la fuente de ejemplo (`ejemplo-tiempo`): recopilar → 5 llamadas, 1 escritura KV. Conversión de 4 respuestas MET ≈ 0,64 ms CPU (Node). **Fuente real NO probada contra api.met.no** | Efemérides reales |
 | 19/12/2026 | Aprobación simplificada + galería de widgets | Migración `0020` (términos y veredicto de las 19 fuentes: 1 recomendada, 11 con reservas, 7 no recomendadas; evidencia en `documentacion/fuentes/noticias-terminos.md`), `POST /fuentes/aprobar-recomendadas` (auditado, enfriamiento 30 s), confirmación expresa para las no recomendadas y `POST /noticias/recopilar-y-publicar`. Panel: «¿Cómo funciona?», bloque de recomendadas, «Publicar noticias ahora» y controles técnicos tras «Opciones avanzadas». Feeds corregidos: 20 Minutos, El País UY, Genbeta, Marca; Cubadebate y elTOQUE sin verificar (sin conexión / Cloudflare 403). `/widgets`: galería en vivo con variantes, explicación de 3 pasos, snippets por plataforma y `/ejemplos/widgets-html.html`. Pendiente: alinear `fuentes-servicio` con este flujo. Pruebas: lint, API (motor 32), portal 11 y build en verde. |
 | 19/12/2026 | Hora mundial completa | `/v1/hora` admite toda la base IANA (hasta 50 zonas), `ciudad=` y `pais=` (ISO2); nuevo `/v1/hora/zonas` (subrecurso con ficha, cuota y ciclo de `hora`; 1 unidad). Datos auxiliares compilados en `servicios/datos/zonas-hora.json` (112 KB: 419 zonas IANA, 247 países, 2 593 ciudades; `scripts/geo/construir-zonas.ts`; licencias en `LICENCIAS-TERCEROS.md`). Migración `0040` actualiza la ficha `hora` (en bases ya desplegadas hay que aplicarla y regenerar el catálogo). Widget: admite hasta 50 zonas, `ciudad` y `pais`, y muestra el nombre en español. OpenAPI 0.3.0. Sin KV nuevo. | Pruebas de `servicios.test.ts` (zonas, país, ciudad, listado, cuota) | |
+| 19/12/2026 | Análisis 12-CANDIDATOS §2 | Fichas completas (método §1) en `documentacion/analisis/candidatos-2-datos-propios.md`. Sin código ni despliegue. | Veredictos: 2.1 SNB/ZonaDeStrike **B**; 2.2 marquesina **A** como componente solo con servicios de fuente aprobada; 2.3 hora triple **A**, tiempo **A** tras aprobar MET Norway, tasas con mini gráfico **B**, marcadores dependen de 2.1 | Decisiones de Yoenis (abajo) |
+
+
+## Candidatos (12-CANDIDATOS) — veredictos y desbloqueo
+
+Análisis completo: `documentacion/analisis/candidatos-2-datos-propios.md`. Nada se implementa sin aprobación.
+
+| Candidato | Veredicto | Condición de desbloqueo |
+|---|---|---|
+| 2.1 SNB y estadísticas (ZonaDeStrike) `/v1/deportes` | B | (a) Yoenis elige cómo sale el artefacto JSON de ZonaDeStrike sin peticiones nuevas a Hostinger (empuje al Hub o publicación fuera de Hostinger); (b) términos de la FCB revisados y registrados; (c) artefacto real de muestra con esquema. Entonces resultados/calendario → A; estadísticas siguen B |
+| 2.2 Marquesina (componente, sin endpoint) | A | Solo incluye servicios con fuente aprobada (hoy `hora`). Para sitios de tráfico alto: decidir política de cuota pública (subcuota mayor para apps propias o caché por consulta antes de contar unidad, cambio en 06) |
+| 2.3 Hora triple Habana/Miami/Madrid | A | Ninguna: falta solo un preajuste en el configurador |
+| 2.3 Tiempo por ciudad | A tras aprobar fuente | Aprobar MET Norway (CC BY 4.0) y añadir tipo `tiempo` al widget |
+| 2.3 Tasas con mini gráfico | B | Fuente de tasas aprobada que permita histórico |
+| 2.3 Marcadores | Depende de 2.1 | Las de 2.1 |
+| Décimas | Rechazado | Excluido por decisión de Yoenis (12-CANDIDATOS §0.5) |
 
 ## Matriz de pruebas (10-PRUEBAS)
 
@@ -84,6 +100,11 @@ Fecha inicial: 18/12/2026. **Estado: Fases 0–4 completadas en local (18/12/202
 Respuestas de Yoenis (18/12/2026): Habana UTC−4 correcto; divisas del BCU y del BCC (no BCE); Fase 5 autorizada; acceso con redes sociales o registro clásico; logo y colores en una carpeta `assets` que aún no he recibido.
 
 Hecho tras esas respuestas: fichas BCU/BCC (`documentacion/fuentes/divisas.md`), diseño de acceso (`documentacion/guias/acceso-cuentas.md`), `env.staging` en ambos Workers y guía `documentacion/guias/despliegue-staging.md` (dry-run verificado).
+
+Pendiente de Yoenis (candidatos §2, 19/12/2026):
+- Elegir cómo sale el artefacto de ZonaDeStrike: (a) el job existente lo envía al Hub con un POST autenticado (recomendado) o (b) lo publica fuera de Hostinger (GitHub/bucket gratuito).
+- Política de cuota pública de widgets para apps propias (subcuota mayor o caché por consulta antes de contar unidad).
+- Aprobar MET Norway como fuente de tiempo.
 
 Pendiente de Yoenis (motor, 19/12/2026):
 - Revisar términos y aprobar o rechazar en `/admin` las 19 fuentes de noticias candidatas (todas `pendiente`; las URL de Cubadebate, Granma y elTOQUE están sin verificar; elTOQUE prohíbe el uso automatizado: no recomendada).
