@@ -48,12 +48,15 @@ function instantaneaTiempo(haceHoras: number, ciudades = ['la-habana-cu', 'madri
 const guardar = (i: InstantaneaTiempo) => env.DATOS_KV.put('datos:1:tiempo:ciudades', JSON.stringify(i));
 
 describe('/v1/tiempo', () => {
-  it('en pruebas no existe para el público (404) y la fuente pendiente impide publicarlo como real', async () => {
+  it('en pruebas no existe para el público (404) y una fuente pendiente impide publicarlo como real', async () => {
     await guardar(instantaneaTiempo(1));
     expect((await pedir('/v1/tiempo', { clave })).status).toBe(404);
+    // La migración 0021 la aprueba; se simula una ficha aún pendiente para comprobar el bloqueo.
+    await env.REGISTRO_D1.exec("UPDATE fichas_servicio SET fuente_json = json_set(fuente_json, '$.estado', 'pendiente') WHERE id = 'tiempo'");
     const rechazo = await admin('/servicios/tiempo/ciclo', { metodo: 'POST', cuerpo: { destino: 'publicado' } });
     expect(rechazo.status).toBe(409);
     expect(await rechazo.json()).toMatchObject({ error: { mensaje: expect.stringContaining('Fuente externa sin aprobar') } });
+    await env.REGISTRO_D1.exec("UPDATE fichas_servicio SET fuente_json = json_set(fuente_json, '$.estado', 'aprobado') WHERE id = 'tiempo'");
   });
 
   it('publicado: una ciudad, métricas por defecto, sin los 24 puntos salvo que se pidan', async () => {
@@ -110,9 +113,9 @@ describe('/v1/tiempo', () => {
 });
 
 describe('/admin/v1: fuentes de servicio', () => {
-  it('lista las fuentes sembradas, todas pendientes', async () => {
+  it('lista las fuentes sembradas: MET Norway ya aprobada (migración 0021)', async () => {
     const { datos } = await (await admin('/fuentes-servicio?servicio=tiempo')).json<{ datos: { id: string; estado: string; urlTerminos: string }[] }>();
-    expect(datos.map((f) => [f.id, f.estado])).toEqual([['met-no-locationforecast', 'pendiente']]);
+    expect(datos.map((f) => [f.id, f.estado])).toEqual([['met-no-locationforecast', 'aprobado']]);
     expect(datos[0]?.urlTerminos).toMatch(/^https:\/\//);
   });
 

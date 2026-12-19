@@ -226,7 +226,9 @@ async function crearFuente(id: string, ruta: string, estado: string, cambios: Re
 
 beforeEach(async () => {
   await env.REGISTRO_D1.exec(
-    "DELETE FROM noticias_recopiladas; DELETE FROM ejecuciones_fuente; DELETE FROM ejecuciones; DELETE FROM incidencias; DELETE FROM fuentes_noticias WHERE id LIKE 'prueba-%';",
+    "DELETE FROM noticias_recopiladas; DELETE FROM ejecuciones_fuente; DELETE FROM ejecuciones; DELETE FROM incidencias; DELETE FROM fuentes_noticias WHERE id LIKE 'prueba-%'; " +
+      // Las fuentes reales aprobadas por migración (p. ej. Asere) no participan en estas pruebas.
+      "UPDATE fuentes_noticias SET estado = 'pendiente' WHERE es_ejemplo = 0 AND id NOT LIKE 'prueba-%';",
   );
   for (const s of ['portada', 'deportes', 'cuba']) await env.DATOS_KV.delete(`datos:1:noticias:${s}`);
   sinRed.mockClear();

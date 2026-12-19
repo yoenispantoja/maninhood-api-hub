@@ -269,10 +269,10 @@ describe('/admin/v1: fuentes y reglas', () => {
     notasTerminos: '',
   };
 
-  it('las candidatas sembradas están todas pendientes', async () => {
-    const { datos } = await (await admin('/fuentes')).json<{ datos: { estado: string }[] }>();
+  it('las candidatas sembradas están pendientes salvo Asere (aprobada en la migración 0021)', async () => {
+    const { datos } = await (await admin('/fuentes')).json<{ datos: { id: string; estado: string }[] }>();
     expect(datos.length).toBeGreaterThan(10);
-    expect(new Set(datos.map((f) => f.estado))).toEqual(new Set(['pendiente']));
+    expect(datos.filter((f) => f.estado !== 'pendiente').map((f) => [f.id, f.estado])).toEqual([['asere', 'aprobado']]);
   });
 
   it('rechaza URLs peligrosas (IP, localhost, http, puerto) al registrar', async () => {
@@ -335,6 +335,7 @@ describe('/admin/v1: fuentes y reglas', () => {
   });
 
   it('aprobar las recomendadas: solo asere; con reservas suma las que tienen términos vistos; nunca las no recomendadas; audita y enfría', async () => {
+    await env.REGISTRO_D1.exec("UPDATE fuentes_noticias SET estado = 'pendiente' WHERE id = 'asere'");
     const estados = async () => Object.fromEntries((await (await admin('/fuentes')).json<{ datos: { id: string; estado: string }[] }>()).datos.map((f) => [f.id, f.estado]));
     const primera = await (await admin('/fuentes/aprobar-recomendadas', { metodo: 'POST', cuerpo: {} })).json<{ datos: { aprobadas: { id: string }[] } }>();
     expect(primera.datos.aprobadas.map((f) => f.id)).toEqual(['asere']);

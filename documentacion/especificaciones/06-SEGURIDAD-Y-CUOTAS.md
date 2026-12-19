@@ -23,7 +23,7 @@ Clave pública por aplicación, ámbitos mínimos y allowlist de orígenes exact
 
 Beta inicial conservadora (propuesta, ajustar con tests):
 - Máximo global 5.000 peticiones autorizadas/día UTC; no anunciar capacidad hasta medida real.
-- 20 aplicaciones invitadas, cuota diaria inicial 200 unidades/app compartida entre claves, 10 peticiones/minuto; widgets 100 unidades/día dentro del total de app, o ajuste aprobado.
+- 20 aplicaciones invitadas, cuota diaria inicial 200 unidades/app compartida entre claves, 10 peticiones/minuto; widgets 100 unidades/día dentro del total de app, o ajuste aprobado. Ajuste aprobado (19/12/2026): plan `propio` para apps de ManinHood con 2.000 unidades/día, 60/min y subcuota pública 2.000, asignado manualmente; la cuota se sigue contando antes de leer la caché.
 - Servicios normales 1 unidad; deportes 2; solicitud combinada fuera del MVP, si se incorpora suma unidades; 304 cuesta las mismas unidades del servicio en beta. No subir cuota si la capacidad global no lo permite.
 - Conteos de plataforma incluyen tráfico rechazado y preflight; 5.000 autorizadas no garantiza máximo de invocaciones. El endurecimiento perimetral, rate limit de IP disponible sin coste, bloqueo de claves y límites gratuitos son defensas complementarias.
 

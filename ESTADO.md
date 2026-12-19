@@ -101,10 +101,12 @@ Respuestas de Yoenis (18/12/2026): Habana UTC−4 correcto; divisas del BCU y de
 
 Hecho tras esas respuestas: fichas BCU/BCC (`documentacion/fuentes/divisas.md`), diseño de acceso (`documentacion/guias/acceso-cuentas.md`), `env.staging` en ambos Workers y guía `documentacion/guias/despliegue-staging.md` (dry-run verificado).
 
-Pendiente de Yoenis (candidatos §2, 19/12/2026):
-- Elegir cómo sale el artefacto de ZonaDeStrike: (a) el job existente lo envía al Hub con un POST autenticado (recomendado) o (b) lo publica fuera de Hostinger (GitHub/bucket gratuito).
-- Política de cuota pública de widgets para apps propias (subcuota mayor o caché por consulta antes de contar unidad).
-- Aprobar MET Norway como fuente de tiempo.
+Decididas por Yoenis (candidatos §2, 19/12/2026):
+- ZonaDeStrike: su job existente, al terminar, envía el JSON al Hub con un POST autenticado. Falta diseñar el endpoint de ingesta y revisar los términos de la FCB.
+- Cuota de widgets en apps propias: plan `propio` (2.000 unidades/día, 60/min, subcuota pública 2.000), asignado a mano solo a apps de ManinHood. Se descarta la caché antes de contar porque contradice CLAUDE.md (contar antes de leer la caché). Migración 0021.
+- MET Norway aprobada como fuente de tiempo (migración 0021); el servicio sigue `en_pruebas` hasta publicarlo en /admin.
+- Asere aprobada para noticias (migración 0021). Cada noticia ya devuelve el objeto `fuente` (id, nombre, enlace) además del enlace al original.
+- El stash `bloque3-wip-efemerides` debe usar ahora la migración 0022 o posterior.
 
 Pendiente de Yoenis (motor, 19/12/2026):
 - Revisar términos y aprobar o rechazar en `/admin` las 19 fuentes de noticias candidatas (todas `pendiente`; las URL de Cubadebate, Granma y elTOQUE están sin verificar; elTOQUE prohíbe el uso automatizado: no recomendada).
