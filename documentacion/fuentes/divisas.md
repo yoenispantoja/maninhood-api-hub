@@ -34,9 +34,9 @@ cotización operativa ni como precio de mercado informal.
 
 Las tasas del mercado informal (p. ej. elTOQUE) no son del BCC y quedan fuera.
 
-## Veredicto del 19/12/2026: BCC y tasa informal CUP (sin colector)
+## BCC y tasa informal CUP (19/12/2026)
 
-Revisión de las páginas oficiales. **No se crea colector, migración 0023 ni ficha nueva**; hay condición de licencia sin resolver.
+Revisión de las páginas oficiales y **decisión del propietario**: se usa la API pública del BCC aunque sus términos piden autorización (ver «Decisión de Yoenis»). La tasa informal sigue sin colector.
 
 ### BCC (tasas oficiales)
 
@@ -47,7 +47,15 @@ Revisión de las páginas oficiales. **No se crea colector, migración 0023 ni f
 | Términos (https://www.bc.gob.cu/terminos) | Contenido protegido por la ley cubana de propiedad intelectual; entre los usos prohibidos figura «copiar, reproducir o distribuir contenido sin autorización». No mencionan automatización ni atribución; contacto legal@bc.gob.cu |
 | robots.txt de www | Permite el sitio salvo `/api`, `/widget`, `/admin`… (la API vive en otro host, sin robots.txt: 404) |
 
-**Veredicto: no aprobable hoy.** Existe un canal oficial estructurado, lo que es la mejor noticia posible, pero los términos prohíben redistribuir sin autorización y la documentación de la API no se pudo leer. Gratis no equivale a redistribuible. Para desbloquearlo: Yoenis (o el proyecto) pide autorización escrita a legal@bc.gob.cu para leer `api.bc.gob.cu` y servir las tasas por segmento con atribución al BCC, y se lee `/docs` desde un navegador normal (autenticación, límites, caché). Además el contrato `/v1/divisas` debe ampliarse (hoy solo admite el fixture internacional): mercado `oficial-cuba`, monedas del BCC y segmentos I–III sin mezclarlos.
+**Veredicto de la revisión: no aprobable sin permiso** (superado por la decisión del propietario, más abajo). Existe un canal oficial estructurado, lo que es la mejor noticia posible, pero los términos prohíben redistribuir sin autorización y la documentación de la API no se pudo leer. Gratis no equivale a redistribuible. Para desbloquearlo: Yoenis (o el proyecto) pide autorización escrita a legal@bc.gob.cu para leer `api.bc.gob.cu` y servir las tasas por segmento con atribución al BCC, y se lee `/docs` desde un navegador normal (autenticación, límites, caché). Además el contrato `/v1/divisas` debe ampliarse (hoy solo admite el fixture internacional): mercado `oficial-cuba`, monedas del BCC y segmentos I–III sin mezclarlos.
+
+### Decisión de Yoenis (19/12/2026): BCC aprobada con riesgo asumido
+
+- Fuente `bcc-api-tasas` registrada `aprobado` en la migración `0023` (auditoría con actor `migracion`), con la nota: «Aprobada por Yoenis el 19/12/2026 sobre la API pública del BCC; sus términos piden autorización para reproducir: riesgo asumido por el propietario, solicitar permiso formal». Atribución: «Banco Central de Cuba».
+- Endpoint (el mismo que usa el cliente PHP del propietario): `GET https://api.bc.gob.cu/v1/tasas-de-cambio/historico?fechaInicio=AAAA-MM-DD&fechaFin=AAAA-MM-DD&codigoMoneda=USD`, `Accept: application/json`. Respuesta real capturada el 19/12/2026 (una única lectura, guardada en `pruebas/fixtures/divisas/bcc-historico-usd-2026-12-19.json`): `[{"fecha":"2026-12-19","tasaOficial":24,"tasaPublica":120,"tasaEspecial":932}]`. Cabeceras vistas: límite de 300 peticiones por ventana, `Cache-Control: public, max-age=60`, ETag y Last-Modified. `api.bc.gob.cu/robots.txt` devuelve 404 (permitido).
+- No se comprobó si omitir `codigoMoneda` devuelve las 13 monedas en una sola llamada (solo se autorizó una lectura real): el colector hace **13 llamadas al día** (una por moneda) más 1 de robots.txt, y solo vuelve a leer si el BCC aún no publicó hoy (una llamada por intento). Si se confirma que una sola llamada basta, el colector se simplifica.
+- Contrato: `/v1/divisas?mercado=oficial-cuba` devuelve filas `{base: <moneda extranjera>, moneda: 'CUP', tasa: CUP por unidad, tipo, fecha, mercado}`; `tipo` = `oficial` (24 CUP/USD), `publica` (120) o `especial` (flotante diaria; 932 el 19/12). La correspondencia con las tasas del BCC (jurídicas, físicas, flotante) se infiere de los valores y debe confirmarse con la documentación del BCC. Filtros: `base` (una de las 13), `tipo`, `monedas=CUP` (la única moneda destino).
+- Colector `divisas-cuba.ts` (segundo cron, cada 6 h hasta que el BCC publique la tasa del día de Cuba; vigencia 36 h, límite 5 días; 1 escritura KV al día). Servicio `en_pruebas`: Yoenis lo publica desde /admin. Pendiente: solicitar permiso formal a legal@bc.gob.cu. Nota: en MODO local el ciclo antiguo de divisas (fixture internacional) comparte el nombre de servicio en el registro de ejecuciones y puede retrasar al colector; no ocurre en staging ni producción, donde esa tarea no se ejecuta.
 
 ### Tasa informal (mercado CUP)
 

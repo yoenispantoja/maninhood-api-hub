@@ -1,3 +1,4 @@
+import bccUsd from '../../../../pruebas/fixtures/divisas/bcc-historico-usd-2026-12-19.json';
 import wikipediaEn from '../../../../pruebas/fixtures/efemerides/wikipedia-en-ejemplo.json';
 import wikipediaEs from '../../../../pruebas/fixtures/efemerides/wikipedia-es-ejemplo.json';
 import metEjemplo from '../../../../pruebas/fixtures/tiempo/met-compact-ejemplo.json';
@@ -35,6 +36,16 @@ export function fixtureColector(url: URL, ahora: Date): Response | null {
     const lat = Number(url.searchParams.get('lat'));
     const lon = Number(url.searchParams.get('lon'));
     return Number.isFinite(lat) && Number.isFinite(lon) ? json(metSintetico(ahora, lat, lon)) : new Response('Parámetros no válidos', { status: 400 });
+  }
+  // /divisas/bcc/historico: forma real del BCC (capturada para USD); las demás monedas escalan la de USD con un factor sintético.
+  if (url.pathname === '/divisas/bcc/historico') {
+    const moneda = url.searchParams.get('codigoMoneda') ?? '';
+    const fecha = url.searchParams.get('fechaInicio') ?? '';
+    const indice = ['USD', 'EUR', 'CAD', 'RUB', 'MXN', 'CNY', 'GBP', 'JPY', 'CHF', 'AUD', 'SEK', 'NOK', 'DKK'].indexOf(moneda);
+    if (indice < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return new Response('Parámetros no válidos', { status: 400 });
+    const factor = 1 + indice / 10;
+    const { tasaOficial, tasaPublica, tasaEspecial } = bccUsd[0] ?? { tasaOficial: 0, tasaPublica: 0, tasaEspecial: 0 };
+    return json([{ fecha, tasaOficial: tasaOficial * factor, tasaPublica: tasaPublica * factor, tasaEspecial: tasaEspecial * factor }]);
   }
   // /efemerides/{es|en}/MM/DD: mismo cuerpo de ejemplo para cualquier día (datos inventados).
   const efemerides = /^\/efemerides\/(es|en)\/\d{2}\/\d{2}$/.exec(url.pathname);

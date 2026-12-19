@@ -102,6 +102,7 @@ describe('efemérides: ejecutor → KV', () => {
     expect(guardada.esFixture).toBe(false);
     expect(guardada.datos).toHaveLength(5);
     expect(guardada.fuentes.map((f) => f.atribucion).join(' ')).toContain('CC BY-SA 4.0');
+    expect(guardada.fuentes[0]?.atribucion).toContain('https://creativecommons.org/licenses/by-sa/4.0/');
     expect(guardada.fechaCaducidad).toBe('2027-01-18T15:20:00.000Z'); // 30 días
     expect(await env.DATOS_KV.get(clave('12-20'))).toBeNull();
   });

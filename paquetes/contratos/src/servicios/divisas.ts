@@ -2,8 +2,9 @@ import { z } from 'zod';
 import { esquemaInstantanea, listaCsv } from '../comunes.ts';
 
 /**
- * /v1/divisas: tipos de cambio de referencia. Solo mercado «internacional» en la
- * beta; oficial/informal (CUP) quedan bloqueados hasta tener fuente autorizada.
+ * /v1/divisas: tipos de cambio de referencia. Mercados: «internacional» (referencia
+ * EUR, solo datos de prueba hasta aprobar fuente) y «oficial-cuba» (tasas del Banco
+ * Central de Cuba frente al CUP). El mercado informal sigue sin fuente permitida.
  */
 
 // Monedas de los tipos de referencia del BCE (lista de 2026, sin BGN tras el euro
@@ -12,8 +13,12 @@ export const monedasInternacionales = [
   'AUD', 'BRL', 'CAD', 'CHF', 'CNY', 'CZK', 'DKK', 'EUR', 'GBP', 'HKD', 'HUF', 'IDR', 'ILS', 'INR', 'ISK',
   'JPY', 'KRW', 'MXN', 'MYR', 'NOK', 'NZD', 'PHP', 'PLN', 'RON', 'SEK', 'SGD', 'THB', 'TRY', 'USD', 'ZAR',
 ] as const;
-export const mercadosDivisas = ['internacional'] as const;
-export const camposDivisas = ['base', 'moneda', 'tasa', 'fecha', 'mercado'] as const;
+/** Las 13 monedas que publica el BCC (cada una vale tantos CUP por unidad). */
+export const monedasBcc = ['USD', 'EUR', 'CAD', 'RUB', 'MXN', 'CNY', 'GBP', 'JPY', 'CHF', 'AUD', 'SEK', 'NOK', 'DKK'] as const;
+export const mercadosDivisas = ['internacional', 'oficial-cuba'] as const;
+/** Nombres de las tres tasas tal como las publica el BCC (oficial, pública y especial). */
+export const tiposTasaCuba = ['oficial', 'publica', 'especial'] as const;
+export const camposDivisas = ['base', 'moneda', 'tasa', 'fecha', 'mercado', 'tipo'] as const;
 
 const codigoIso = z
   .string()
@@ -29,7 +34,10 @@ export const esquemaConsultaDivisas = z.strictObject({
     .pipe(z.array(z.string().regex(/^[A-Z]{3}$/)).min(1).max(10))
     .optional()
     .meta({ description: 'Monedas destino ISO 4217 separadas por comas (máximo 10). Por defecto todas.', example: 'USD,MXN' }),
-  mercado: z.enum(mercadosDivisas).optional().meta({ description: 'Mercado. En la beta solo internacional.' }),
+  mercado: z.enum(mercadosDivisas).optional().meta({
+    description: 'Mercado: internacional (por defecto) u oficial-cuba. En oficial-cuba, base es la moneda extranjera (por defecto las 13 del BCC) y el resultado son CUP por unidad.',
+  }),
+  tipo: z.enum(tiposTasaCuba).optional().meta({ description: 'Solo oficial-cuba: oficial, publica o especial (por defecto las tres).' }),
   campos: listaCsv(camposDivisas, camposDivisas.length)
     .optional()
     .meta({ description: `Campos a devolver: ${camposDivisas.join(', ')}. Siempre se incluye moneda.` }),
@@ -41,6 +49,8 @@ export const esquemaTasa = z.object({
   tasa: z.number().positive(),
   fecha: z.iso.date(),
   mercado: z.enum(mercadosDivisas),
+  /** Solo en oficial-cuba. */
+  tipo: z.enum(tiposTasaCuba).optional(),
 });
 export const esquemaDatosDivisas = z.array(esquemaTasa.partial().required({ moneda: true }));
 
@@ -54,3 +64,14 @@ export const esquemaInstantaneaDivisas = esquemaInstantanea(
   }),
 );
 export type InstantaneaDivisas = z.infer<typeof esquemaInstantaneaDivisas>;
+
+/** Instantánea de oficial-cuba: por moneda, CUP por unidad según cada tasa del BCC (alguna puede faltar). */
+const tasaCuba = z.number().positive().max(1_000_000);
+export const esquemaInstantaneaDivisasCuba = esquemaInstantanea(
+  'divisas',
+  z.object({
+    fecha: z.iso.date(),
+    tasas: z.partialRecord(z.enum(monedasBcc), z.object({ oficial: tasaCuba.optional(), publica: tasaCuba.optional(), especial: tasaCuba.optional() })),
+  }),
+);
+export type InstantaneaDivisasCuba = z.infer<typeof esquemaInstantaneaDivisasCuba>;

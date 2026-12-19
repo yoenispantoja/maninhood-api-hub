@@ -358,6 +358,49 @@ describe('/v1/divisas', () => {
     }
   });
 
+  describe('mercado oficial-cuba (BCC)', () => {
+    const tasas = Object.fromEntries(['USD', 'EUR', 'CAD', 'RUB', 'MXN', 'CNY', 'GBP', 'JPY', 'CHF', 'AUD', 'SEK', 'NOK', 'DKK'].map((m) => [m, { oficial: 24, publica: 120, especial: 932 }]));
+    beforeAll(async () => {
+      const { env } = await import('cloudflare:workers');
+      const ahora = new Date().toISOString();
+      const futuro = new Date(Date.now() + 36 * 3_600_000).toISOString();
+      await env.DATOS_KV.put(
+        'datos:1:divisas:oficial-cuba',
+        JSON.stringify({
+          version: 1, servicio: 'divisas', segmento: 'oficial-cuba', versionDatos: 'divisas-prueba-cuba', fechaActualizacion: ahora, fechaCaducidad: futuro, fechaLimite: futuro, esFixture: false,
+          fuentes: [{ nombre: 'Banco Central de Cuba', enlace: 'https://www.bc.gob.cu/tasas-de-cambio', atribucion: 'Banco Central de Cuba' }],
+          datos: { fecha: ahora.slice(0, 10), tasas: { ...tasas, CHF: { oficial: 24 } } },
+        }),
+      );
+    });
+    type Cuerpo = { datos: { base: string; moneda: string; tasa: number; tipo: string; mercado: string }[]; metadatos: { fuentes: { atribucion: string }[]; advertencias?: string[] } };
+
+    it('devuelve las tres tasas por moneda en CUP por unidad, con crédito al BCC', async () => {
+      const r = await pedir('/v1/divisas?mercado=oficial-cuba&base=usd', { clave });
+      expect(r.status).toBe(200);
+      const cuerpo = await r.json<Cuerpo>();
+      expect(cuerpo.datos.map((d) => [d.base, d.moneda, d.tipo, d.tasa])).toEqual([['USD', 'CUP', 'oficial', 24], ['USD', 'CUP', 'publica', 120], ['USD', 'CUP', 'especial', 932]]);
+      expect(cuerpo.datos.every((d) => d.mercado === 'oficial-cuba')).toBe(true);
+      expect(cuerpo.metadatos.fuentes[0]?.atribucion).toBe('Banco Central de Cuba');
+    });
+
+    it('sin base devuelve las 13 monedas; tipo filtra; una tasa ausente se omite', async () => {
+      const todas = await (await pedir('/v1/divisas?mercado=oficial-cuba&tipo=especial', { clave })).json<Cuerpo>();
+      expect(todas.datos).toHaveLength(12); // CHF no trae tasa especial
+      const chf = await (await pedir('/v1/divisas?mercado=oficial-cuba&base=CHF', { clave })).json<Cuerpo>();
+      expect(chf.datos.map((d) => d.tipo)).toEqual(['oficial']);
+    });
+
+    it('monedas distintas de CUP y bases que el BCC no publica → 422', async () => {
+      for (const ruta of ['/v1/divisas?mercado=oficial-cuba&monedas=USD', '/v1/divisas?mercado=oficial-cuba&base=UYU']) {
+        const r = await pedir(ruta, { clave });
+        expect(r.status).toBe(422);
+        expect(await r.json()).toMatchObject({ error: { codigo: 'MONEDA_NO_ADMITIDA' } });
+      }
+      expect((await pedir('/v1/divisas?mercado=oficial-cuba&monedas=CUP&base=EUR', { clave })).status).toBe(200);
+    });
+  });
+
   it('mercado no disponible en la beta → 400', async () => {
     expect((await pedir('/v1/divisas?mercado=informal', { clave })).status).toBe(400);
   });

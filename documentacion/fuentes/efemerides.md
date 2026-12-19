@@ -7,10 +7,14 @@
 | Cotejo | Misma ruta con `en`: solo se compara año y entidad de Wikidata; su texto no se publica |
 | Términos consultados (19/12/2026) | Condiciones de Uso de la Fundación Wikimedia (secciones 7, 4 y 12), límites de la API (mediawiki.org, Wikimedia APIs/Rate limits), texto legal de CC BY-SA 4.0 |
 | Licencia | **CC BY-SA 4.0** (texto de Wikipedia) |
-| Estado | **pendiente**: las dos fuentes están registradas sin aprobar y el servicio sigue `en_pruebas` |
+| Estado | **aprobado por Yoenis el 19/12/2026** (migración `0023`, auditoría actor `migracion`); el servicio sigue `en_pruebas` |
 | Fuente real probada | **No**: el colector solo se ha ejecutado contra fixtures; no se ha llamado a Wikimedia desde el recolector |
 
-## Veredicto de licencia (a decidir por Yoenis)
+## Decisión de Yoenis (19/12/2026)
+
+Se usa Wikipedia tal cual por ahora (atribución y enlace a la licencia CC BY-SA 4.0 en cada respuesta, más el enlace al artículo en cada elemento) y el compartir igual se **revisará al decidir los planes de pago**. Las dos fuentes pasan a `aprobado` en la migración `0023`; `metadatos.fuentes[].atribucion` incluye «CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)» (lo comprueban las pruebas).
+
+## Veredicto de licencia (análisis previo)
 
 Lo que permite: uso comercial y redistribución, también por API, con atribución. Las Condiciones de Uso admiten el acceso automatizado mientras no sea abusivo ni sobrepase los límites; la API pide un `User-Agent` identificable con contacto (ya lo envía el recolector) y respetar `Retry-After`. El límite documentado es de 200 peticiones por minuto para bots con agente conforme; el Hub hace unas 8 al día. Para un volumen comercial alto, Wikimedia remite a Wikimedia Enterprise.
 
@@ -20,7 +24,7 @@ Lo que obliga (CC BY-SA 4.0):
 2. **Indicar los cambios**: el Hub selecciona, recorta (descripción ≤ 650 caracteres) y clasifica por categoría. Debe constar en la documentación pública.
 3. **Compartir igual**: lo derivado debe ofrecerse bajo la misma licencia (o una compatible) y **sin restricciones adicionales**.
 
-**Problema**: el punto 3 choca con una API con claves, cuotas y, en el futuro, planes de pago: los términos del Hub no pueden impedir que un cliente reutilice o redistribuya estas efemérides, ni cobrar por restringirlas. Es defendible publicar `/v1/efemerides` como un conjunto abierto CC BY-SA 4.0 (el valor que se cobra sería el servicio, no los datos), pero requiere una decisión expresa y una excepción en los términos comerciales. Hasta entonces el servicio **sigue `en_pruebas`** y las fuentes `pendiente`; ninguna aprobación se ha hecho desde el código.
+**Problema**: el punto 3 choca con una API con claves, cuotas y, en el futuro, planes de pago: los términos del Hub no pueden impedir que un cliente reutilice o redistribuya estas efemérides, ni cobrar por restringirlas. Es defendible publicar `/v1/efemerides` como un conjunto abierto CC BY-SA 4.0 (el valor que se cobra sería el servicio, no los datos), pero requiere una decisión expresa y una excepción en los términos comerciales. Hasta entonces el servicio **sigue `en_pruebas`** y las fuentes `pendiente`; la decisión del propietario de usarla tal cual está arriba.
 
 Alternativas si no se acepta compartir igual: efemérides de redacción propia a partir de hechos (los hechos no tienen copyright, el texto sí) o un catálogo con licencia permisiva.
 

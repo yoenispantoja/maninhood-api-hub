@@ -64,6 +64,7 @@ Fecha inicial: 18/12/2026. **Estado: Fases 0–4 completadas en local (18/12/202
 
 | 19/12/2026 | Colector apagones: análisis, sin implementar | Estudio de Chismecitos (lee HTML de CiberCuba) y de las fuentes posibles; términos de CiberCuba y robots.txt consultados. Ficha `documentacion/fuentes/apagones.md`, fila en `LICENCIAS-TERCEROS.md`. **Veredicto: no hay fuente oficial pública utilizable; CiberCuba prohíbe la extracción. No se crea colector, migración 0023 ni ficha.** | Solo documentación | Yoenis elige: parte introducido por el operador, permiso escrito o solo titulares |
 | 19/12/2026 | Tasas CUP: análisis, sin implementar | Estudio de Chismecitos (Periódico Cubano y CiberCuba por HTML; retiró elTOQUE), páginas y términos del BCC (www y api.bc.gob.cu) y de elTOQUE. Veredictos en `documentacion/fuentes/divisas.md` y `LICENCIAS-TERCEROS.md`. **BCC publica una API oficial pero sus términos prohíben redistribuir sin autorización y su `/docs` dio 403 (no esquivado); la tasa informal no tiene fuente permitida. No se crea colector ni migración 0023.** | Solo documentación | Yoenis pide autorización a legal@bc.gob.cu; luego colector BCC y ampliar el contrato de divisas |
+| 19/12/2026 | Decisiones de Yoenis: BCC y Wikipedia | Migración `0023`: fuente `bcc-api-tasas` y las dos de Wikipedia `aprobado` con auditoría (actor `migracion`); ficha de divisas ampliada. Nuevo mercado `oficial-cuba` de `/v1/divisas` (filtros `base`, `tipo`; tasas `oficial`, `publica`, `especial` en CUP por unidad, 13 monedas del BCC) y colector `divisas-cuba.ts` (13 llamadas/día + robots, 1 escritura KV). Una lectura real del BCC (USD) capturada como fixture y un HEAD a su robots.txt; el resto de pruebas con fixtures. Wikipedia: atribución con enlace a CC BY-SA 4.0 en `metadatos`. Los servicios siguen `en_pruebas` | Pruebas recolectores 94 y API 153 en verde; lint en el commit | Publicar desde /admin; permiso formal al BCC |
 
 ## Candidatos (12-CANDIDATOS) — veredictos y desbloqueo
 
@@ -113,8 +114,8 @@ Decididas por Yoenis (candidatos §2, 19/12/2026):
 - Cuota de widgets en apps propias: plan `propio` (2.000 unidades/día, 60/min, subcuota pública 2.000), asignado a mano solo a apps de ManinHood. Se descarta la caché antes de contar porque contradice CLAUDE.md (contar antes de leer la caché). Migración 0021.
 - MET Norway aprobada como fuente de tiempo (migración 0021); el servicio sigue `en_pruebas` hasta publicarlo en /admin.
 - Asere aprobada para noticias (migración 0021). Cada noticia ya devuelve el objeto `fuente` (id, nombre, enlace) además del enlace al original.
-- Divisas CUP: pedir por escrito a legal@bc.gob.cu permiso para leer api.bc.gob.cu y servir las tasas oficiales con atribución; sin él no hay colector (ver documentacion/fuentes/divisas.md).
-- Efemérides: colector Wikipedia terminado con fixtures (migración 0022, fuentes `pendiente`, servicio `en_pruebas`). Decidir si el Hub acepta la licencia CC BY-SA 4.0 con compartir igual (ver documentacion/fuentes/efemerides.md) antes de aprobar las fuentes.
+- Divisas CUP: solicitar permiso formal a legal@bc.gob.cu (la API del BCC se usa bajo riesgo asumido por Yoenis; ver documentacion/fuentes/divisas.md). Confirmar si omitir `codigoMoneda` devuelve las 13 monedas en una llamada.
+- Efemérides: colector Wikipedia con fuentes aprobadas por Yoenis (migración 0023), servicio `en_pruebas`; revisar el compartir igual de CC BY-SA 4.0 al decidir los planes de pago y probar contra Wikimedia real (ver documentacion/fuentes/efemerides.md).
 - La primera carga en staging de ciudades y códigos postales son 625 escrituras KV: repartirla en al menos 3 días para respetar el tope de 250/día de 09-COSTES.
 
 Pendiente de Yoenis (motor, 19/12/2026):
