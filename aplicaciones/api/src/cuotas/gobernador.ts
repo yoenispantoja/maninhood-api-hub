@@ -26,6 +26,7 @@ export class GobernadorCuotas extends DurableObject<Env> {
         aplicacion_id TEXT PRIMARY KEY, minuto INTEGER NOT NULL, peticiones INTEGER NOT NULL
       ) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS admin_minuto (minuto INTEGER PRIMARY KEY, peticiones INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS admin_fallos (origen TEXT PRIMARY KEY, minuto INTEGER NOT NULL, intentos INTEGER NOT NULL) WITHOUT ROWID;
     `);
   }
 
@@ -35,8 +36,8 @@ export class GobernadorCuotas extends DurableObject<Env> {
 
   /**
    * Límite de /admin/v1: una ventana por minuto global, separada de las cuotas
-   * públicas (no consume unidades ni cuenta en el límite global). Cuenta también
-   * los intentos con token erróneo, así frena la fuerza bruta.
+   * públicas (no consume unidades ni cuenta en el límite global). Se usa en la
+   * instancia «admin» del DO y solo para peticiones ya autenticadas.
    */
   admitirAdmin(ahoraMs: number, limitePorMinuto: number): boolean {
     return this.ctx.storage.transactionSync(() => {
@@ -47,6 +48,25 @@ export class GobernadorCuotas extends DurableObject<Env> {
       if ((fila?.peticiones ?? 0) >= limitePorMinuto) return false;
       sql.exec('INSERT INTO admin_minuto (minuto, peticiones) VALUES (?, 1) ON CONFLICT (minuto) DO UPDATE SET peticiones = peticiones + 1', minuto);
       return true;
+    });
+  }
+
+  /**
+   * Intentos con token erróneo por origen (IP) y minuto. Frena la fuerza bruta sin
+   * bloquear al operador legítimo, que entra desde otro origen.
+   */
+  registrarFalloAdmin(origen: string, ahoraMs: number, limitePorMinuto: number): boolean {
+    return this.ctx.storage.transactionSync(() => {
+      const sql = this.ctx.storage.sql;
+      const minuto = Math.floor(ahoraMs / 60_000);
+      sql.exec('DELETE FROM admin_fallos WHERE minuto < ?', minuto);
+      sql.exec(
+        'INSERT INTO admin_fallos (origen, minuto, intentos) VALUES (?, ?, 1) ON CONFLICT (origen) DO UPDATE SET intentos = intentos + 1',
+        origen.slice(0, 64),
+        minuto,
+      );
+      const fila = sql.exec<{ intentos: number }>('SELECT intentos FROM admin_fallos WHERE origen = ?', origen.slice(0, 64)).toArray()[0];
+      return (fila?.intentos ?? 0) <= limitePorMinuto;
     });
   }
 

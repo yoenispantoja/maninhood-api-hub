@@ -52,8 +52,17 @@ export interface ResultadoReserva {
 
 export interface GobernadorCuotas {
   reservar(solicitud: SolicitudReserva): Promise<ResultadoReserva>;
-  /** Límite ligero de /admin/v1: ventana por minuto separada de las cuotas públicas. */
+}
+
+/**
+ * Límites de /admin/v1. Vive en una instancia del DO distinta de la de cuotas
+ * públicas: una avalancha contra la administración no frena ni encarece /v1.
+ */
+export interface LimitadorAdmin {
+  /** Ventana global por minuto para peticiones ya autenticadas. */
   admitirAdmin(ahoraMs: number, limitePorMinuto: number): Promise<boolean>;
+  /** Cuenta un intento fallido de un origen (IP); false si ya superó el límite. */
+  registrarFalloAdmin(origen: string, ahoraMs: number, limitePorMinuto: number): Promise<boolean>;
 }
 
 export interface RepositorioInstantaneas {
@@ -76,6 +85,7 @@ export interface Reloj {
 export interface Dependencias {
   registro: RegistroCredenciales;
   gobernador: GobernadorCuotas;
+  limitadorAdmin: LimitadorAdmin;
   instantaneas: RepositorioInstantaneas;
   reloj: Reloj;
   secretoClaves: string | undefined;

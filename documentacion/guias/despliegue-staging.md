@@ -61,6 +61,21 @@ npx wrangler pages deploy aplicaciones/portal/dist/portal/browser --project-name
 Pendiente: revisar en el panel de Cloudflare el consumo diario (peticiones, KV, D1, DO) frente al plan Free
 (T24, T26, T27, T29); la CLI no muestra métricas.
 
+## Motor de servicios en staging (pendiente de autorización)
+
+Antes de usar `/admin` en staging:
+
+1. Migraciones remotas `0003_motor_servicios.sql` y `0004_fuentes_candidatas.sql`.
+2. Secretos: `SECRETO_ADMIN` (64 hex, nunca el valor de ejemplo: la API lo rechaza) en la API y `SECRETO_INTERNO` en API y recolectores (`wrangler secret put … --env staging`).
+3. Service binding `RECOLECTORES` y `ORIGENES_ADMIN` ya están en `wrangler.jsonc`; regenerar el manifiesto con `POST /admin/v1/catalogo/regenerar`.
+
+Endurecimiento recomendado desde el panel de Cloudflare (la CLI no lo gestiona; plan Free):
+
+- Regla WAF personalizada (Security → WAF → Custom rules): bloquear o desafiar `http.request.uri.path wildcard "/admin/v1/*"` cuando el país o la IP no sean los del operador. Así una avalancha contra la administración ni siquiera llega al Worker.
+- La API ya limita los fallos de token a 10 por minuto e IP y 120 peticiones autenticadas por minuto, en una instancia del Durable Object separada de las cuotas públicas.
+
+Limitación conocida: mientras el acceso sea por secreto compartido, la auditoría registra un único actor (`operador-secreto`); el login con rol de administrador lo sustituirá.
+
 ## Rollback
 
 `npx wrangler rollback --env staging` para el Worker; las migraciones D1 son aditivas.

@@ -15,15 +15,60 @@ export function decodificarEntidades(texto: string): string {
   });
 }
 
-/** Quita CDATA, comentarios, scripts/estilos y etiquetas; decodifica y colapsa espacios. */
+/**
+ * Longitud máxima del texto bruto que se limpia. El motor guarda como mucho 280
+ * caracteres: limpiar más solo gasta CPU (el plan Free da 10 ms por invocación).
+ */
+export const MAX_TEXTO_BRUTO = 3000;
+
+/**
+ * Sustituye cada bloque `abre…cierra` (sin distinguir mayúsculas en ASCII). Recorre
+ * el texto una sola vez con indexOf: sin expresiones regulares perezosas que se
+ * vuelvan cuadráticas con etiquetas sin cerrar. Un bloque sin cierre se descarta
+ * hasta el final (o se conserva su interior si `interior`).
+ */
+function sustituirBloques(texto: string, abre: string, cierra: string, interior: boolean): string {
+  const bajo = asciiMinusculas(texto);
+  let salida = '';
+  let desde = 0;
+  for (;;) {
+    const i = bajo.indexOf(abre, desde);
+    if (i === -1) return salida + texto.slice(desde);
+    salida += texto.slice(desde, i) + ' ';
+    const f = bajo.indexOf(cierra, i + abre.length);
+    if (f === -1) return salida + (interior ? texto.slice(i + abre.length) : '');
+    if (interior) salida += texto.slice(i + abre.length, f);
+    desde = f + cierra.length;
+  }
+}
+
+/** Minúsculas solo ASCII: conserva la longitud, así los índices valen para el original. */
+export const asciiMinusculas = (t: string) => t.replace(/[A-Z]+/g, (m) => m.toLowerCase());
+
+/** Quita etiquetas `<…>` en una pasada; un `<` sin `>` corta el resto. */
+function quitarEtiquetas(texto: string): string {
+  let salida = '';
+  let desde = 0;
+  for (;;) {
+    const i = texto.indexOf('<', desde);
+    if (i === -1) return salida + texto.slice(desde);
+    salida += texto.slice(desde, i) + ' ';
+    const f = texto.indexOf('>', i + 1);
+    if (f === -1) return salida;
+    desde = f + 1;
+  }
+}
+
+/** Quita CDATA, comentarios, scripts/estilos y etiquetas; decodifica y colapsa espacios. Coste lineal. */
 export function textoPlano(html: string): string {
-  const sinBloques = html
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<(script|style|iframe|noscript)\b[\s\S]*?<\/\1\s*>/gi, ' ');
+  let t = html.slice(0, MAX_TEXTO_BRUTO);
+  // Cada pasada solo se hace si el texto contiene su marca de apertura.
+  const bajo = asciiMinusculas(t);
+  if (bajo.includes('<![cdata[')) t = sustituirBloques(t, '<![cdata[', ']]>', true);
+  if (bajo.includes('<!--')) t = sustituirBloques(t, '<!--', '-->', false);
+  for (const bloque of ['script', 'style', 'iframe', 'noscript']) if (bajo.includes(`<${bloque}`)) t = sustituirBloques(t, `<${bloque}`, `</${bloque}>`, false);
   // Dos pasadas: el contenido puede venir con el HTML escapado (&lt;p&gt;).
-  const quitar = (t: string) => t.replace(/<[^>]*>/g, ' ');
-  return quitar(decodificarEntidades(quitar(decodificarEntidades(quitar(sinBloques)))))
+  return quitarEtiquetas(decodificarEntidades(quitarEtiquetas(decodificarEntidades(quitarEtiquetas(t)))))
     // eslint-disable-next-line no-control-regex -- se eliminan a propósito los caracteres de control
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
     .replace(/\s+/g, ' ')

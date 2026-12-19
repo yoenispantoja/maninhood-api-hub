@@ -45,7 +45,7 @@
         "RECOLECCION_HABILITADA": "false",
         "MAXIMO_LLAMADAS_DIA": "50",
         "MAXIMO_ESCRITURAS_DIA": "100",
-        "MAXIMO_FUENTES_POR_CICLO": "4"
+        "MAXIMO_FUENTES_POR_CICLO": "2"
       },
       "triggers": { "crons": ["17,47 * * * *"] },
       "kv_namespaces": [{ "binding": "DATOS_KV", "id": "7e28e4cb01a94ebe8453f14d10ffa0ab" }],
@@ -54,6 +54,31 @@
           "binding": "REGISTRO_D1",
           "database_name": "maninhood-registro-staging",
           "database_id": "699a438b-1f7d-4054-b0b2-b5790f93bca7",
+          "migrations_dir": "../api/migraciones"
+        }
+      ]
+    },
+    // Producción (preparado, NO desplegado ni autorizado). MODO explícito: el recolector
+    // rechaza cualquier MODO desconocido y solo «local» admite fuentes de ejemplo.
+    // Los IDs a cero son marcadores: un despliegue con ellos falla (cierre seguro).
+    "produccion": {
+      "name": "maninhood-api-hub-recolectores-produccion",
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": {
+        "MODO": "produccion",
+        "RECOLECCION_HABILITADA": "false",
+        "MAXIMO_LLAMADAS_DIA": "150",
+        "MAXIMO_ESCRITURAS_DIA": "250",
+        "MAXIMO_FUENTES_POR_CICLO": "6"
+      },
+      "triggers": { "crons": ["17,47 * * * *"] },
+      "kv_namespaces": [{ "binding": "DATOS_KV", "id": "00000000000000000000000000000000" }],
+      "d1_databases": [
+        {
+          "binding": "REGISTRO_D1",
+          "database_name": "maninhood-registro-produccion",
+          "database_id": "00000000-0000-0000-0000-000000000000",
           "migrations_dir": "../api/migraciones"
         }
       ]

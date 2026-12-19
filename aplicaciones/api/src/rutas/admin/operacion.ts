@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { patronIdFuente } from '@maninhood/contratos';
 import { sentenciaAuditoria } from '../../admin/auditoria.js';
+import { ENFRIAMIENTO_EJECUTAR_S, ENFRIAMIENTO_PUBLICAR_S, enfriamiento } from '../../admin/enfriamiento.js';
 import { leerCuerpo, okAdmin } from '../../admin/respuestas.js';
 import { regenerarManifiesto } from '../../motor/manifiesto.js';
 import type { Entorno } from '../../tipos.js';
@@ -11,15 +12,22 @@ import { delegarEnRecolector } from './fuentes.js';
 export const rutaAdminOperacion = new Hono<Entorno>();
 
 rutaAdminOperacion.post('/noticias/ejecutar', async (c) => {
-  const cuerpo = await leerCuerpo(c, z.object({ fuenteId: z.string().regex(patronIdFuente).optional() }));
+  const cuerpo = await leerCuerpo(c, z.object({ fuenteId: z.string().regex(patronIdFuente).optional(), forzar: z.boolean().optional() }));
   if ('respuesta' in cuerpo) return cuerpo.respuesta;
+  // «forzar» salta el enfriamiento solo en local (para probar sin esperar).
+  if (!(cuerpo.datos.forzar && c.env.MODO === 'local')) {
+    const espera = await enfriamiento(c, 'noticias.ejecutar', cuerpo.datos.fuenteId ?? null, ENFRIAMIENTO_EJECUTAR_S);
+    if (espera) return espera;
+  }
   await sentenciaAuditoria(c.env.REGISTRO_D1, { actor: c.var.actor, tipo: 'noticias.ejecutar', objeto: cuerpo.datos.fuenteId ?? null, fecha: c.var.deps.reloj.ahora() }).run();
-  return delegarEnRecolector(c, 'ejecutar', cuerpo.datos);
+  return delegarEnRecolector(c, 'ejecutar', cuerpo.datos.fuenteId ? { fuenteId: cuerpo.datos.fuenteId } : {});
 });
 
 rutaAdminOperacion.post('/noticias/vista-previa', (c) => delegarEnRecolector(c, 'vista-previa', {}));
 
 rutaAdminOperacion.post('/noticias/publicar', async (c) => {
+  const espera = await enfriamiento(c, 'noticias.publicar', 'noticias', ENFRIAMIENTO_PUBLICAR_S);
+  if (espera) return espera;
   await sentenciaAuditoria(c.env.REGISTRO_D1, { actor: c.var.actor, tipo: 'noticias.publicar', objeto: 'noticias', fecha: c.var.deps.reloj.ahora() }).run();
   return delegarEnRecolector(c, 'publicar-edicion', {});
 });

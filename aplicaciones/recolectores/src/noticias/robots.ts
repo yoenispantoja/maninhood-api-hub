@@ -15,7 +15,8 @@ function grupos(texto: string): Grupo[] {
   let actual: Grupo | null = null;
   let leyendoAgentes = false;
   for (const lineaBruta of texto.split(/\r?\n/).slice(0, 5000)) {
-    const linea = lineaBruta.replace(/#.*$/, '').trim();
+    const corte = lineaBruta.indexOf('#');
+    const linea = (corte === -1 ? lineaBruta : lineaBruta.slice(0, corte)).trim();
     const m = /^([a-z-]+)\s*:\s*(.*)$/i.exec(linea);
     if (!m) continue;
     const campo = (m[1] ?? '').toLowerCase();
@@ -35,9 +36,35 @@ function grupos(texto: string): Grupo[] {
   return resultado;
 }
 
-function casa(patron: string, ruta: string): boolean {
-  const expresion = patron.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$|\$$/, '$');
-  return new RegExp(`^${expresion}`).test(ruta);
+/** Límites para robots.txt hostiles: reglas largas o con muchos comodines se ignoran. */
+const MAX_LARGO_REGLA = 512;
+const MAX_COMODINES = 10;
+
+/**
+ * Coincidencia de prefijo con «*» (cualquier secuencia) y «$» final (fin de ruta),
+ * sin RegExp: búsqueda voraz por trozos con indexOf, lineal en la longitud de la
+ * ruta por cada comodín (y los comodines están acotados).
+ */
+export function casa(patron: string, ruta: string): boolean {
+  if (patron.length > MAX_LARGO_REGLA) return false;
+  const anclado = patron.endsWith('$');
+  const trozos = (anclado ? patron.slice(0, -1) : patron).split('*');
+  if (trozos.length - 1 > MAX_COMODINES) return false;
+  const primero = trozos[0] ?? '';
+  if (!ruta.startsWith(primero)) return false;
+  let pos = primero.length;
+  if (trozos.length === 1) return !anclado || pos === ruta.length;
+  for (let i = 1; i < trozos.length; i++) {
+    const trozo = trozos[i] ?? '';
+    if (i === trozos.length - 1 && anclado) {
+      // El último trozo debe cerrar la ruta.
+      return ruta.length - trozo.length >= pos && ruta.endsWith(trozo);
+    }
+    const j = ruta.indexOf(trozo, pos);
+    if (j === -1) return false;
+    pos = j + trozo.length;
+  }
+  return true;
 }
 
 export function robotsPermite(texto: string, rutaYConsulta: string, agente = AGENTE_ROBOTS): boolean {

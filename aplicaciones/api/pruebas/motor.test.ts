@@ -59,11 +59,49 @@ describe('/admin/v1: autenticación', () => {
     expect((await admin('/servicios', { aplicacion: sinSecreto })).status).toBe(503);
   });
 
-  it('límite por minuto → 429 con Retry-After', async () => {
-    const limitada = appCon({ gobernador: { reservar: () => Promise.reject(new Error('no')), admitirAdmin: async () => false } });
+  it('secreto de ejemplo o corto → 503, aunque el token coincida', async () => {
+    for (const secretoAdmin of ['cambia-esto-por-64-caracteres-hex-aleatorios-npm-run-semilla', 'corto-pero-igual']) {
+      const app2 = appCon({ secretoAdmin });
+      expect((await admin('/servicios', { aplicacion: app2, token: secretoAdmin })).status).toBe(503);
+    }
+  });
+
+  it('token erróneo no toca el DO de cuotas públicas; los fallos se limitan por IP', async () => {
+    const llamadas: string[] = [];
+    const gobernador = { reservar: () => { llamadas.push('reservar'); return Promise.reject(new Error('no debe usarse')); } };
+    let fallos = 0;
+    const limitadorAdmin = {
+      admitirAdmin: async () => { llamadas.push('admitir'); return true; },
+      registrarFalloAdmin: async (origen: string) => { llamadas.push(`fallo:${origen}`); return ++fallos <= 2; },
+    };
+    const app2 = appCon({ gobernador, limitadorAdmin });
+    const conIp = (token: string) =>
+      app2.fetch(new Request('http://local.test/admin/v1/servicios', { headers: { Authorization: `Bearer ${token}`, 'CF-Connecting-IP': '203.0.113.7' } }), env);
+    expect((await conIp('x'.repeat(50))).status).toBe(401);
+    expect((await conIp('x'.repeat(50))).status).toBe(401);
+    const tercera = await conIp('x'.repeat(50));
+    expect(tercera.status).toBe(429);
+    expect(tercera.headers.get('Retry-After')).toBe('60');
+    expect(llamadas).toEqual(['fallo:203.0.113.7', 'fallo:203.0.113.7', 'fallo:203.0.113.7']);
+    // El operador con el token correcto sigue entrando.
+    expect((await conIp(SECRETO_ADMIN_PRUEBAS)).status).toBe(200);
+    expect(llamadas.at(-1)).toBe('admitir');
+  });
+
+  it('límite global de peticiones autenticadas → 429', async () => {
+    const limitada = appCon({ limitadorAdmin: { admitirAdmin: async () => false, registrarFalloAdmin: async () => true } });
     const r = await admin('/servicios', { aplicacion: limitada });
     expect(r.status).toBe(429);
     expect(r.headers.get('Retry-After')).toBe('60');
+  });
+
+  it('el DO «admin» cuenta fallos por origen y minuto', async () => {
+    const limitador = env.CUOTAS_DO.getByName('admin-prueba-fallos');
+    const t = Date.parse('2026-12-19T10:00:00Z');
+    for (let i = 0; i < 3; i++) expect(await limitador.registrarFalloAdmin('198.51.100.1', t, 3)).toBe(true);
+    expect(await limitador.registrarFalloAdmin('198.51.100.1', t, 3)).toBe(false);
+    expect(await limitador.registrarFalloAdmin('198.51.100.2', t, 3)).toBe(true);
+    expect(await limitador.registrarFalloAdmin('198.51.100.1', t + 60_000, 3)).toBe(true);
   });
 
   it('no usa claves ni cuotas públicas: una clave de API no abre la administración', async () => {
@@ -261,9 +299,26 @@ describe('/admin/v1: fuentes y reglas', () => {
     expect(await r.json()).toEqual({ exito: true, datos: { resultado: 'correcta' } });
     expect(llamadas).toEqual([{ accion: 'probar-fuente', cuerpo: { fuenteId: 'cibercuba' } }]);
     const caido = appCon({ recolector: { ejecutar: () => Promise.reject(new Error('sin binding')) } });
-    expect((await admin('/fuentes/cibercuba/probar', { metodo: 'POST', aplicacion: caido })).status).toBe(502);
+    // Misma fuente antes de 60 s → enfriamiento; otra fuente sí se prueba.
+    const repetida = await admin('/fuentes/cibercuba/probar', { metodo: 'POST', aplicacion: caido });
+    expect(repetida.status).toBe(429);
+    expect(Number(repetida.headers.get('Retry-After'))).toBeGreaterThan(0);
+    expect((await admin('/fuentes/14ymedio/probar', { metodo: 'POST', aplicacion: caido })).status).toBe(502);
     const evento = await env.REGISTRO_D1.prepare("SELECT COUNT(*) AS n FROM eventos_auditoria WHERE tipo = 'fuente.probar'").first();
     expect(evento).toEqual({ n: 2 });
+  });
+
+  it('recopilar y publicar tienen enfriamiento; «forzar» solo lo salta en local', async () => {
+    await env.REGISTRO_D1.exec("DELETE FROM eventos_auditoria WHERE tipo IN ('noticias.ejecutar', 'noticias.publicar')");
+    const { cliente, llamadas } = recolectorFalso({ exito: true, datos: {} });
+    const app2 = appCon({ recolector: cliente });
+    const ejecutar = (cuerpo: unknown) => admin('/noticias/ejecutar', { metodo: 'POST', cuerpo, aplicacion: app2 });
+    expect((await ejecutar({})).status).toBe(200);
+    expect((await ejecutar({})).status).toBe(429);
+    expect((await ejecutar({ forzar: true })).status).toBe(200); // MODO local en pruebas
+    expect(llamadas.map((l) => l.cuerpo)).toEqual([{}, {}]); // «forzar» no viaja al recolector
+    expect((await admin('/noticias/publicar', { metodo: 'POST', aplicacion: app2 })).status).toBe(200);
+    expect((await admin('/noticias/publicar', { metodo: 'POST', aplicacion: app2 })).status).toBe(429);
   });
 
   it('reglas: alta, edición, borrado y validación (sin expresiones regulares libres)', async () => {

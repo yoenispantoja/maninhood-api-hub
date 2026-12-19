@@ -72,6 +72,32 @@
       "durable_objects": {
         "bindings": [{ "name": "CUOTAS_DO", "class_name": "GobernadorCuotas" }]
       }
+    },
+    // Producción (preparado, NO desplegado ni autorizado). MODO explícito «produccion»;
+    // los IDs a cero son marcadores y hacen fallar cualquier despliegue (cierre seguro).
+    "produccion": {
+      "name": "maninhood-api-hub-api-produccion",
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": {
+        "MODO": "produccion",
+        "VERSION_API": "0.1.0",
+        "LIMITE_GLOBAL_DIARIO": "5000",
+        "ORIGENES_ADMIN": "https://maninhood-api-hub.pages.dev"
+      },
+      "services": [{ "binding": "RECOLECTORES", "service": "maninhood-api-hub-recolectores-produccion" }],
+      "kv_namespaces": [{ "binding": "DATOS_KV", "id": "00000000000000000000000000000000" }],
+      "d1_databases": [
+        {
+          "binding": "REGISTRO_D1",
+          "database_name": "maninhood-registro-produccion",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migraciones"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [{ "name": "CUOTAS_DO", "class_name": "GobernadorCuotas" }]
+      }
     }
   }
 }

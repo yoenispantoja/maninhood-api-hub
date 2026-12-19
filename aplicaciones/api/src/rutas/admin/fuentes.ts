@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { esquemaDatosFuenteNoticias, esquemaDatosRegla, estadosFuenteNoticias, patronIdFuente } from '@maninhood/contratos';
+import { ENFRIAMIENTO_PROBAR_S, enfriamiento } from '../../admin/enfriamiento.js';
 import { sentenciaAuditoria } from '../../admin/auditoria.js';
 import { errorAdmin, leerCuerpo, okAdmin } from '../../admin/respuestas.js';
 import { listarFuentes, listarReglas, obtenerFuente, sentenciaActualizarFuente, sentenciaCrearFuente, sentenciaGuardarRegla } from '../../motor/fuentes-d1.js';
@@ -83,6 +84,8 @@ export async function delegarEnRecolector(
 rutaAdminFuentes.post('/fuentes/:id/probar', async (c) => {
   const id = c.req.param('id');
   if (!(await obtenerFuente(c.env.REGISTRO_D1, id))) return errorAdmin(c, 404, 'NO_ENCONTRADO', 'No existe esa fuente.');
+  const espera = await enfriamiento(c, 'fuente.probar', id, ENFRIAMIENTO_PROBAR_S);
+  if (espera) return espera;
   await sentenciaAuditoria(c.env.REGISTRO_D1, { actor: c.var.actor, tipo: 'fuente.probar', objeto: id, fecha: c.var.deps.reloj.ahora() }).run();
   return delegarEnRecolector(c, 'probar-fuente', { fuenteId: id });
 });

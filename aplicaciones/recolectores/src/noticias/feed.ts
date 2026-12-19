@@ -1,4 +1,4 @@
-import { decodificarEntidades, textoPlano } from './texto.js';
+import { asciiMinusculas, decodificarEntidades, textoPlano } from './texto.js';
 
 /**
  * Analizador mínimo de RSS 2.0, Atom 1.0 y JSON Feed 1.x, sin dependencias.
@@ -26,33 +26,90 @@ export class ErrorFeed extends Error {
   override name = 'ErrorFeed';
 }
 
-const MAX_ELEMENTOS = 200;
+/**
+ * Elementos analizados por feed. El motor conserva 16 por fuente (los más recientes
+ * de las últimas 48 h) y los feeds listan primero lo nuevo: analizar más solo gasta CPU.
+ */
+const MAX_ELEMENTOS = 60;
 
-const escaparRegex = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Máximo de etiquetas que se examinan por búsqueda: acota la CPU con feeds hostiles. */
+const MAX_ETIQUETAS = 400;
+const MAX_ATRIBUTOS_TAG = 2000;
+/** Un elemento (item/entry) mayor se descarta: el motor solo usa titular, enlace y un extracto. */
+export const MAX_BYTES_ELEMENTO = 65_536;
 
-/** Contenido de la primera etiqueta `nombre` (admite prefijos como dc:date). */
-function etiqueta(xml: string, nombre: string): string | null {
-  const n = escaparRegex(nombre);
-  const m = new RegExp(`<${n}(?:\\s[^>]*)?>([\\s\\S]*?)</${n}\\s*>`, 'i').exec(xml);
-  return m?.[1] ?? null;
+/**
+ * Exploración con indexOf sobre una copia en minúsculas ASCII (misma longitud):
+ * coste lineal incluso con etiquetas sin cerrar. La copia se calcula una sola vez
+ * por documento y se recorta en paralelo al original (`Texto`), así no se vuelve
+ * a convertir cada elemento.
+ */
+interface Texto {
+  o: string;
+  b: string;
+}
+const texto = (o: string): Texto => ({ o, b: asciiMinusculas(o) });
+const trozo = (t: Texto, i: number, j?: number): Texto => ({ o: t.o.slice(i, j), b: t.b.slice(i, j) });
+
+interface Etiqueta {
+  /** Atributos en bruto de la apertura. */
+  atributos: string;
+  /** Contenido entre apertura y cierre; null si es vacía (`/>`). */
+  contenido: Texto | null;
 }
 
-function todas(xml: string, nombre: string): string[] {
-  const n = escaparRegex(nombre);
-  return [...xml.matchAll(new RegExp(`<${n}(?:\\s[^>]*)?>([\\s\\S]*?)</${n}\\s*>`, 'gi'))].map((m) => m[1] ?? '');
+function* explorar(t: Texto, nombre: string, conContenido: boolean): Generator<Etiqueta> {
+  const abre = `<${nombre}`;
+  const cierra = `</${nombre}`;
+  let desde = 0;
+  for (let n = 0; n < MAX_ETIQUETAS; n++) {
+    const i = t.b.indexOf(abre, desde);
+    if (i === -1) return;
+    const siguiente = t.b.charCodeAt(i + abre.length);
+    // Nombre exacto: <item> o <item …>, no <itemized>.
+    if (!(siguiente === 62 || siguiente === 47 || siguiente === 32 || siguiente === 9 || siguiente === 10 || siguiente === 13)) {
+      desde = i + abre.length;
+      continue;
+    }
+    const finApertura = t.b.indexOf('>', i + abre.length);
+    if (finApertura === -1) return;
+    const vacia = t.b.charCodeAt(finApertura - 1) === 47;
+    const atributos = t.o.slice(i + abre.length, Math.min(vacia ? finApertura - 1 : finApertura, i + abre.length + MAX_ATRIBUTOS_TAG));
+    if (vacia || !conContenido) {
+      yield { atributos, contenido: null };
+      desde = finApertura + 1;
+      continue;
+    }
+    const c = t.b.indexOf(cierra, finApertura + 1);
+    if (c === -1) return; // sin cierre: no hay más elementos completos
+    yield { atributos, contenido: trozo(t, finApertura + 1, c) };
+    desde = c + cierra.length;
+  }
+}
+
+/** Contenido de la primera etiqueta `nombre` (admite prefijos como dc:date). */
+function etiquetaT(t: Texto, nombre: string): Texto | null {
+  for (const e of explorar(t, nombre, true)) if (e.contenido !== null) return e.contenido;
+  return null;
+}
+const etiqueta = (t: Texto, nombre: string): string | null => etiquetaT(t, nombre)?.o ?? null;
+
+function todas(t: Texto, nombre: string, maximoBytes = Infinity): Texto[] {
+  const resultado: Texto[] = [];
+  for (const e of explorar(t, nombre, true)) if (e.contenido !== null && e.contenido.o.length <= maximoBytes) resultado.push(e.contenido);
+  return resultado;
 }
 
 /** Atributos de las etiquetas vacías o de apertura `nombre`. */
-function atributos(xml: string, nombre: string): Record<string, string>[] {
-  const n = escaparRegex(nombre);
-  return [...xml.matchAll(new RegExp(`<${n}\\b([^>]*?)/?>`, 'gi'))].map((m) =>
-    Object.fromEntries([...(m[1] ?? '').matchAll(/([\w:-]+)\s*=\s*("([^"]*)"|'([^']*)')/g)].map((a) => [a[1]?.toLowerCase() ?? '', decodificarEntidades(a[3] ?? a[4] ?? '')])),
+function atributos(t: Texto, nombre: string): Record<string, string>[] {
+  return [...explorar(t, nombre, false)].map((e) =>
+    Object.fromEntries([...e.atributos.matchAll(/([\w:-]+)\s*=\s*("([^"]*)"|'([^']*)')/g)].map((a) => [a[1]?.toLowerCase() ?? '', decodificarEntidades(a[3] ?? a[4] ?? '')])),
   );
 }
 
 const limpio = (valor: string | null) => (valor === null ? '' : textoPlano(valor));
 
-function imagenDe(xml: string): string | null {
+function imagenDe(xml: Texto): string | null {
   for (const nombre of ['media:content', 'media:thumbnail', 'enclosure']) {
     for (const a of atributos(xml, nombre)) {
       const tipo = a['type'] ?? a['medium'] ?? '';
@@ -62,24 +119,28 @@ function imagenDe(xml: string): string | null {
   return null;
 }
 
-function analizarRss(xml: string): Feed {
-  const canal = etiqueta(xml, 'channel') ?? xml;
-  const elementos = todas(canal, 'item').slice(0, MAX_ELEMENTOS).map((item) => ({
-    titulo: limpio(etiqueta(item, 'title')),
-    enlace: limpio(etiqueta(item, 'link')) || (/^https?:/.test(limpio(etiqueta(item, 'guid'))) ? limpio(etiqueta(item, 'guid')) : null),
-    // Solo la descripción del feed, nunca content:encoded (artículo completo).
-    descripcion: limpio(etiqueta(item, 'description')),
-    fecha: limpio(etiqueta(item, 'pubDate') ?? etiqueta(item, 'dc:date') ?? etiqueta(item, 'published') ?? etiqueta(item, 'updated')) || null,
-    categorias: todas(item, 'category').map(limpio).filter(Boolean),
-    imagen: imagenDe(item),
-  }));
-  return { formato: 'rss', idioma: limpio(etiqueta(canal.replace(/<item[\s\S]*$/i, ''), 'language')) || null, elementos };
+function analizarRss(xml: Texto): Feed {
+  const canal = etiquetaT(xml, 'channel') ?? xml;
+  const elementos = todas(canal, 'item', MAX_BYTES_ELEMENTO).slice(0, MAX_ELEMENTOS).map((item) => {
+    const guid = limpio(etiqueta(item, 'guid'));
+    return {
+      titulo: limpio(etiqueta(item, 'title')),
+      enlace: limpio(etiqueta(item, 'link')) || (/^https?:/.test(guid) ? guid : null),
+      // Solo la descripción del feed, nunca content:encoded (artículo completo).
+      descripcion: limpio(etiqueta(item, 'description')),
+      fecha: limpio(etiqueta(item, 'pubdate') ?? etiqueta(item, 'dc:date') ?? etiqueta(item, 'published') ?? etiqueta(item, 'updated')) || null,
+      categorias: todas(item, 'category').map((c) => limpio(c.o)).filter(Boolean),
+      imagen: imagenDe(item),
+    };
+  });
+  const primerItem = canal.b.indexOf('<item');
+  return { formato: 'rss', idioma: limpio(etiqueta(primerItem === -1 ? canal : trozo(canal, 0, primerItem), 'language')) || null, elementos };
 }
 
-function analizarAtom(xml: string): Feed {
-  const raiz = /<feed\b([^>]*)>/i.exec(xml)?.[1] ?? '';
+function analizarAtom(xml: Texto): Feed {
+  const raiz = [...explorar(trozo(xml, 0, 4096), 'feed', false)][0]?.atributos ?? '';
   const idioma = /xml:lang\s*=\s*["']([^"']+)["']/i.exec(raiz)?.[1] ?? null;
-  const elementos = todas(xml, 'entry').slice(0, MAX_ELEMENTOS).map((entrada) => {
+  const elementos = todas(xml, 'entry', MAX_BYTES_ELEMENTO).slice(0, MAX_ELEMENTOS).map((entrada) => {
     const enlaces = atributos(entrada, 'link');
     const alternativo = enlaces.find((a) => !a['rel'] || a['rel'] === 'alternate') ?? null;
     return {
@@ -123,18 +184,20 @@ function analizarJsonFeed(texto: string): Feed {
   };
 }
 
-export function analizarFeed(texto: string, formato: 'auto' | 'rss' | 'atom' | 'jsonfeed' = 'auto'): Feed {
-  const inicio = texto.trimStart().slice(0, 1);
-  if (formato === 'jsonfeed' || (formato === 'auto' && inicio === '{')) return analizarJsonFeed(texto);
-  if (/<!DOCTYPE|<!ENTITY/i.test(texto)) throw new ErrorFeed('El feed declara DOCTYPE/ENTITY: rechazado por seguridad');
-  if (formato === 'atom' || (formato === 'auto' && /<feed\b[^>]*xmlns\s*=\s*["']http:\/\/www\.w3\.org\/2005\/Atom/i.test(texto))) {
-    const feed = analizarAtom(texto);
-    if (!/<\/feed\s*>/i.test(texto)) throw new ErrorFeed('Atom incompleto (falta </feed>)');
-    return feed;
+export function analizarFeed(bruto: string, formato: 'auto' | 'rss' | 'atom' | 'jsonfeed' = 'auto'): Feed {
+  const inicio = bruto.trimStart().slice(0, 1);
+  if (formato === 'jsonfeed' || (formato === 'auto' && inicio === '{')) return analizarJsonFeed(bruto);
+  const t = texto(bruto);
+  if (t.b.includes('<!doctype') || t.b.includes('<!entity')) throw new ErrorFeed('El feed declara DOCTYPE/ENTITY: rechazado por seguridad');
+  const raizAtom = [...explorar(trozo(t, 0, 4096), 'feed', false)][0]?.atributos ?? '';
+  if (formato === 'atom' || (formato === 'auto' && /xmlns\s*=\s*["']http:\/\/www\.w3\.org\/2005\/atom/i.test(raizAtom))) {
+    if (!t.b.includes('</feed')) throw new ErrorFeed('Atom incompleto (falta </feed>)');
+    return analizarAtom(t);
   }
-  if (formato === 'rss' || (formato === 'auto' && /<rss\b|<rdf:RDF\b/i.test(texto))) {
-    if (!/<\/(rss|rdf:RDF)\s*>/i.test(texto)) throw new ErrorFeed('RSS incompleto (falta el cierre)');
-    return analizarRss(texto);
+  const cabecera = t.b.slice(0, 4096);
+  if (formato === 'rss' || (formato === 'auto' && (cabecera.includes('<rss') || cabecera.includes('<rdf:rdf')))) {
+    if (!t.b.includes('</rss') && !t.b.includes('</rdf:rdf')) throw new ErrorFeed('RSS incompleto (falta el cierre)');
+    return analizarRss(t);
   }
   throw new ErrorFeed('Formato de feed no reconocido');
 }

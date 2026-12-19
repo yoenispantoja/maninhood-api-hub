@@ -5,6 +5,10 @@ import { tareas } from './tareas.js';
 
 type EntornoRecolector = Env & EntornoNoticias & { SECRETO_INTERNO?: string };
 
+/** MODO conocidos. Cualquier otro valor (errata, variable ausente) cierra el Worker. */
+const MODOS = new Set(['local', 'staging', 'produccion']);
+export const modoValido = (modo: unknown): boolean => typeof modo === 'string' && MODOS.has(modo);
+
 const json = (cuerpo: unknown, estado = 200) => new Response(JSON.stringify(cuerpo), { status: estado, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 
 async function iguales(a: string, b: string): Promise<boolean> {
@@ -52,11 +56,16 @@ async function atenderInterno(peticion: Request, env: EntornoRecolector): Promis
 
 export default {
   async fetch(peticion, env) {
+    if (!modoValido(env.MODO)) return json({ exito: false, error: { codigo: 'MODO_DESCONOCIDO', mensaje: 'Configuración de MODO no válida.' } }, 503);
     const url = new URL(peticion.url);
     if (peticion.method === 'POST' && url.pathname.startsWith('/interno/')) return atenderInterno(peticion, env);
     return new Response(null, { status: 404 });
   },
   async scheduled(controlador, env) {
+    if (!modoValido(env.MODO)) {
+      console.error('Recolección detenida: MODO desconocido');
+      return;
+    }
     const ahora = new Date(controlador.scheduledTime);
     const resumen = await ejecutarCiclo(env, ahora, tareas);
     const noticias = await recopilar(env, ahora, herramientas(env), { modo: 'ciclo' }).catch((error: unknown) => ({ resultado: 'error', motivo: String(error) }));

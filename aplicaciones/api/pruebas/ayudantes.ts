@@ -67,6 +67,7 @@ export function appCon(cambios: Partial<Dependencias> = {}) {
   return crearApp((e) => ({
     registro: registroD1(e.REGISTRO_D1),
     gobernador: e.CUOTAS_DO.getByName('central'),
+    limitadorAdmin: e.CUOTAS_DO.getByName('admin-pruebas'),
     instantaneas: instantaneasKv(e.DATOS_KV),
     reloj: { ahora: () => new Date() },
     secretoClaves: e.SECRETO_CLAVES,

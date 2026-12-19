@@ -27,7 +27,7 @@ describe('T06: fail-closed', () => {
   it('gobernador no disponible → 503 y no se leen datos', async () => {
     const { clave } = await crearAplicacion();
     const leer = vi.fn();
-    const app = appCon({ gobernador: { reservar: () => Promise.reject(new Error('DO caído')), admitirAdmin: () => Promise.reject(new Error('DO caído')) }, instantaneas: { leer } });
+    const app = appCon({ gobernador: { reservar: () => Promise.reject(new Error('DO caído'))}, instantaneas: { leer } });
     const r = await pedir(RUTA, { clave, aplicacion: app });
     expect(r.status).toBe(503);
     expect(leer).not.toHaveBeenCalled();

@@ -3,6 +3,6 @@
 # en staging/producción se configura con `wrangler secret`, nunca aquí.
 SECRETO_CLAVES=cambia-esto-por-un-valor-aleatorio-largo
 # Token del operador para /admin/v1 y el panel /admin (mínimo 32 caracteres).
-SECRETO_ADMIN=cambia-esto-por-otro-valor-aleatorio-largo-de-32-o-mas
+SECRETO_ADMIN=cambia-esto-por-64-caracteres-hex-aleatorios-npm-run-semilla-lo-genera
 # Secreto compartido API ↔ recolectores (el mismo valor en aplicaciones/recolectores/.dev.vars).
 SECRETO_INTERNO=cambia-esto-por-un-tercer-valor-aleatorio-largo

@@ -45,7 +45,8 @@ export interface Herramientas {
 
 const SERVICIO = 'noticias';
 const TIPOS_FEED = ['application/rss+xml', 'application/atom+xml', 'application/rdf+xml', 'application/xml', 'text/xml', 'application/feed+json', 'application/json'];
-const MAXIMO_BYTES_FEED = 1_572_864;
+// 1 MiB: los feeds reales de titulares rara vez pasan de 300 KB y el plan Free da 10 ms de CPU.
+const MAXIMO_BYTES_FEED = 1_048_576;
 const VIGENCIA_ROBOTS_MS = 24 * 3_600_000;
 const TIMEOUT_MS = 10_000;
 
@@ -236,6 +237,51 @@ export async function publicar(env: EntornoNoticias, ahora: Date) {
   return { estado: 200, cuerpo: { exito: true, datos: { totales: edicion.totales, escrituras, omitidosPorPresupuesto: omitidos } } };
 }
 
+/** Lee una fuente, guarda lo aceptado y registra la lectura. Devuelve cuántas noticias eran nuevas. */
+async function procesarFuente(
+  db: D1Database,
+  fuente: FuenteConEstado,
+  ahora: Date,
+  herramientas: Herramientas,
+  clasificador: Clasificador,
+  modo: 'ciclo' | 'manual',
+  entorno: string,
+  resumen: ResumenRecopilacion,
+): Promise<number> {
+  const inicio = new Date();
+  // Se marca la lectura ANTES de leer: si esta fuente agota la CPU y la invocación
+  // muere, el siguiente disparo no vuelve a empezar por ella (no bloquea al resto).
+  await db.prepare('UPDATE fuentes_noticias SET ultima_lectura_en = ? WHERE id = ?').bind(ahora.toISOString(), fuente.id).run();
+  const r = await leerFuente(fuente, ahora, herramientas, { prueba: false, clasificador, modo: entorno });
+  resumen.llamadas += r.llamadas;
+  const sentencias = [
+    sentenciaActualizarFuente(db, fuente.id, {
+      robots: r.robots,
+      robotsComprobadoEn: r.robotsComprobadoEn,
+      etag: r.etag,
+      ultimaModificacion: r.ultimaModificacion,
+      ultimaLecturaEn: ahora.toISOString(),
+    }),
+    sentenciaRegistrarLectura(db, {
+      fuenteId: fuente.id,
+      modo,
+      inicio,
+      fin: new Date(),
+      resultado: r.resultado,
+      leidos: r.leidos,
+      aceptados: r.aceptados.length,
+      rechazados: r.rechazados.length,
+      llamadas: r.llamadas,
+      ...(r.error && { error: r.error }),
+    }),
+  ];
+  if (r.aceptados.length > 0) sentencias.unshift(sentenciaGuardarNoticias(db, r.aceptados, ahora));
+  const [insercion] = await db.batch(sentencias);
+  if (r.resultado === 'error') await registrarIncidencia(db, SERVICIO, `Fuente ${fuente.id}: ${r.error ?? 'error'}`, ahora);
+  resumen.fuentes.push({ id: fuente.id, resultado: r.resultado, aceptados: r.aceptados.length, rechazados: r.rechazados.length, ...(r.error && { error: r.error }) });
+  return r.aceptados.length > 0 ? (insercion?.meta.changes ?? 0) : 0;
+}
+
 export interface ResumenRecopilacion {
   resultado: 'completada' | 'omitida';
   motivo?: string;
@@ -267,7 +313,10 @@ export async function recopilar(
   const aprobadas = await fuentesAprobadas(db, env.MODO);
   const candidatas = opciones.fuenteId
     ? aprobadas.filter((f) => f.id === opciones.fuenteId)
-    : aprobadas.filter((f) => !f.ultimaLecturaEn || ahora.getTime() - Date.parse(f.ultimaLecturaEn) >= f.frecuenciaMinutos * 60_000);
+    : aprobadas
+        .filter((f) => !f.ultimaLecturaEn || ahora.getTime() - Date.parse(f.ultimaLecturaEn) >= f.frecuenciaMinutos * 60_000)
+        // Primero las que llevan más tiempo sin leerse (o nunca leídas).
+        .sort((a, b) => (a.ultimaLecturaEn ?? '').localeCompare(b.ultimaLecturaEn ?? ''));
   if (opciones.fuenteId && candidatas.length === 0) return omitida('la fuente no existe o no está aprobada');
   const lote = candidatas.slice(0, Number(env.MAXIMO_FUENTES_POR_CICLO));
   if (lote.length === 0) return omitida('ninguna fuente aprobada le toca');
@@ -281,35 +330,15 @@ export async function recopilar(
     const clasificador = crearClasificador(await listarReglas(db));
     for (const fuente of lote) {
       if (resumen.llamadas >= disponibles.llamadas) break;
-      const inicio = new Date();
-      const r = await leerFuente(fuente, ahora, herramientas, { prueba: false, clasificador, modo: env.MODO });
-      resumen.llamadas += r.llamadas;
-      const sentencias = [
-        sentenciaActualizarFuente(db, fuente.id, {
-          robots: r.robots,
-          robotsComprobadoEn: r.robotsComprobadoEn,
-          etag: r.etag,
-          ultimaModificacion: r.ultimaModificacion,
-          ultimaLecturaEn: ahora.toISOString(),
-        }),
-        sentenciaRegistrarLectura(db, {
-          fuenteId: fuente.id,
-          modo: opciones.modo,
-          inicio,
-          fin: new Date(),
-          resultado: r.resultado,
-          leidos: r.leidos,
-          aceptados: r.aceptados.length,
-          rechazados: r.rechazados.length,
-          llamadas: r.llamadas,
-          ...(r.error && { error: r.error }),
-        }),
-      ];
-      if (r.aceptados.length > 0) sentencias.unshift(sentenciaGuardarNoticias(db, r.aceptados, ahora));
-      const [insercion] = await db.batch(sentencias);
-      if (r.aceptados.length > 0) nuevas += insercion?.meta.changes ?? 0;
-      if (r.resultado === 'error') await registrarIncidencia(db, SERVICIO, `Fuente ${fuente.id}: ${r.error ?? 'error'}`, ahora);
-      resumen.fuentes.push({ id: fuente.id, resultado: r.resultado, aceptados: r.aceptados.length, rechazados: r.rechazados.length, ...(r.error && { error: r.error }) });
+      // Cada fuente se aísla: un fallo (de red, de análisis o de D1) se registra y
+      // el resto del lote sigue; la edición anterior se conserva.
+      try {
+        nuevas += await procesarFuente(db, fuente, ahora, herramientas, clasificador, opciones.modo, env.MODO, resumen);
+      } catch (error) {
+        const motivo = sanear(error);
+        resumen.fuentes.push({ id: fuente.id, resultado: 'error', aceptados: 0, rechazados: 0, error: motivo });
+        await registrarIncidencia(db, SERVICIO, `Fuente ${fuente.id}: ${motivo}`, ahora).catch(() => undefined);
+      }
     }
 
     // DISPONER: solo si hay novedades (o a petición del operador).

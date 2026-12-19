@@ -13,7 +13,7 @@ import { MAX_POR_FUENTE, normalizarElementos } from '../src/noticias/normalizar.
 import { probarFuente, recopilar, vistaPrevia, type EntornoNoticias } from '../src/noticias/pipeline.js';
 import { crearClasificador } from '../src/noticias/reglas.js';
 import { listarReglas } from '../src/noticias/repositorio.js';
-import { robotsPermite } from '../src/noticias/robots.js';
+import { casa, robotsPermite } from '../src/noticias/robots.js';
 import { enlaceCanonico, recortar, textoPlano } from '../src/noticias/texto.js';
 
 const AHORA = new Date('2026-12-19T15:00:00Z');
@@ -161,6 +161,38 @@ Disallow: /rss
   });
 });
 
+describe('entradas hostiles (CPU acotada, sin expresiones regulares con retroceso)', () => {
+  it('comodines de robots: semántica RFC 9309 sin RegExp', () => {
+    expect(casa('/a*b', '/axxb/c')).toBe(true);
+    expect(casa('/a*b$', '/axxb')).toBe(true);
+    expect(casa('/a*b$', '/axxbc')).toBe(false);
+    expect(casa('/*.xml$', '/feed.xml')).toBe(true);
+    expect(casa('/feed$', '/feed')).toBe(true);
+    expect(casa('/feed$', '/feeds')).toBe(false);
+    expect(casa('/x*y*z', '/x-z-y')).toBe(false);
+    expect(casa(`/${'*a'.repeat(11)}`, '/aaaaaaaaaaaa')).toBe(false); // demasiados comodines: se ignora
+  });
+
+  it('robots.txt patológico termina y no bloquea por reglas ignoradas', () => {
+    const regla = `Disallow: /${'*a'.repeat(10)}*b\n`;
+    const robots = `User-agent: *\n${regla.repeat(2000)}Disallow: /${'x'.repeat(600)}\n`;
+    expect(robotsPermite(robots, `/${'a'.repeat(5000)}`)).toBe(true);
+  });
+
+  it('feed de 1,5 MB con etiquetas sin cerrar se rechaza o se analiza sin explotar', () => {
+    const sinCerrar = `<rss version="2.0"><channel>${'<item><title>x'.repeat(100_000)}</channel></rss>`;
+    expect(sinCerrar.length).toBeGreaterThan(1_400_000);
+    expect(analizarFeed(sinCerrar).elementos).toEqual([]);
+    const muchosMenor = `<rss><channel><item><title>t</title><link>https://a.test/x</link><description>${'<'.repeat(1_500_000)}</description></item></channel></rss>`;
+    expect(analizarFeed(muchosMenor).elementos).toEqual([]); // elemento > 64 KB: descartado
+    const menorAcotado = `<rss><channel><item><title>t</title><link>https://a.test/x</link><description>${'<'.repeat(60_000)}</description></item></channel></rss>`;
+    expect(analizarFeed(menorAcotado).elementos[0]?.descripcion).toBe('');
+    const muchosFeed = `${'<feed '.repeat(200_000)}`;
+    expect(() => analizarFeed(muchosFeed)).toThrow(ErrorFeed);
+    expect(textoPlano(`<![CDATA[${'<!--'.repeat(100_000)}`)).toBe('');
+  });
+});
+
 // --- Pipeline completo sobre D1/KV emulados ---------------------------------
 
 const entorno = (cambios: Partial<EntornoNoticias> = {}): EntornoNoticias => ({
@@ -234,6 +266,19 @@ describe('pipeline recopilar → construir → disponer', () => {
       { fuente_id: 'prueba-cuba', resultado: 'correcta', aceptados: 3 },
       { fuente_id: 'prueba-deportes', resultado: 'correcta', aceptados: 3 },
     ]);
+  });
+
+  it('una fuente que falla no frena al resto y queda marcada como leída', async () => {
+    await crearFuente('prueba-rota', '/cuba.xml', 'aprobado');
+    await env.REGISTRO_D1.prepare("UPDATE fuentes_noticias SET url_feed = 'https://rota.maninhood.test/feed.xml' WHERE id = 'prueba-rota'").run();
+    await crearFuente('prueba-deportes', '/deportes.xml', 'aprobado');
+    const conFallo: typeof fetch = async (entrada, init) =>
+      String(entrada instanceof Request ? entrada.url : entrada).includes('rota.maninhood.test') ? Promise.reject(new Error('conexión reiniciada')) : herramientas.fetch(entrada, init);
+    const resumen = await recopilar(entorno(), AHORA, { fetch: conFallo, esperar: () => Promise.resolve() }, { modo: 'ciclo' });
+    expect(Object.fromEntries(resumen.fuentes.map((f) => [f.id, f.resultado]))).toEqual({ 'prueba-rota': 'error', 'prueba-deportes': 'correcta' });
+    expect(await env.DATOS_KV.get('datos:1:noticias:portada')).not.toBeNull();
+    const rota = await env.REGISTRO_D1.prepare("SELECT ultima_lectura_en FROM fuentes_noticias WHERE id = 'prueba-rota'").first();
+    expect(rota).toEqual({ ultima_lectura_en: AHORA.toISOString() });
   });
 
   it('una fuente no aprobada nunca se lee ni se publica', async () => {

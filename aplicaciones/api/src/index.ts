@@ -9,6 +9,7 @@ export { GobernadorCuotas } from './cuotas/gobernador.js';
 export default crearApp((env) => ({
   registro: registroD1(env.REGISTRO_D1),
   gobernador: env.CUOTAS_DO.getByName('central'),
+  limitadorAdmin: env.CUOTAS_DO.getByName('admin'),
   instantaneas: instantaneasKv(env.DATOS_KV),
   reloj: { ahora: () => new Date() },
   secretoClaves: env.SECRETO_CLAVES,

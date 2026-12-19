@@ -38,13 +38,22 @@ La ficha se lee en la misma consulta D1 que autentica la clave (un `LEFT JOIN`),
 2. **Construir**: análisis RSS 2.0/Atom/JSON Feed (rechaza DOCTYPE/ENTITY), normalización al contrato `esquemaNoticia`, ventana de 48 h, máx. 16 por fuente, deduplicado por enlace canónico y titular ≥ 84 %, exclusiones y clasificación por reglas editables (palabras, fuente, exclusión; sin expresiones regulares libres para evitar ReDoS). Solo se guarda titular, resumen breve (si la fuente lo permite), enlace y metadatos.
 3. **Disponer**: una edición por segmento (`portada` y cada categoría) en KV; solo se reescribe si cambió o pasó media vigencia. La frescura de cada noticia se calcula al servir (vida media 12 h). Cada noticia lleva su fuente y la instantánea lista los medios para la atribución.
 
+### CPU y entradas hostiles
+
+El plan Free da 10 ms de CPU por invocación y todo texto de terceros es hostil. Por eso:
+
+- El análisis de feeds y robots.txt no usa expresiones regulares con retroceso: recorre el texto con `indexOf` sobre una copia en minúsculas ASCII calculada una vez, con topes (60 elementos analizados por feed, 400 etiquetas por búsqueda, elementos de más de 64 KB descartados, 3 000 caracteres brutos por campo, feeds de hasta 1 MiB, robots con reglas de ≤ 512 caracteres y ≤ 10 comodines).
+- Cada fuente se procesa aislada y su lectura se marca **antes** de leer: si una fuente agota la CPU, el siguiente disparo empieza por otra.
+- Medición local (Node 24, `process.cpuUsage`, 60 repeticiones; orientativa, workerd puede diferir): feed realista de 514 KB con 200 elementos ≈ 4,4 ms; feed hostil de 1,5 MB sin cierres ≈ 5 ms; 1 MB de «<» en un elemento ≈ 8,6 ms; robots.txt patológico ≈ 1 ms. Por eso staging lee como mucho 2 fuentes por disparo (`MAXIMO_FUENTES_POR_CICLO`).
+- Enfriamientos en la administración: «probar» 60 s por fuente, «recopilar» 5 min (en local `forzar: true` lo salta) y «publicar» 60 s.
+
 ### Por qué D1 guarda un conjunto de trabajo
 
 KV Free admite 1 000 escrituras/día. Guardar cada noticia como clave las agotaría; por eso las noticias recopiladas viven 7 días en D1 (`noticias_recopiladas`) y KV solo recibe ediciones. Es una desviación consciente de «D1 solo para administración» que debe confirmar el dueño.
 
 ## Administración
 
-- `/admin/v1` exige `Authorization: Bearer <SECRETO_ADMIN>` (comparación de hashes en tiempo constante; mínimo 32 caracteres), origen del portal (`ORIGENES_ADMIN`), límite global de 120 peticiones/min (cuenta también los fallos) y responde con `X-Robots-Tag: noindex`.
+- `/admin/v1` exige `Authorization: Bearer <SECRETO_ADMIN>` (comparación de hashes en tiempo constante; mínimo 40 caracteres y nunca el valor de ejemplo) y origen del portal (`ORIGENES_ADMIN`). El token se valida antes de tocar ningún Durable Object; los fallos se limitan a 10 por minuto e IP y las peticiones autenticadas a 120 por minuto, en la instancia `admin` del DO, separada de las cuotas públicas. Responde con `X-Robots-Tag: noindex`.
 - Toda escritura deja un evento en `eventos_auditoria` con actor `operador-secreto`.
 - Aprobar una fuente exige URL de términos y notas de revisión (≥ 20 caracteres), salvo las de ejemplo. Cambiar URL, uso permitido o permiso de imagen de una fuente aprobada la devuelve a `pendiente`.
 
