@@ -1,8 +1,8 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CabeceraPagina } from '../compartido/cabecera-pagina';
 import { EstadoServicio } from '../compartido/estado-servicio';
 import { Icono, iconoDeServicio } from '../compartido/icono';
-import { catalogo } from '../catalogo';
+import { ServicioCatalogo } from '../catalogo';
 import { ENTORNO, URL_API } from '../nucleo/configuracion';
 
 interface EstadoApi {
@@ -28,7 +28,7 @@ interface EstadoApi {
       </section>
       <h2 class="mt-10 mb-4 text-xl font-semibold">Servicios</h2>
       <ul class="divide-y divide-mh-border-subtle overflow-hidden rounded-mh-lg border border-mh-border-subtle bg-mh-surface">
-        @for (s of servicios; track s.slug) {
+        @for (s of servicios(); track s.slug) {
           <li class="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-mh-surface-muted"><span class="flex items-center gap-3"><mh-icono [nombre]="iconos[s.slug] ?? 'modulos'" [tamano]="18" class="text-mh-primary" /><span>{{ s.nombre }} <code class="text-sm text-mh-text-muted">/v1/{{ s.slug }}</code></span></span><mh-estado-servicio [estado]="s.estado" /></li>
         }
       </ul>
@@ -40,10 +40,12 @@ export class Estado {
   protected readonly urlApi = URL_API;
   protected readonly esStaging = ENTORNO === 'staging';
   protected readonly iconos = iconoDeServicio;
-  protected readonly servicios = catalogo;
+  private readonly catalogo = inject(ServicioCatalogo);
+  protected readonly servicios = this.catalogo.entradas;
   protected readonly api = signal<{ tipo: 'cargando' | 'ok' | 'error'; datos?: EstadoApi['datos'] }>({ tipo: 'cargando' });
 
   constructor() {
+    this.catalogo.cargar();
     fetch(`${URL_API}/estado`, { signal: AbortSignal.timeout(5000) })
       .then((r) => (r.ok ? (r.json() as Promise<EstadoApi>) : Promise.reject(new Error())))
       .then((e) => this.api.set({ tipo: 'ok', datos: e.datos }))

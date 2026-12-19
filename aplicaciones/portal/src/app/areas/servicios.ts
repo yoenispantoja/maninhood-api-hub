@@ -1,9 +1,9 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CabeceraPagina } from '../compartido/cabecera-pagina';
 import { EstadoServicio } from '../compartido/estado-servicio';
 import { Icono, iconoDeServicio } from '../compartido/icono';
-import { catalogo } from '../catalogo';
+import { ServicioCatalogo } from '../catalogo';
 
 @Component({
   selector: 'mh-servicios',
@@ -22,7 +22,7 @@ import { catalogo } from '../catalogo';
           <label for="categoria" class="etiqueta">Categoría</label>
           <select id="categoria" class="campo" (change)="categoria.set($any($event.target).value)">
             <option value="">Todas</option>
-            @for (c of categorias; track c) {
+            @for (c of categorias(); track c) {
               <option [value]="c">{{ c }}</option>
             }
           </select>
@@ -50,7 +50,9 @@ import { catalogo } from '../catalogo';
                 <td class="whitespace-nowrap">
                   @if (s.estado !== 'proximamente') {
                     <a [routerLink]="['/documentacion', s.slug]">Docs</a>
-                    · <a [routerLink]="['/widgets/configurador', s.slug]">Widget</a>
+                    @if (s.widget !== false) {
+                      · <a [routerLink]="['/widgets/configurador', s.slug]">Widget</a>
+                    }
                   }
                 </td>
               </tr>
@@ -67,11 +69,16 @@ export class Servicios {
   protected readonly iconos = iconoDeServicio;
   protected readonly texto = signal('');
   protected readonly categoria = signal('');
-  protected readonly categorias = [...new Set(catalogo.map((s) => s.categoria))];
+  private readonly catalogo = inject(ServicioCatalogo);
+  protected readonly categorias = computed(() => [...new Set(this.catalogo.entradas().map((s) => s.categoria))]);
   protected readonly filtrados = computed(() => {
     const t = this.texto().trim().toLowerCase();
-    return catalogo.filter(
+    return this.catalogo.entradas().filter(
       (s) => (!this.categoria() || s.categoria === this.categoria()) && (!t || s.nombre.toLowerCase().includes(t) || s.slug.includes(t)),
     );
   });
+
+  constructor() {
+    this.catalogo.cargar();
+  }
 }

@@ -1,17 +1,25 @@
+import { Injectable, signal } from '@angular/core';
+import { URL_API } from './nucleo/configuracion';
+
 /**
- * Catálogo estático del portal (03-CATALOGO). Los servicios implementados toman
- * su estado del contrato OpenAPI; los «próximamente» se listan aquí sin datos.
+ * Catálogo del portal. La fuente de verdad son las fichas del motor, que la API
+ * expone en GET /catalogo (público, sin clave): solo aparecen los servicios
+ * publicados y los marcados «próximamente». La lista estática de abajo es solo
+ * el respaldo mientras carga o si la API no responde (portal estático sin red).
  */
 export type EstadoCatalogo = 'disponible' | 'datos-de-prueba' | 'proximamente';
 
 export interface EntradaCatalogo {
   slug: string;
   nombre: string;
-  categoria: 'Utilidades' | 'Calendario' | 'Economía' | 'Actualidad' | 'Clima' | 'Entretenimiento';
+  categoria: string;
   descripcion: string;
   estado: EstadoCatalogo;
+  /** false si el servicio no tiene widget (desde la ficha); el respaldo no lo indica. */
+  widget?: boolean;
 }
 
+/** Respaldo estático (sin red). */
 export const catalogo: EntradaCatalogo[] = [
   { slug: 'hora', nombre: 'Hora mundial', categoria: 'Utilidades', descripcion: 'Hora actual en hasta 4 zonas horarias IANA, calculada al momento.', estado: 'disponible' },
   { slug: 'efemerides', nombre: 'Efemérides', categoria: 'Calendario', descripcion: 'Acontecimientos de un día del año, con filtro por categoría.', estado: 'datos-de-prueba' },
@@ -28,3 +36,30 @@ export const textoEstado: Record<EstadoCatalogo, string> = {
   'datos-de-prueba': 'Solo datos de prueba',
   proximamente: 'Próximamente',
 };
+
+interface RespuestaCatalogo {
+  exito: boolean;
+  datos?: { id: string; nombre: string; dominio: string; descripcion: string; estado: EstadoCatalogo; widget: boolean }[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class ServicioCatalogo {
+  /** Empieza con el respaldo para pintar al instante; se sustituye al responder la API. */
+  readonly entradas = signal<EntradaCatalogo[]>(catalogo);
+  /** 'api' cuando la lista viene de las fichas publicadas; 'respaldo' si no. */
+  readonly origen = signal<'respaldo' | 'api'>('respaldo');
+  private cargado = false;
+
+  cargar(): void {
+    if (this.cargado) return;
+    this.cargado = true;
+    fetch(`${URL_API}/catalogo`, { signal: AbortSignal.timeout(5000) })
+      .then((r) => (r.ok ? (r.json() as Promise<RespuestaCatalogo>) : Promise.reject(new Error(String(r.status)))))
+      .then((r) => {
+        if (!r.exito || !Array.isArray(r.datos)) return;
+        this.entradas.set(r.datos.map((d) => ({ slug: d.id, nombre: d.nombre, categoria: d.dominio, descripcion: d.descripcion, estado: d.estado, widget: d.widget })));
+        this.origen.set('api');
+      })
+      .catch(() => undefined); // se queda el respaldo; la página no falla por esto
+  }
+}

@@ -1,7 +1,9 @@
 import { Injectable, signal } from '@angular/core';
+import { URL_API } from './configuracion';
 
 /**
- * Lectura del contrato OpenAPI que se copia al build desde documentacion/.
+ * Lectura del contrato OpenAPI: el de la API en ejecución (refleja las fichas
+ * publicadas) o, sin red, el que se copia al build desde documentacion/.
  * La documentación del portal se construye a partir de él: si cambia una ruta
  * o un parámetro, el portal lo refleja sin duplicar información.
  */
@@ -40,8 +42,12 @@ export class ServicioContrato {
   cargar(): void {
     if (this.cargado) return;
     this.cargado = true;
-    fetch('/openapi.json')
-      .then((r) => (r.ok ? (r.json() as Promise<DocumentoOpenApi>) : Promise.reject(new Error(String(r.status)))))
+    const leer = (url: string) =>
+      fetch(url, { signal: AbortSignal.timeout(5000) }).then((r) => (r.ok ? (r.json() as Promise<DocumentoOpenApi>) : Promise.reject(new Error(String(r.status)))));
+    // Primero el contrato vivo de la API (generado desde las fichas publicadas);
+    // si no responde, la copia estática incluida en el build.
+    leer(`${URL_API}/openapi.json`)
+      .catch(() => leer('/openapi.json'))
       .then((doc) => {
         this.version.set(doc.info.version);
         this.operaciones.set(

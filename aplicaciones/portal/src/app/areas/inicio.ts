@@ -1,4 +1,4 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, signal } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Contador } from '../compartido/contador';
 import { EstadoServicio } from '../compartido/estado-servicio';
@@ -10,7 +10,7 @@ import { Icono, iconoDeServicio } from '../compartido/icono';
 import { Paralaje, Revelar } from '../compartido/movimiento';
 import { TerminalVivo } from '../compartido/terminal-vivo';
 import { cargarWidgets } from '../compartido/cargar-widgets';
-import { catalogo } from '../catalogo';
+import { ServicioCatalogo } from '../catalogo';
 
 @Component({
   selector: 'mh-inicio',
@@ -83,7 +83,7 @@ import { catalogo } from '../catalogo';
         <a routerLink="/servicios" class="inline-flex items-center gap-1.5 text-sm font-medium">Ver catálogo completo <mh-icono nombre="diagonal" [tamano]="16" /></a>
       </div>
       <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        @for (s of servicios; track s.slug; let i = $index) {
+        @for (s of servicios(); track s.slug; let i = $index) {
           <li class="tarjeta flex flex-col" [class.opacity-80]="s.estado === 'proximamente'" [mhRevelar]="(i % 4) * 80">
             <span class="mb-5 inline-flex size-11 items-center justify-center rounded-mh-md bg-mh-surface-raised text-mh-primary">
               <mh-icono [nombre]="iconos[s.slug] ?? 'modulos'" [tamano]="22" />
@@ -139,7 +139,7 @@ import { catalogo } from '../catalogo';
         <p class="sobretitulo !text-mh-mint" mhRevelar>Sin letra pequeña</p>
         <h2 class="mt-3 max-w-2xl text-3xl font-bold !text-white sm:text-4xl" mhRevelar>Datos propios, servidos desde instantáneas validadas</h2>
         <dl class="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          @for (c of cifras; track c.etiqueta; let i = $index) {
+          @for (c of cifras(); track c.etiqueta; let i = $index) {
             <div class="flex flex-col-reverse border-l border-mh-mint/40 pl-5" [mhRevelar]="i * 90">
               <dt class="mt-2 text-sm text-mh-deep-muted">{{ c.etiqueta }}</dt>
               <dd class="font-[family-name:var(--mh-font-display)] text-5xl font-extrabold tracking-tight text-mh-mint">
@@ -220,7 +220,8 @@ import { catalogo } from '../catalogo';
   `,
 })
 export class Inicio {
-  protected readonly servicios = catalogo;
+  private readonly catalogo = inject(ServicioCatalogo);
+  protected readonly servicios = this.catalogo.entradas;
   protected readonly iconos = iconoDeServicio;
   protected readonly pausada = signal(false);
   protected readonly tecnologias = ['TypeScript', 'Angular', 'Hono', 'Zod', 'OpenAPI 3.1', 'Web Components', 'Cloudflare Workers', 'ETag · 304', 'JSON en español'];
@@ -233,12 +234,12 @@ export class Inicio {
   ];
 
   /** Solo datos verificables del proyecto: nada de cifras de uso. El peso del widget es el de public/widgets/v1.js (≈4,2 KiB gzip). */
-  protected readonly cifras: { valor: number; etiqueta: string; decimales?: number; sufijo?: string }[] = [
-    { valor: catalogo.length, etiqueta: 'Servicios en el catálogo' },
+  protected readonly cifras = computed<{ valor: number; etiqueta: string; decimales?: number; sufijo?: string }[]>(() => [
+    { valor: this.servicios().length, etiqueta: 'Servicios en el catálogo' },
     { valor: 3, etiqueta: 'Widgets listos para incrustar' },
     { valor: 4.2, decimales: 1, sufijo: ' KiB', etiqueta: 'Peso del script de widgets (gzip)' },
     { valor: 0, etiqueta: 'Llamadas a terceros por petición' },
-  ];
+  ]);
 
   protected readonly pasos = [
     { n: 1 as const, titulo: 'Registra tu app', texto: 'Solicita acceso a la beta y da de alta tu aplicación con los dominios donde vivirá.' },
@@ -248,6 +249,7 @@ export class Inicio {
   ];
 
   constructor() {
+    this.catalogo.cargar();
     void cargarWidgets();
   }
 }
