@@ -1,12 +1,19 @@
 import type { Operacion } from '../nucleo/contrato';
 import { URL_API } from '../nucleo/configuracion';
 
-/** Consulta de ejemplo a partir de los ejemplos y parámetros obligatorios del contrato. */
+/** Parámetros de paginación y forma: no aportan a un primer ejemplo. */
+const PARAMETROS_DE_FORMA = new Set(['campos', 'cantidad', 'pagina']);
+
+/**
+ * Consulta de ejemplo: los obligatorios y, si no hay, un único filtro con ejemplo.
+ * Combinar todos los ejemplos del contrato suele dar filtros incompatibles entre sí
+ * (p. ej. codigo=CU con continente=SA) y una respuesta vacía.
+ */
 export function consultaEjemplo(operacion: Operacion): string {
-  const pares = operacion.parameters
-    .filter((p) => p.required || p.schema.example)
-    .map((p) => [p.name, p.schema.example ?? (p.name === 'dia' ? '22' : p.name === 'mes' ? '7' : '1')]);
-  return new URLSearchParams(pares).toString();
+  const conValor = (p: Operacion['parameters'][number]) => [p.name, p.schema.example ?? (p.name === 'dia' ? '22' : p.name === 'mes' ? '7' : '1')];
+  const obligatorios = operacion.parameters.filter((p) => p.required);
+  const elegidos = obligatorios.length > 0 ? obligatorios : operacion.parameters.filter((p) => p.schema.example && !PARAMETROS_DE_FORMA.has(p.name)).slice(0, 1);
+  return new URLSearchParams(elegidos.map(conValor)).toString();
 }
 
 /** Fragmentos por lenguaje. Las claves son marcadores: nunca se insertan claves reales. */

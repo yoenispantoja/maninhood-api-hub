@@ -23,6 +23,18 @@ describe('ejemplos de código', () => {
     expect(consultaEjemplo(operacion)).toBe('dia=22&mes=7');
   });
 
+  it('sin obligatorios usa un solo filtro con ejemplo, nunca todos a la vez', () => {
+    const paises: Operacion = {
+      ...operacion,
+      parameters: [
+        { name: 'codigo', required: false, schema: { example: 'CU' } },
+        { name: 'continente', required: false, schema: { example: 'SA' } },
+        { name: 'cantidad', required: false, schema: { example: '20' } },
+      ],
+    };
+    expect(consultaEjemplo(paises)).toBe('codigo=CU');
+  });
+
   it('nunca incluye claves reales, solo marcadores', () => {
     for (const { codigo } of fragmentos(operacion)) {
       expect(codigo).not.toMatch(/mhhub_(live|pub)_[A-Za-z0-9_-]{8,}/);

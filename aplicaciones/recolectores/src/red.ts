@@ -39,7 +39,7 @@ export interface RespuestaTexto {
 /**
  * Lectura segura de texto. Con `condicional` envía If-None-Match /
  * If-Modified-Since y devuelve 304 sin cuerpo si la fuente no cambió (ahorra
- * tráfico a ambos lados). `admitir404` sirve para robots.txt (ausente = permitido).
+ * tráfico a ambos lados). `admitir404` sirve para robots.txt (ausente o redirigido = permitido).
  */
 export async function obtenerTextoSeguro(
   url: string,
@@ -61,7 +61,10 @@ export async function obtenerTextoSeguro(
   });
   const meta = { etag: respuesta.headers.get('ETag'), ultimaModificacion: respuesta.headers.get('Last-Modified'), expira: respuesta.headers.get('Expires') };
   if (respuesta.status === 304) return { estado: 304, texto: '', tipo: '', ...meta };
-  if (respuesta.status === 404 && opciones.admitir404) return { estado: 404, texto: '', tipo: '', ...meta };
+  // robots.txt que redirige a otra página (p. ej. api.wikimedia.org → documentación HTML): el
+  // host no publica reglas propias. No se sigue la redirección (evita saltos de host) y se
+  // trata como ausente, igual que un 404.
+  if (opciones.admitir404 && (respuesta.status === 404 || (respuesta.status >= 300 && respuesta.status < 400))) return { estado: 404, texto: '', tipo: '', ...meta };
   if (respuesta.status >= 300 && respuesta.status < 400) throw new ErrorRed('Redirección no permitida: registra la URL final del feed', false);
   if (respuesta.status === 429 || respuesta.status >= 500) {
     const espera = Number(respuesta.headers.get('Retry-After'));

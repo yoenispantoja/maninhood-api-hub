@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ErrorRed, obtenerJsonSeguro } from '../src/red.js';
+import { ErrorRed, obtenerJsonSeguro, obtenerTextoSeguro } from '../src/red.js';
 
 const base = { hostsPermitidos: ['proveedor.example'], timeoutMs: 1000, maximoBytes: 100, tiposContenido: ['application/json'] };
 const json = (cuerpo: string, init: ResponseInit = {}) =>
@@ -23,6 +23,14 @@ describe('lectura segura de proveedores (SSRF)', () => {
   it('no sigue redirecciones', async () => {
     const r = con(() => new Response(null, { status: 302, headers: { Location: 'https://interno.example' } }));
     await expect(obtenerJsonSeguro('https://proveedor.example/x', r)).rejects.toThrow('Redirección no permitida');
+  });
+
+  it('robots.txt redirigido cuenta como ausente (sin seguir la redirección); un feed redirigido sigue rechazado', async () => {
+    let destinos = 0;
+    const redirige = { ...base, tiposContenido: ['text/plain'], fetch: (async () => (destinos++, new Response(null, { status: 301, headers: { Location: 'https://otra.example/doc' } }))) as typeof fetch };
+    await expect(obtenerTextoSeguro('https://proveedor.example/robots.txt', { ...redirige, admitir404: true })).resolves.toMatchObject({ estado: 404, texto: '' });
+    await expect(obtenerTextoSeguro('https://proveedor.example/feed', redirige)).rejects.toThrow('Redirección no permitida');
+    expect(destinos).toBe(2);
   });
 
   it('corta respuestas demasiado grandes aunque no declaren tamaño', async () => {

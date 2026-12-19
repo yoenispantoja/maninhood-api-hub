@@ -23,7 +23,7 @@ interface Resultado {
   template: `
     <mh-cabecera-pagina sobretitulo="Pruebas" titulo="Consola">
       Prueba los servicios con tu <strong>clave pública</strong> (las privadas no funcionan desde el navegador, a propósito).
-      La clave solo vive en esta pestaña. Sin clave, puedes ver una <button type="button" class="text-mh-mint underline" (click)="verEjemplo()">respuesta de ejemplo</button>.
+      La clave solo vive en esta pestaña.
     </mh-cabecera-pagina>
     <div class="contenedor py-10">
       <form class="grid gap-5 rounded-lg border border-mh-border bg-mh-surface p-6 md:grid-cols-2" (submit)="$event.preventDefault(); enviar()">
@@ -96,24 +96,6 @@ export class Consola {
     const operacion = this.contrato.operacion(slug);
     this.consulta.set(operacion ? consultaEjemplo(operacion) : '');
     this.resultado.set(null);
-  }
-
-  protected verEjemplo(): void {
-    this.aviso.set('Ejemplo ilustrativo (fixture): no es una respuesta real de la API.');
-    this.resultado.set({
-      estado: 200,
-      ms: 0,
-      cabeceras: [['X-Cuota-Restante', '199']],
-      cuerpo: JSON.stringify(
-        {
-          exito: true,
-          datos: [{ zona: 'Europe/Madrid', fecha: '2026-12-18', hora: '14:30:05', desplazamientoUtc: '+01:00', diaSemana: 'viernes' }],
-          metadatos: { servicio: 'hora', version: '1', fuentes: [{ nombre: 'ManinHood (cálculo local)' }], desactualizado: false, versionDatos: 'calculo-local' },
-        },
-        null,
-        2,
-      ),
-    });
   }
 
   protected async enviar(): Promise<void> {
