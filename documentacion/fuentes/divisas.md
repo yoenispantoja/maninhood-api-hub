@@ -34,6 +34,31 @@ cotización operativa ni como precio de mercado informal.
 
 Las tasas del mercado informal (p. ej. elTOQUE) no son del BCC y quedan fuera.
 
+## Veredicto del 19/12/2026: BCC y tasa informal CUP (sin colector)
+
+Revisión de las páginas oficiales. **No se crea colector, migración 0023 ni ficha nueva**; hay condición de licencia sin resolver.
+
+### BCC (tasas oficiales)
+
+| Aspecto | Hallazgo |
+|---|---|
+| Canal | https://www.bc.gob.cu/tasas-de-cambio: 13 monedas (USD, EUR, CAD, RUB, MXN, CNY, GBP, JPY, CHF, AUD, SEK, NOK, DKK) en CUP, por «Segmento I, II y III» (no figuran con las etiquetas 24/120/flotante), descarga XLSX del histórico |
+| API | La propia página anuncia `https://api.bc.gob.cu/v1/tasas-de-cambio/` (tasas vigentes, por fecha, histórico, SDMX-JSON, feed.json) con documentación en `https://api.bc.gob.cu/docs`. **La documentación respondió 403 al consultarla** y no se ha esquivado, así que no se han podido leer ni su forma de autenticación ni sus condiciones |
+| Términos (https://www.bc.gob.cu/terminos) | Contenido protegido por la ley cubana de propiedad intelectual; entre los usos prohibidos figura «copiar, reproducir o distribuir contenido sin autorización». No mencionan automatización ni atribución; contacto legal@bc.gob.cu |
+| robots.txt de www | Permite el sitio salvo `/api`, `/widget`, `/admin`… (la API vive en otro host, sin robots.txt: 404) |
+
+**Veredicto: no aprobable hoy.** Existe un canal oficial estructurado, lo que es la mejor noticia posible, pero los términos prohíben redistribuir sin autorización y la documentación de la API no se pudo leer. Gratis no equivale a redistribuible. Para desbloquearlo: Yoenis (o el proyecto) pide autorización escrita a legal@bc.gob.cu para leer `api.bc.gob.cu` y servir las tasas por segmento con atribución al BCC, y se lee `/docs` desde un navegador normal (autenticación, límites, caché). Además el contrato `/v1/divisas` debe ampliarse (hoy solo admite el fixture internacional): mercado `oficial-cuba`, monedas del BCC y segmentos I–III sin mezclarlos.
+
+### Tasa informal (mercado CUP)
+
+| Fuente | Hallazgo | Veredicto |
+|---|---|---|
+| elTOQUE | Tiene una «API oficial de tasas informales» (`tasas.eltoque.com/docs`) pero el texto accesible no incluye términos, token ni límites; sus condiciones editoriales prohíben el uso automatizado (ya `no_recomendada`); Chismecitos retiró las tasas por esas condiciones. Obtener token es crear una cuenta | No usar hasta leer términos y con permiso escrito (decisión de Yoenis) |
+| Periódico Cubano (la fuente de Chismecitos) | HTML de un medio privado; devolvió 403 a la consulta y no hay términos legibles ni API. Raspar su tabla repite el caso de CiberCuba | Descartada |
+| CiberCuba (respaldo de Chismecitos) | Su aviso legal prohíbe extraer o reutilizar contenido (ver apagones.md) | Descartada |
+
+Una tasa informal no tiene emisor oficial; cualquier fuente es un medio o un proyecto con sus propios derechos. Alternativa: tasa informal solo como enlace/titular, o con permiso escrito de elTOQUE.
+
 ## Antes de aprobar (lo decide Yoenis)
 
 1. BCU: leer las condiciones de uso y confirmar que permiten redistribuir las
