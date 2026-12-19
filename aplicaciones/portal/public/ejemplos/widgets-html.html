@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Ejemplo mínimo: widgets en HTML plano</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; display: grid; gap: 20px; line-height: 1.5; }
+      code { background: #eef3ef; padding: 2px 6px; border-radius: 4px; }
+    </style>
+    <!-- Paso 1: esta línea, una sola vez, enseña al navegador qué es <mh-hub-widget>. -->
+    <script src="/widgets/v1.js" defer></script>
+  </head>
+  <body>
+    <h1>Widgets en una página HTML cualquiera</h1>
+    <p>Esta página no usa Angular ni ningún framework: solo HTML y una línea de script. Los widgets de abajo funcionan en modo demostración (sin clave y con datos de ejemplo).</p>
+
+    <!-- Paso 2: la etiqueta, donde quieras verla. El navegador la reconoce porque el script del paso 1 la registró. -->
+    <mh-hub-widget tipo="hora" demostracion></mh-hub-widget>
+    <mh-hub-widget tipo="divisas" demostracion tema="oscuro" distribucion="compacto"></mh-hub-widget>
+    <mh-hub-widget tipo="efemerides" demostracion distribucion="cintillo"></mh-hub-widget>
+
+    <p>En tu sitio añade <code>clave-publica="mhhub_pub_…"</code> y quita <code>demostracion</code> para ver datos reales.</p>
+  </body>
+</html>
