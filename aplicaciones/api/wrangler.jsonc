@@ -18,8 +18,13 @@
     "MODO": "local",
     "VERSION_API": "0.1.0",
     // Peticiones autorizadas por día UTC en toda la plataforma (beta, 06-SEGURIDAD).
-    "LIMITE_GLOBAL_DIARIO": "5000"
+    "LIMITE_GLOBAL_DIARIO": "5000",
+    // Orígenes exactos del portal que pueden usar /admin/v1 (CORS), separados por comas.
+    "ORIGENES_ADMIN": "http://localhost:4200"
   },
+  // Puente privado al Worker de recolectores para «probar fuente», «ejecutar» y
+  // «publicar edición» desde la administración. La API no importa adaptadores.
+  "services": [{ "binding": "RECOLECTORES", "service": "maninhood-api-hub-recolectores" }],
   "kv_namespaces": [
     // Instantáneas normalizadas de cada servicio (privadas).
     { "binding": "DATOS_KV", "id": "00000000000000000000000000000000" }
@@ -51,8 +56,10 @@
         "MODO": "staging",
         "VERSION_API": "0.1.0",
         // Presupuesto mínimo en staging (11-DESPLIEGUE): cuenta en las cuotas de la cuenta.
-        "LIMITE_GLOBAL_DIARIO": "1000"
+        "LIMITE_GLOBAL_DIARIO": "1000",
+        "ORIGENES_ADMIN": "https://maninhood-api-hub.pages.dev"
       },
+      "services": [{ "binding": "RECOLECTORES", "service": "maninhood-api-hub-recolectores-staging" }],
       "kv_namespaces": [{ "binding": "DATOS_KV", "id": "7e28e4cb01a94ebe8453f14d10ffa0ab" }],
       "d1_databases": [
         {

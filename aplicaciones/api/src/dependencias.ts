@@ -1,3 +1,4 @@
+import type { CicloServicio } from '@maninhood/contratos';
 import type { TipoClave } from './seguridad/claves.js';
 
 /**
@@ -15,7 +16,8 @@ export interface Autorizacion {
   aplicacionActiva: boolean;
   servicioPermitido: boolean;
   origenPermitido: boolean;
-  estadoServicio: 'activo' | 'suspendido' | 'pendiente' | null;
+  /** Ficha del servicio (fuente primaria, D1): null si no existe. */
+  ficha: { ciclo: CicloServicio; contrato: string; filtros: string[]; unidades: number } | null;
   limites: { diario: number; porMinuto: number; publicoDiario: number };
 }
 
@@ -50,11 +52,21 @@ export interface ResultadoReserva {
 
 export interface GobernadorCuotas {
   reservar(solicitud: SolicitudReserva): Promise<ResultadoReserva>;
+  /** Límite ligero de /admin/v1: ventana por minuto separada de las cuotas públicas. */
+  admitirAdmin(ahoraMs: number, limitePorMinuto: number): Promise<boolean>;
 }
 
 export interface RepositorioInstantaneas {
   /** Lee una instantánea JSON privada; null si no existe. */
   leer(clave: string): Promise<unknown>;
+}
+
+/**
+ * Puente al Worker de recolectores (service binding). La API nunca importa
+ * adaptadores de proveedores: solo pide al recolector que ejecute o pruebe.
+ */
+export interface ClienteRecolector {
+  ejecutar(accion: 'probar-fuente' | 'ejecutar' | 'vista-previa' | 'publicar-edicion', cuerpo: Record<string, unknown>): Promise<{ estado: number; cuerpo: unknown }>;
 }
 
 export interface Reloj {
@@ -68,4 +80,9 @@ export interface Dependencias {
   reloj: Reloj;
   secretoClaves: string | undefined;
   limiteGlobalDiario: number;
+  recolector: ClienteRecolector;
+  /** Secreto del operador para /admin/v1 (provisional hasta el login con rol). */
+  secretoAdmin: string | undefined;
+  /** Orígenes exactos del portal que pueden llamar a /admin/v1. */
+  origenesAdmin: readonly string[];
 }

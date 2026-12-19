@@ -1,12 +1,14 @@
 import { servicioDivisas } from './divisas.js';
 import { servicioEfemerides } from './efemerides.js';
 import { servicioHora } from './hora.js';
+import { servicioNoticias } from './noticias.js';
 import type { DefinicionServicio } from './tipos.js';
 
-/** Servicios implementados en código. Su estado operativo (activo/suspendido) vive en D1. */
+/**
+ * Implementaciones por contrato. Si un servicio existe, está publicado, qué
+ * filtros admite y cuántas unidades cuesta lo decide su ficha en D1.
+ */
 /* eslint-disable @typescript-eslint/no-explicit-any -- cada servicio tiene su propio tipo de consulta */
-export const catalogo: ReadonlyMap<string, DefinicionServicio<any>> = new Map<string, DefinicionServicio<any>>([
-  [servicioHora.slug, servicioHora],
-  [servicioEfemerides.slug, servicioEfemerides],
-  [servicioDivisas.slug, servicioDivisas],
-]);
+export const implementaciones: ReadonlyMap<string, DefinicionServicio<any>> = new Map<string, DefinicionServicio<any>>(
+  [servicioHora, servicioEfemerides, servicioDivisas, servicioNoticias].map((s) => [s.contrato, s]),
+);

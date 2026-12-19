@@ -2,13 +2,15 @@ import { z } from 'zod';
 import { esquemaRespuestaExito } from './comunes.ts';
 import { esquemaRespuestaError, type CodigoError } from './errores.ts';
 import { esquemaRespuestaEstado } from './estado.ts';
-import { esquemaConsultaEfemerides, esquemaDatosEfemerides } from './servicios/efemerides.ts';
-import { esquemaConsultaHora, esquemaDatosHora } from './servicios/hora.ts';
-import { esquemaConsultaDivisas, esquemaDatosDivisas, monedasInternacionales } from './servicios/divisas.ts';
+import { contratosServicio, parametrosComunes } from './motor/contratos.ts';
+import { dominiosServicio, entradaCatalogo, type EntradaCatalogo, type FichaServicio } from './motor/ficha.ts';
+import { fichasIniciales } from './motor/fichas-iniciales.ts';
 
 /**
- * Genera el documento OpenAPI 3.1 a partir de los esquemas Zod: única fuente de
- * verdad. `npm run documentacion:generar` lo escribe en documentacion/ y una
+ * Genera el documento OpenAPI 3.1 a partir de los esquemas Zod y de las fichas de
+ * servicio: solo aparecen los servicios publicados. La API lo genera en tiempo de
+ * ejecución con el manifiesto del catálogo; `npm run documentacion:generar`
+ * escribe en documentacion/ la versión de una base de datos recién migrada y una
  * prueba falla si el archivo versionado diverge de lo generado.
  */
 
@@ -21,8 +23,9 @@ function sinMeta({ $schema, ...resto }: Esquema): Esquema {
   return resto;
 }
 
-function parametrosConsulta(consulta: z.ZodObject): unknown[] {
-  return Object.entries(consulta.shape).map(([nombre, campo]) => {
+function parametrosConsulta(consulta: z.ZodObject, filtros: readonly string[]): unknown[] {
+  const habilitados = new Set([...filtros, ...parametrosComunes]);
+  return Object.entries(consulta.shape).filter(([nombre]) => habilitados.has(nombre)).map(([nombre, campo]) => {
     const { description, ...schema } = sinMeta(aJson(campo as z.ZodType, 'input'));
     return {
       name: nombre,
@@ -53,6 +56,7 @@ function operacionDatos(opciones: {
   descripcion: string;
   etiqueta: string;
   consulta: z.ZodObject;
+  filtros: readonly string[];
   datos: z.ZodType;
   errores422: CodigoError[];
   /** Estado mostrado en el catálogo del portal: no anunciar datos de prueba como reales. */
@@ -66,7 +70,7 @@ function operacionDatos(opciones: {
       description: opciones.descripcion,
       tags: [opciones.etiqueta],
       security: [{ claveApi: [] }],
-      parameters: parametrosConsulta(opciones.consulta),
+      parameters: parametrosConsulta(opciones.consulta, opciones.filtros),
       responses: {
         '200': {
           description: 'Datos y metadatos de fuente y frescura.',
@@ -77,7 +81,7 @@ function operacionDatos(opciones: {
         '400': respuestaError('Parámetro desconocido, repetido o con formato no válido.', ['PARAMETRO_NO_VALIDO', 'CONSULTA_EXCESIVA']),
         '401': respuestaError('Clave ausente, inválida, revocada o caducada.', ['CLAVE_NO_VALIDA']),
         '403': respuestaError('La clave no tiene permiso para este servicio u origen.', ['SERVICIO_NO_AUTORIZADO', 'ORIGEN_NO_AUTORIZADO']),
-        '422': respuestaError('Valor bien formado pero no admitido.', opciones.errores422),
+        ...(opciones.errores422.length > 0 && { '422': respuestaError('Valor bien formado pero no admitido.', opciones.errores422) }),
         '429': respuestaError('Límite alcanzado; ver Retry-After.', ['LIMITE_TEMPORAL', 'CUOTA_AGOTADA', 'LIMITE_GLOBAL']),
         '503': respuestaError('Datos o control no disponibles. Nunca se sirven datos sin control de cuota.', [
           'DATOS_NO_DISPONIBLES',
@@ -90,9 +94,53 @@ function operacionDatos(opciones: {
 }
 
 /** Versión del contrato publicada en info.version; subirla al cambiar rutas o esquemas. */
-export const VERSION_CONTRATO = '0.1.0';
+export const VERSION_CONTRATO = '0.2.0';
 
-export function generarOpenApi() {
+/** Nombre de operación estable a partir del id del servicio: cuenta-regresiva → obtenerCuentaRegresiva. */
+const idOperacion = (id: string) => `obtener${id.replace(/(^|-)([a-z])/g, (_, _g, letra: string) => letra.toUpperCase())}`;
+
+const descripcionesDominio: Record<(typeof dominiosServicio)[number], string> = {
+  Utilidades: 'Servicios calculados localmente.',
+  Calendario: 'Datos de calendario precargados.',
+  Economía: 'Tipos de cambio de referencia (informativos).',
+  Actualidad: 'Titulares recopilados de fuentes aprobadas, con enlace al original.',
+  Clima: 'Pronósticos para un catálogo de ciudades.',
+  Entretenimiento: 'Contenido de entretenimiento etiquetado como tal.',
+  Cultura: 'Catálogos culturales revisados.',
+};
+
+/** Servicios del catálogo público con estado disponible o de prueba (no los «próximamente»). */
+export type ServicioDocumentado = Pick<EntradaCatalogo, 'id' | 'contrato' | 'nombre' | 'descripcion' | 'dominio' | 'filtros' | 'estado'>;
+
+/** Lo que documenta una base de datos recién migrada (fichas iniciales publicadas). */
+export function serviciosDocumentadosIniciales(): ServicioDocumentado[] {
+  const ahora = '2026-01-01T00:00:00.000Z';
+  return fichasIniciales.flatMap((f) => {
+    const entrada = entradaCatalogo({ ...f, actualizadoEn: ahora } satisfies FichaServicio);
+    return entrada && entrada.estado !== 'proximamente' ? [entrada] : [];
+  });
+}
+
+export function generarOpenApi(servicios: readonly ServicioDocumentado[] = serviciosDocumentadosIniciales()) {
+  const documentados = servicios.filter((s) => s.estado !== 'proximamente' && contratosServicio[s.contrato]);
+  const paths: Record<string, unknown> = {};
+  for (const s of [...documentados].sort((a, b) => a.id.localeCompare(b.id))) {
+    const contrato = contratosServicio[s.contrato];
+    if (!contrato) continue;
+    paths[`/v1/${s.id}`] = operacionDatos({
+      id: idOperacion(s.id),
+      resumen: s.nombre,
+      descripcion:
+        s.descripcion + (s.estado === 'datos-de-prueba' ? ' Mientras la fuente no esté aprobada solo hay datos de prueba, marcados con una advertencia en metadatos.' : ''),
+      etiqueta: s.dominio,
+      consulta: contrato.consulta,
+      filtros: s.filtros,
+      datos: contrato.datos,
+      errores422: contrato.errores422,
+      estado: s.estado === 'datos-de-prueba' ? 'datos-de-prueba' : 'disponible',
+    });
+  }
+  const dominiosUsados = new Set(documentados.map((s) => s.dominio));
   return {
     openapi: '3.1.1',
     info: {
@@ -102,11 +150,9 @@ export function generarOpenApi() {
         'API REST de información popular en español. Todas las rutas /v1 requieren la cabecera X-API-Key. ' +
         'Los datos se sirven desde instantáneas propias o cálculo local: ninguna petición consulta proveedores externos.',
     },
-    servers: [{ url: 'http://127.0.0.1:8787', description: 'Desarrollo local (wrangler dev). Aún no hay entorno público.' }],
+    servers: [{ url: 'http://127.0.0.1:8787', description: 'Desarrollo local (wrangler dev).' }],
     tags: [
-      { name: 'Utilidades', description: 'Servicios calculados localmente.' },
-      { name: 'Calendario', description: 'Datos de calendario precargados.' },
-      { name: 'Economía', description: 'Tipos de cambio de referencia (informativos).' },
+      ...dominiosServicio.filter((d) => dominiosUsados.has(d)).map((d) => ({ name: d, description: descripcionesDominio[d] })),
       { name: 'Plataforma', description: 'Estado de la API.' },
     ],
     paths: {
@@ -125,41 +171,7 @@ export function generarOpenApi() {
           },
         },
       },
-      '/v1/hora': operacionDatos({
-        id: 'obtenerHora',
-        resumen: 'Hora actual por zona horaria',
-        descripcion: 'Calcula la hora de hasta 4 zonas IANA. Fuente: base de datos de zonas IANA del entorno de ejecución.',
-        etiqueta: 'Utilidades',
-        consulta: esquemaConsultaHora,
-        datos: esquemaDatosHora,
-        errores422: ['ZONA_NO_ADMITIDA'],
-        estado: 'disponible',
-      }),
-      '/v1/efemerides': operacionDatos({
-        id: 'obtenerEfemerides',
-        resumen: 'Efemérides de un día',
-        descripcion:
-          'Acontecimientos de un día del año desde el catálogo precargado. Mientras el catálogo no esté revisado ' +
-          'solo existen fixtures de prueba, marcados con una advertencia en metadatos.',
-        etiqueta: 'Calendario',
-        consulta: esquemaConsultaEfemerides,
-        datos: esquemaDatosEfemerides,
-        errores422: ['FECHA_NO_ADMITIDA'],
-        estado: 'datos-de-prueba',
-      }),
-      '/v1/divisas': operacionDatos({
-        id: 'obtenerDivisas',
-        resumen: 'Tipos de cambio de referencia',
-        descripcion:
-          'Tasas informativas del mercado internacional calculadas desde la instantánea diaria (referencia EUR). ' +
-          `Monedas admitidas: ${monedasInternacionales.join(', ')}. No es una cotización operativa. ` +
-          'Hasta aprobar la fuente solo hay datos de prueba (fixture).',
-        etiqueta: 'Economía',
-        consulta: esquemaConsultaDivisas,
-        datos: esquemaDatosDivisas,
-        errores422: ['MONEDA_NO_ADMITIDA'],
-        estado: 'datos-de-prueba',
-      }),
+      ...paths,
     },
     components: {
       securitySchemes: {

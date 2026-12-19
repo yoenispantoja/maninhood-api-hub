@@ -1,6 +1,10 @@
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import app from '../src/index.js';
+import { crearApp } from '../src/aplicacion.js';
+import { instantaneasKv } from '../src/almacenamiento/instantaneas-kv.js';
+import type { ClienteRecolector, Dependencias } from '../src/dependencias.js';
+import { registroD1 } from '../src/seguridad/registro-d1.js';
 import { generarClave, hashClave, prefijoVisible, type TipoClave } from '../src/seguridad/claves.js';
 import fixtureEfemerides from '../../../pruebas/fixtures/efemerides/fixture-07-22.json';
 
@@ -38,8 +42,40 @@ export async function crearAplicacion(opciones: OpcionesAplicacion = {}) {
   return { clave, claveId: `c-${id}`, aplicacionId: `a-${id}` };
 }
 
-export async function activarServicio(servicio: string, estado = 'activo') {
-  await env.REGISTRO_D1.prepare('UPDATE servicios SET estado = ? WHERE id = ?').bind(estado, servicio).run();
+/** Cambia el ciclo de la ficha directamente en D1 (las pruebas del motor usan la API de administración). */
+export async function activarServicio(servicio: string, ciclo = 'publicado') {
+  await env.REGISTRO_D1.prepare('UPDATE fichas_servicio SET ciclo = ? WHERE id = ?').bind(ciclo, servicio).run();
+}
+
+export const SECRETO_ADMIN_PRUEBAS = 'secreto-admin-solo-para-pruebas-0123456789';
+export const ORIGEN_PORTAL = 'http://localhost:4200';
+
+/** Recolector simulado: registra las acciones pedidas y responde lo indicado. */
+export function recolectorFalso(respuesta: unknown = { exito: true, datos: {} }) {
+  const llamadas: { accion: string; cuerpo: Record<string, unknown> }[] = [];
+  const cliente: ClienteRecolector = {
+    async ejecutar(accion, cuerpo) {
+      llamadas.push({ accion, cuerpo });
+      return { estado: 200, cuerpo: respuesta };
+    },
+  };
+  return { cliente, llamadas };
+}
+
+/** App con las dependencias reales de pruebas y los cambios indicados. */
+export function appCon(cambios: Partial<Dependencias> = {}) {
+  return crearApp((e) => ({
+    registro: registroD1(e.REGISTRO_D1),
+    gobernador: e.CUOTAS_DO.getByName('central'),
+    instantaneas: instantaneasKv(e.DATOS_KV),
+    reloj: { ahora: () => new Date() },
+    secretoClaves: e.SECRETO_CLAVES,
+    limiteGlobalDiario: 5000,
+    recolector: recolectorFalso().cliente,
+    secretoAdmin: SECRETO_ADMIN_PRUEBAS,
+    origenesAdmin: [ORIGEN_PORTAL],
+    ...cambios,
+  }));
 }
 
 export async function guardarEfemerides(cambios: Record<string, unknown> = {}) {
@@ -49,13 +85,13 @@ export async function guardarEfemerides(cambios: Record<string, unknown> = {}) {
 /** Ejecuta la app en el mismo isolate que la prueba (permite espiar fetch). */
 export async function pedir(
   ruta: string,
-  { clave, origen, cabeceras = {}, metodo = 'GET', aplicacion = app }: { clave?: string; origen?: string; cabeceras?: Record<string, string>; metodo?: string; aplicacion?: { fetch: typeof app.fetch } } = {},
+  { clave, origen, cabeceras = {}, metodo = 'GET', aplicacion = app, cuerpo }: { clave?: string; origen?: string; cabeceras?: Record<string, string>; metodo?: string; aplicacion?: { fetch: typeof app.fetch }; cuerpo?: string } = {},
 ) {
   const headers = new Headers(cabeceras);
   if (clave) headers.set('X-API-Key', clave);
   if (origen) headers.set('Origin', origen);
   const ctx = createExecutionContext();
-  const respuesta = await aplicacion.fetch(new Request(`http://local.test${ruta}`, { method: metodo, headers }), env, ctx);
+  const respuesta = await aplicacion.fetch(new Request(`http://local.test${ruta}`, { method: metodo, headers, ...(cuerpo !== undefined && { body: cuerpo }) }), env, ctx);
   await waitOnExecutionContext(ctx);
   return respuesta;
 }

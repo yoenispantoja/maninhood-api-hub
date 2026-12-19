@@ -12,8 +12,7 @@ const SIN_DATOS: ErrorServicio = { estado: 503, codigo: 'DATOS_NO_DISPONIBLES', 
 const redondear = (valor: number) => Number(valor.toPrecision(6));
 
 export const servicioDivisas: DefinicionServicio<ConsultaDivisas> = {
-  slug: 'divisas',
-  unidades: 1,
+  contrato: 'divisas',
   camposMinimos: ['moneda'],
   esquemaConsulta: esquemaConsultaDivisas,
   validar({ base, monedas }) {
@@ -22,8 +21,8 @@ export const servicioDivisas: DefinicionServicio<ConsultaDivisas> = {
       ? { estado: 422, codigo: 'MONEDA_NO_ADMITIDA', mensaje: `La moneda ${noAdmitida} no está disponible en el mercado internacional.` }
       : null;
   },
-  async resolver(consulta, { instantaneas, reloj }) {
-    const bruta = await instantaneas.leer(claveInstantanea('divisas', 'internacional'));
+  async resolver(consulta, { instantaneas, reloj }, servicio) {
+    const bruta = await instantaneas.leer(claveInstantanea(servicio, 'internacional'));
     if (bruta === null) return SIN_DATOS;
     const analizada = esquemaInstantaneaDivisas.safeParse(bruta);
     if (!analizada.success) {

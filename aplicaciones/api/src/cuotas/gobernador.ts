@@ -25,11 +25,29 @@ export class GobernadorCuotas extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS app_minuto (
         aplicacion_id TEXT PRIMARY KEY, minuto INTEGER NOT NULL, peticiones INTEGER NOT NULL
       ) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS admin_minuto (minuto INTEGER PRIMARY KEY, peticiones INTEGER NOT NULL);
     `);
   }
 
   reservar(s: SolicitudReserva): ResultadoReserva {
     return this.ctx.storage.transactionSync(() => this.decidir(s));
+  }
+
+  /**
+   * Límite de /admin/v1: una ventana por minuto global, separada de las cuotas
+   * públicas (no consume unidades ni cuenta en el límite global). Cuenta también
+   * los intentos con token erróneo, así frena la fuerza bruta.
+   */
+  admitirAdmin(ahoraMs: number, limitePorMinuto: number): boolean {
+    return this.ctx.storage.transactionSync(() => {
+      const sql = this.ctx.storage.sql;
+      const minuto = Math.floor(ahoraMs / 60_000);
+      sql.exec('DELETE FROM admin_minuto WHERE minuto < ?', minuto);
+      const fila = sql.exec<{ peticiones: number }>('SELECT peticiones FROM admin_minuto WHERE minuto = ?', minuto).toArray()[0];
+      if ((fila?.peticiones ?? 0) >= limitePorMinuto) return false;
+      sql.exec('INSERT INTO admin_minuto (minuto, peticiones) VALUES (?, 1) ON CONFLICT (minuto) DO UPDATE SET peticiones = peticiones + 1', minuto);
+      return true;
+    });
   }
 
   /** Consumo de una aplicación en un día (para exportar agregados y para pruebas). */

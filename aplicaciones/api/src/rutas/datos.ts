@@ -1,9 +1,9 @@
 import { Hono, type Context } from 'hono';
-import type { Metadatos } from '@maninhood/contratos';
+import { parametrosComunes, patronIdServicio, type Metadatos } from '@maninhood/contratos';
 import { responderError } from '../errores.js';
 import { calcularEtag, coincideEtag, proyectar } from '../respuesta.js';
 import { hashClave, tipoDeClave } from '../seguridad/claves.js';
-import { catalogo } from '../servicios/catalogo.js';
+import { implementaciones } from '../servicios/catalogo.js';
 import { esError } from '../servicios/tipos.js';
 import type { ResultadoReserva } from '../dependencias.js';
 import type { Entorno } from '../tipos.js';
@@ -30,7 +30,7 @@ export const rutaDatos = new Hono<Entorno>();
 rutaDatos.options('/:servicio', async (c) => {
   const origen = c.req.header('Origin');
   c.header('Vary', 'Origin');
-  if (!origen || !catalogo.has(c.req.param('servicio'))) return c.body(null, 403);
+  if (!origen || !patronIdServicio.test(c.req.param('servicio'))) return c.body(null, 403);
   try {
     if (!(await c.var.deps.registro.origenRegistrado(origen))) return c.body(null, 403);
   } catch {
@@ -45,8 +45,8 @@ rutaDatos.options('/:servicio', async (c) => {
 
 rutaDatos.get('/:servicio', async (c) => {
   const slug = c.req.param('servicio');
-  const servicio = catalogo.get(slug);
-  if (!servicio) return responderError(c, 404, 'SERVICIO_NO_ENCONTRADO', 'El servicio solicitado no existe.');
+  const noEncontrado = () => responderError(c, 404, 'SERVICIO_NO_ENCONTRADO', 'El servicio solicitado no existe.');
+  if (!patronIdServicio.test(slug)) return noEncontrado();
   const error = (estado: Parameters<typeof responderError>[1], codigo: Parameters<typeof responderError>[2], mensaje: string) =>
     responderError(c, estado, codigo, mensaje, slug);
 
@@ -75,6 +75,12 @@ rutaDatos.get('/:servicio', async (c) => {
   const caducada = autorizacion?.expiraEn != null && Date.parse(autorizacion.expiraEn) <= ahora.getTime();
   if (!autorizacion || !autorizacion.claveActiva || !autorizacion.aplicacionActiva || caducada) return claveNoValida();
 
+  // La ficha decide si el servicio existe para el público: en borrador o en
+  // pruebas no se anuncia (404); pausado responde 503 tras validar parámetros.
+  const { ficha } = autorizacion;
+  const servicio = ficha ? implementaciones.get(ficha.contrato) : undefined;
+  if (!ficha || !servicio || ficha.ciclo === 'borrador' || ficha.ciclo === 'en_pruebas') return noEncontrado();
+
   // 3. Permisos y origen. Las claves públicas exigen un Origin registrado; con él
   // se habilita CORS solo para ese origen. Las privadas no reciben CORS: no son para navegador.
   if (!autorizacion.servicioPermitido) return error(403, 'SERVICIO_NO_AUTORIZADO', 'La clave no tiene acceso a este servicio.');
@@ -89,6 +95,10 @@ rutaDatos.get('/:servicio', async (c) => {
   if (new Set(pares.map(([nombre]) => nombre)).size !== pares.length) {
     return error(400, 'PARAMETRO_NO_VALIDO', 'Hay parámetros repetidos.');
   }
+  // Solo los filtros habilitados en la ficha (más los comunes que admita el contrato).
+  const habilitados = new Set<string>([...ficha.filtros, ...parametrosComunes]);
+  const deshabilitado = pares.find(([nombre]) => !habilitados.has(nombre));
+  if (deshabilitado) return error(400, 'PARAMETRO_NO_VALIDO', `Parámetro no válido o no admitido: ${deshabilitado[0]}.`);
   const analizada = servicio.esquemaConsulta.safeParse(Object.fromEntries(pares));
   if (!analizada.success) {
     const problema = analizada.error.issues[0];
@@ -99,14 +109,14 @@ rutaDatos.get('/:servicio', async (c) => {
   const invalida = servicio.validar?.(consulta);
   if (invalida) return error(invalida.estado, invalida.codigo, invalida.mensaje);
 
-  if (autorizacion.estadoServicio !== 'activo') return error(503, 'SERVICIO_SUSPENDIDO', 'El servicio no está disponible temporalmente.');
+  if (ficha.ciclo !== 'publicado') return error(503, 'SERVICIO_SUSPENDIDO', 'El servicio no está disponible temporalmente.');
 
   // 5. Reserva atómica de cuota ANTES de leer datos. Si el gobernador falla, no se sirve.
   let reserva: ResultadoReserva;
   try {
     reserva = await deps.gobernador.reservar({
       aplicacionId: autorizacion.aplicacionId,
-      unidades: servicio.unidades,
+      unidades: ficha.unidades,
       publica: autorizacion.tipo === 'publica',
       ahoraMs: ahora.getTime(),
       limiteGlobal: deps.limiteGlobalDiario,
@@ -131,7 +141,7 @@ rutaDatos.get('/:servicio', async (c) => {
   }
 
   // 6. Datos: instantánea o cálculo local; nunca un proveedor externo.
-  const resultado = await servicio.resolver(consulta, deps);
+  const resultado = await servicio.resolver(consulta, deps, slug);
   if (esError(resultado)) return error(resultado.estado, resultado.codigo, resultado.mensaje);
 
   const metadatos: Metadatos = { servicio: slug, version: '1', ...resultado.metadatos };

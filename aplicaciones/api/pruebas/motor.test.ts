@@ -1,0 +1,279 @@
+import { env } from 'cloudflare:workers';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  CLAVE_MANIFIESTO,
+  esquemaDatosNoticias,
+  esquemaRespuestaExito,
+  fichasIniciales,
+  type FichaServicio,
+  type InstantaneaNoticias,
+} from '@maninhood/contratos';
+import { listarFichas } from '../src/motor/fichas-d1.js';
+import { ORIGEN_PORTAL, SECRETO_ADMIN_PRUEBAS, appCon, crearAplicacion, pedir, recolectorFalso } from './ayudantes.js';
+
+const app = appCon();
+const admin = (ruta: string, opciones: { metodo?: string; cuerpo?: unknown; token?: string | null; origen?: string; aplicacion?: { fetch: typeof app.fetch } } = {}) =>
+  pedir(`/admin/v1${ruta}`, {
+    metodo: opciones.metodo ?? 'GET',
+    aplicacion: opciones.aplicacion ?? app,
+    cabeceras: {
+      ...(opciones.token !== null && { Authorization: `Bearer ${opciones.token ?? SECRETO_ADMIN_PRUEBAS}` }),
+      ...(opciones.cuerpo !== undefined && { 'Content-Type': 'application/json' }),
+    },
+    ...(opciones.origen && { origen: opciones.origen }),
+    ...(opciones.cuerpo !== undefined && { cuerpo: JSON.stringify(opciones.cuerpo) }),
+  });
+const ciclo = (id: string, destino: string) => admin(`/servicios/${id}/ciclo`, { metodo: 'POST', cuerpo: { destino } });
+
+let clave = '';
+beforeAll(async () => {
+  ({ clave } = await crearAplicacion({ limiteDiario: 1000, servicios: ['hora', 'efemerides', 'divisas', 'noticias'] }));
+});
+
+describe('fichas de servicio', () => {
+  it('la migración deja en D1 exactamente las fichas iniciales del contrato', async () => {
+    const enD1 = (await listarFichas(env.REGISTRO_D1)).map(({ actualizadoEn, ...f }) => f);
+    const esperadas = [...fichasIniciales].sort((a, b) => a.id.localeCompare(b.id));
+    expect(enD1).toEqual(esperadas);
+  });
+});
+
+describe('/admin/v1: autenticación', () => {
+  it('sin token o con token erróneo → 401, sin revelar nada', async () => {
+    expect((await admin('/servicios', { token: null })).status).toBe(401);
+    const r = await admin('/servicios', { token: 'x'.repeat(40) });
+    expect(r.status).toBe(401);
+    expect(await r.json()).toMatchObject({ exito: false, error: { codigo: 'TOKEN_NO_VALIDO' } });
+  });
+
+  it('origen ajeno al portal → 403; preflight del portal → 204 con CORS exacto', async () => {
+    expect((await admin('/servicios', { origen: 'https://malicioso.example' })).status).toBe(403);
+    const pre = await admin('/servicios', { metodo: 'OPTIONS', token: null, origen: ORIGEN_PORTAL });
+    expect(pre.status).toBe(204);
+    expect(pre.headers.get('Access-Control-Allow-Origin')).toBe(ORIGEN_PORTAL);
+    expect(pre.headers.get('Access-Control-Allow-Headers')).toContain('Authorization');
+  });
+
+  it('sin SECRETO_ADMIN configurado → 503 (nunca acceso libre)', async () => {
+    const sinSecreto = appCon({ secretoAdmin: undefined });
+    expect((await admin('/servicios', { aplicacion: sinSecreto })).status).toBe(503);
+  });
+
+  it('límite por minuto → 429 con Retry-After', async () => {
+    const limitada = appCon({ gobernador: { reservar: () => Promise.reject(new Error('no')), admitirAdmin: async () => false } });
+    const r = await admin('/servicios', { aplicacion: limitada });
+    expect(r.status).toBe(429);
+    expect(r.headers.get('Retry-After')).toBe('60');
+  });
+
+  it('no usa claves ni cuotas públicas: una clave de API no abre la administración', async () => {
+    const r = await pedir('/admin/v1/servicios', { clave, aplicacion: app });
+    expect(r.status).toBe(401);
+  });
+});
+
+describe('ciclo de vida desde la administración', () => {
+  beforeEach(async () => {
+    await env.REGISTRO_D1.exec("UPDATE fichas_servicio SET ciclo = 'en_pruebas' WHERE id IN ('efemerides', 'divisas'); DELETE FROM eventos_auditoria;");
+  });
+
+  it('borrador no salta a publicado; en pruebas sí; queda auditado y se sirve por /v1', async () => {
+    expect(await (await ciclo('frases', 'publicado')).json()).toMatchObject({ error: { codigo: 'TRANSICION_NO_PERMITIDA' } });
+    expect(await (await ciclo('frases', 'en_pruebas')).json()).toMatchObject({ error: { mensaje: 'El contrato de la ficha no está implementado todavía.' } });
+
+    expect((await pedir('/v1/divisas', { clave, aplicacion: app })).status).toBe(404);
+    const r = await ciclo('divisas', 'publicado');
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ datos: { ciclo: 'publicado', transiciones: ['pausado'] } });
+    // Ya publicado: sin instantánea devuelve 503 de datos, no 404.
+    expect(await (await pedir('/v1/divisas', { clave, aplicacion: app })).json()).toMatchObject({ error: { codigo: 'DATOS_NO_DISPONIBLES' } });
+
+    expect((await ciclo('divisas', 'pausado')).status).toBe(200);
+    expect(await (await pedir('/v1/divisas', { clave, aplicacion: app })).json()).toMatchObject({ error: { codigo: 'SERVICIO_SUSPENDIDO' } });
+
+    const auditoria = await env.REGISTRO_D1.prepare("SELECT actor_id, tipo, objeto_id, detalles_sanitizados FROM eventos_auditoria WHERE tipo = 'servicio.ciclo' ORDER BY fecha").all();
+    expect(auditoria.results).toEqual([
+      { actor_id: 'operador-secreto', tipo: 'servicio.ciclo', objeto_id: 'divisas', detalles_sanitizados: '{"desde":"en_pruebas","hasta":"publicado"}' },
+      { actor_id: 'operador-secreto', tipo: 'servicio.ciclo', objeto_id: 'divisas', detalles_sanitizados: '{"desde":"publicado","hasta":"pausado"}' },
+    ]);
+  });
+
+  it('fuente externa sin aprobar solo se publica marcada como datos de prueba', async () => {
+    const ficha = (await (await admin('/servicios/divisas')).json<{ datos: FichaServicio }>()).datos;
+    const { id, ciclo: _c, actualizadoEn, ...datos } = ficha as FichaServicio & Record<string, unknown>;
+    const sinMarca = { ...Object.fromEntries(Object.entries(datos).filter(([k]) => !['contratoRegistrado', 'filtrosDisponibles', 'transiciones'].includes(k))), datosDePrueba: false };
+    expect((await admin('/servicios/divisas', { metodo: 'PUT', cuerpo: sinMarca })).status).toBe(200);
+    expect(await (await ciclo('divisas', 'publicado')).json()).toMatchObject({ error: { mensaje: 'Fuente externa sin aprobar: solo puede publicarse marcada como datos de prueba.' } });
+    expect((await admin('/servicios/divisas', { metodo: 'PUT', cuerpo: { ...sinMarca, datosDePrueba: true } })).status).toBe(200);
+  });
+
+  it('valida la ficha: filtros fuera del contrato → 422; campos inválidos → 422 con detalle', async () => {
+    const ficha = (await (await admin('/servicios/hora')).json<{ datos: Record<string, unknown> }>()).datos;
+    const datos = Object.fromEntries(Object.entries(ficha).filter(([k]) => !['id', 'ciclo', 'actualizadoEn', 'contratoRegistrado', 'filtrosDisponibles', 'transiciones'].includes(k)));
+    expect(await (await admin('/servicios/hora', { metodo: 'PUT', cuerpo: { ...datos, filtros: ['zonas', 'inventado'] } })).json()).toMatchObject({ error: { codigo: 'FILTRO_NO_ADMITIDO' } });
+    const r = await admin('/servicios/hora', { metodo: 'PUT', cuerpo: { ...datos, nombre: '' } });
+    expect(r.status).toBe(422);
+    expect(await r.json()).toMatchObject({ error: { detalles: [{ campo: 'nombre' }] } });
+  });
+
+  it('el catálogo público y el OpenAPI salen del manifiesto: solo lo publicado', async () => {
+    await ciclo('efemerides', 'publicado');
+    const catalogo = await (await pedir('/catalogo', { aplicacion: app })).json<{ datos: { id: string; estado: string }[] }>();
+    const porId = Object.fromEntries(catalogo.datos.map((s) => [s.id, s.estado]));
+    expect(porId).toMatchObject({ hora: 'disponible', efemerides: 'datos-de-prueba', noticias: 'proximamente', horoscopo: 'proximamente' });
+    expect(porId['divisas']).toBeUndefined(); // en pruebas y no «próximamente»
+    expect(porId['frases']).toBeUndefined(); // oculto
+
+    const doc = await (await pedir('/openapi.json', { aplicacion: app })).json<{ paths: Record<string, unknown> }>();
+    expect(Object.keys(doc.paths).sort()).toEqual(['/estado', '/v1/efemerides', '/v1/hora']);
+    expect(await env.DATOS_KV.get(CLAVE_MANIFIESTO)).not.toBeNull();
+  });
+});
+
+// --- Noticias ----------------------------------------------------------------
+
+const fuenteEjemplo = { id: 'ejemplo-cuba', nombre: 'Ejemplo Cuba', enlace: 'https://ejemplo-cuba.maninhood.test/' };
+const noticia = (n: number, cambios: Record<string, unknown> = {}) => ({
+  id: n.toString(16).padStart(16, '0'),
+  titulo: `Ejemplo: titular ${n}`,
+  resumen: n % 2 ? `Resumen de ejemplo con béisbol ${n}` : null,
+  enlace: `https://ejemplo-cuba.maninhood.test/${n}`,
+  fuente: fuenteEjemplo,
+  fechaPublicacion: new Date(Date.now() - n * 3_600_000).toISOString(),
+  categorias: ['cuba'],
+  etiquetas: [],
+  idioma: 'es',
+  imagen: null,
+  ...cambios,
+});
+
+function edicion(segmento: string, datos: unknown[]): InstantaneaNoticias {
+  const ahora = Date.now();
+  return {
+    version: 1,
+    servicio: 'noticias',
+    segmento,
+    versionDatos: `edicion-prueba-${segmento}`,
+    fechaActualizacion: new Date(ahora).toISOString(),
+    fechaCaducidad: new Date(ahora + 3 * 3_600_000).toISOString(),
+    fechaLimite: new Date(ahora + 24 * 3_600_000).toISOString(),
+    esFixture: true,
+    fuentes: [{ nombre: 'Ejemplo Cuba', enlace: 'https://ejemplo-cuba.maninhood.test/', atribucion: 'Fixture de prueba' }],
+    datos: datos as InstantaneaNoticias['datos'],
+  };
+}
+
+describe('/v1/noticias', () => {
+  beforeAll(async () => {
+    await env.REGISTRO_D1.prepare("UPDATE fichas_servicio SET ciclo = 'publicado' WHERE id = 'noticias'").run();
+    await env.DATOS_KV.put(
+      'datos:1:noticias:portada',
+      JSON.stringify(edicion('portada', [noticia(1), noticia(2, { fuente: { ...fuenteEjemplo, id: 'otra' } }), noticia(3, { etiquetas: ['beisbol'], categorias: ['deportes'] })])),
+    );
+    await env.DATOS_KV.put('datos:1:noticias:deportes', JSON.stringify(edicion('deportes', [noticia(3, { etiquetas: ['beisbol'], categorias: ['deportes'] })])));
+  });
+
+  it('sirve la portada con atribución, frescura y aviso de datos de prueba', async () => {
+    const r = await pedir('/v1/noticias', { clave, aplicacion: app });
+    expect(r.status).toBe(200);
+    const cuerpo = esquemaRespuestaExito(esquemaDatosNoticias).parse(await r.json());
+    expect(cuerpo.datos).toHaveLength(3);
+    expect(cuerpo.datos[0]).toMatchObject({ fuente: fuenteEjemplo, enlace: 'https://ejemplo-cuba.maninhood.test/1' });
+    expect(cuerpo.datos[0]?.frescura).toBeGreaterThan(0.9);
+    expect(cuerpo.metadatos.advertencias).toContain('Datos de prueba (fixture), sin validez real.');
+  });
+
+  it.each([
+    ['?categoria=deportes', 1],
+    ['?fuente=otra', 1],
+    ['?etiqueta=beisbol', 1],
+    ['?q=BEISBOL', 2],
+    [`?fecha=${new Date().toISOString().slice(0, 10)}`, -1],
+    ['?cantidad=1', 1],
+  ])('filtro %s', async (consulta, esperadas) => {
+    const cuerpo = await (await pedir(`/v1/noticias${consulta}`, { clave, aplicacion: app })).json<{ datos: unknown[] }>();
+    if (esperadas >= 0) expect(cuerpo.datos).toHaveLength(esperadas);
+    else expect(cuerpo.datos.length).toBeGreaterThan(0);
+  });
+
+  it('campos proyecta y conserva id y enlace', async () => {
+    const cuerpo = await (await pedir('/v1/noticias?campos=titulo', { clave, aplicacion: app })).json<{ datos: object[] }>();
+    expect(Object.keys(cuerpo.datos[0] ?? {}).sort()).toEqual(['enlace', 'id', 'titulo']);
+  });
+
+  it('un filtro deshabilitado en la ficha → 400 aunque el contrato lo admita', async () => {
+    await env.REGISTRO_D1.prepare(`UPDATE fichas_servicio SET filtros_json = '["categoria"]' WHERE id = 'noticias'`).run();
+    const r = await pedir('/v1/noticias?q=hola', { clave, aplicacion: app });
+    expect(r.status).toBe(400);
+    expect(await r.json()).toMatchObject({ error: { codigo: 'PARAMETRO_NO_VALIDO' } });
+    await env.REGISTRO_D1.prepare(`UPDATE fichas_servicio SET filtros_json = '["categoria","fuente","etiqueta","fecha","q"]' WHERE id = 'noticias'`).run();
+  });
+
+  it('categoría sin edición publicada → 503', async () => {
+    expect((await pedir('/v1/noticias?categoria=salud', { clave, aplicacion: app })).status).toBe(503);
+  });
+});
+
+describe('/admin/v1: fuentes y reglas', () => {
+  const datosFuente = {
+    nombre: 'Medio de ejemplo',
+    editor: 'Editor de ejemplo',
+    urlFeed: 'https://medio.example/feed.xml',
+    urlSitio: 'https://medio.example/',
+    urlTerminos: null,
+    formato: 'auto',
+    idioma: 'es',
+    categorias: ['cuba'],
+    etiquetas: [],
+    usoPermitido: 'titular_enlace',
+    permiteImagen: false,
+    frecuenciaMinutos: 60,
+    notasTerminos: '',
+  };
+
+  it('las candidatas sembradas están todas pendientes', async () => {
+    const { datos } = await (await admin('/fuentes')).json<{ datos: { estado: string }[] }>();
+    expect(datos.length).toBeGreaterThan(10);
+    expect(new Set(datos.map((f) => f.estado))).toEqual(new Set(['pendiente']));
+  });
+
+  it('rechaza URLs peligrosas (IP, localhost, http, puerto) al registrar', async () => {
+    for (const urlFeed of ['https://127.0.0.1/feed', 'https://localhost/feed', 'http://medio.example/feed', 'https://medio.example:8443/feed', 'https://intranet.local/feed']) {
+      const r = await admin('/fuentes', { metodo: 'POST', cuerpo: { id: 'peligrosa', datos: { ...datosFuente, urlFeed } } });
+      expect(r.status, urlFeed).toBe(422);
+    }
+  });
+
+  it('alta pendiente; aprobar exige términos revisados; editar la URL la devuelve a pendiente', async () => {
+    expect((await admin('/fuentes', { metodo: 'POST', cuerpo: { id: 'medio-ejemplo', datos: datosFuente } })).status).toBe(201);
+    expect(await (await admin('/fuentes/medio-ejemplo/estado', { metodo: 'POST', cuerpo: { estado: 'aprobado' } })).json()).toMatchObject({ error: { codigo: 'TERMINOS_SIN_REVISAR' } });
+    const conTerminos = { ...datosFuente, urlTerminos: 'https://medio.example/terminos', notasTerminos: 'Permite titular y enlace con atribución (revisado).' };
+    await admin('/fuentes/medio-ejemplo', { metodo: 'PUT', cuerpo: conTerminos });
+    expect(await (await admin('/fuentes/medio-ejemplo/estado', { metodo: 'POST', cuerpo: { estado: 'aprobado' } })).json()).toMatchObject({ datos: { estado: 'aprobado' } });
+    const editada = await (await admin('/fuentes/medio-ejemplo', { metodo: 'PUT', cuerpo: { ...conTerminos, urlFeed: 'https://medio.example/otro.xml' } })).json();
+    expect(editada).toMatchObject({ datos: { estado: 'pendiente', robots: 'sin_comprobar' } });
+  });
+
+  it('«probar» delega en el recolector y queda auditado; si no responde → 502', async () => {
+    const { cliente, llamadas } = recolectorFalso({ exito: true, datos: { resultado: 'correcta' } });
+    const conRecolector = appCon({ recolector: cliente });
+    const r = await admin('/fuentes/cibercuba/probar', { metodo: 'POST', aplicacion: conRecolector });
+    expect(await r.json()).toEqual({ exito: true, datos: { resultado: 'correcta' } });
+    expect(llamadas).toEqual([{ accion: 'probar-fuente', cuerpo: { fuenteId: 'cibercuba' } }]);
+    const caido = appCon({ recolector: { ejecutar: () => Promise.reject(new Error('sin binding')) } });
+    expect((await admin('/fuentes/cibercuba/probar', { metodo: 'POST', aplicacion: caido })).status).toBe(502);
+    const evento = await env.REGISTRO_D1.prepare("SELECT COUNT(*) AS n FROM eventos_auditoria WHERE tipo = 'fuente.probar'").first();
+    expect(evento).toEqual({ n: 2 });
+  });
+
+  it('reglas: alta, edición, borrado y validación (sin expresiones regulares libres)', async () => {
+    const regla = { tipo: 'palabra', valor: 'serie del caribe|caribe*', categoria: 'deportes', etiqueta: 'beisbol', peso: 3, activa: true };
+    const creada = await (await admin('/reglas', { metodo: 'POST', cuerpo: regla })).json<{ datos: { id: string } }>();
+    expect(creada.datos.id).toMatch(/^r-/);
+    expect((await admin(`/reglas/${creada.datos.id}`, { metodo: 'PUT', cuerpo: { ...regla, peso: 5 } })).status).toBe(200);
+    expect((await admin('/reglas', { metodo: 'POST', cuerpo: { ...regla, valor: '(a+)+$' } })).status).toBe(422);
+    expect((await admin('/reglas', { metodo: 'POST', cuerpo: { ...regla, categoria: null } })).status).toBe(422);
+    expect((await admin(`/reglas/${creada.datos.id}`, { metodo: 'DELETE' })).status).toBe(200);
+    expect((await admin(`/reglas/${creada.datos.id}`, { metodo: 'DELETE' })).status).toBe(404);
+  });
+});

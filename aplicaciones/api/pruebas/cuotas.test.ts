@@ -1,9 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { crearApp } from '../src/aplicacion.js';
-import { instantaneasKv } from '../src/almacenamiento/instantaneas-kv.js';
-import { registroD1 } from '../src/seguridad/registro-d1.js';
-import { ORIGEN_OK, crearAplicacion, pedir } from './ayudantes.js';
+import { ORIGEN_OK, appCon, crearAplicacion, pedir } from './ayudantes.js';
 
 const RUTA = '/v1/hora?zonas=UTC';
 
@@ -46,14 +43,7 @@ describe('gobernador de cuotas', () => {
 
   it('T05: límite global agotado → 429 LIMITE_GLOBAL sin fallback', async () => {
     const { clave } = await crearAplicacion();
-    const sinCapacidad = crearApp((e) => ({
-      registro: registroD1(e.REGISTRO_D1),
-      gobernador: e.CUOTAS_DO.getByName('global-agotado'),
-      instantaneas: instantaneasKv(e.DATOS_KV),
-      reloj: { ahora: () => new Date() },
-      secretoClaves: e.SECRETO_CLAVES,
-      limiteGlobalDiario: 0,
-    }));
+    const sinCapacidad = appCon({ gobernador: env.CUOTAS_DO.getByName('global-agotado'), limiteGlobalDiario: 0 });
     const r = await pedir(RUTA, { clave, aplicacion: sinCapacidad });
     expect(r.status).toBe(429);
     expect(await r.json()).toMatchObject({ error: { codigo: 'LIMITE_GLOBAL' } });
@@ -62,7 +52,7 @@ describe('gobernador de cuotas', () => {
   it('T12: 304 con ETag idéntico y clave válida, consumiendo cuota', async () => {
     const { clave, aplicacionId } = await crearAplicacion();
     const ruta = '/v1/efemerides?dia=22&mes=7';
-    await env.REGISTRO_D1.prepare("UPDATE servicios SET estado = 'activo' WHERE id = 'efemerides'").run();
+    await env.REGISTRO_D1.prepare("UPDATE fichas_servicio SET ciclo = 'publicado' WHERE id = 'efemerides'").run();
     await env.DATOS_KV.put('datos:1:efemerides:07-22', JSON.stringify((await import('../../../pruebas/fixtures/efemerides/fixture-07-22.json')).default));
     const etag = (await pedir(ruta, { clave })).headers.get('ETag') ?? '';
     const r = await pedir(ruta, { clave, cabeceras: { 'If-None-Match': etag } });

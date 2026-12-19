@@ -1,0 +1,33 @@
+import type { z } from 'zod';
+import type { CodigoError } from '../errores.ts';
+import { esquemaConsultaDivisas, esquemaDatosDivisas } from '../servicios/divisas.ts';
+import { esquemaConsultaEfemerides, esquemaDatosEfemerides } from '../servicios/efemerides.ts';
+import { esquemaConsultaHora, esquemaDatosHora } from '../servicios/hora.ts';
+import { esquemaConsultaNoticias, esquemaDatosNoticias } from '../servicios/noticias.ts';
+
+/**
+ * Contratos implementados en código. Una ficha referencia uno por su id; sin
+ * contrato registrado la ficha puede existir como borrador, pero no pasar a pruebas.
+ */
+export interface ContratoServicio {
+  consulta: z.ZodObject;
+  datos: z.ZodType;
+  errores422: CodigoError[];
+}
+
+/** Parámetros siempre disponibles cuando el contrato los admite (no son «filtros»). */
+export const parametrosComunes = ['campos', 'cantidad', 'pagina'] as const;
+
+export const contratosServicio: Readonly<Record<string, ContratoServicio>> = {
+  hora: { consulta: esquemaConsultaHora, datos: esquemaDatosHora, errores422: ['ZONA_NO_ADMITIDA'] },
+  efemerides: { consulta: esquemaConsultaEfemerides, datos: esquemaDatosEfemerides, errores422: ['FECHA_NO_ADMITIDA'] },
+  divisas: { consulta: esquemaConsultaDivisas, datos: esquemaDatosDivisas, errores422: ['MONEDA_NO_ADMITIDA'] },
+  noticias: { consulta: esquemaConsultaNoticias, datos: esquemaDatosNoticias, errores422: [] },
+};
+
+/** Filtros que un contrato ofrece (sus parámetros menos los comunes). */
+export function filtrosDelContrato(id: string): string[] {
+  const contrato = contratosServicio[id];
+  if (!contrato) return [];
+  return Object.keys(contrato.consulta.shape).filter((p) => !(parametrosComunes as readonly string[]).includes(p));
+}

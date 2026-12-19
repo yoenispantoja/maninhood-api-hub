@@ -1,24 +1,8 @@
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { crearApp } from '../src/aplicacion.js';
-import type { Dependencias } from '../src/dependencias.js';
-import { instantaneasKv } from '../src/almacenamiento/instantaneas-kv.js';
-import { registroD1 } from '../src/seguridad/registro-d1.js';
-import { activarServicio, crearAplicacion, guardarEfemerides, pedir } from './ayudantes.js';
+import { activarServicio, appCon, crearAplicacion, guardarEfemerides, pedir } from './ayudantes.js';
 
 const RUTA = '/v1/efemerides?dia=22&mes=7';
-
-function appCon(cambios: Partial<Dependencias>) {
-  return crearApp((e) => ({
-    registro: registroD1(e.REGISTRO_D1),
-    gobernador: e.CUOTAS_DO.getByName('central'),
-    instantaneas: instantaneasKv(e.DATOS_KV),
-    reloj: { ahora: () => new Date() },
-    secretoClaves: e.SECRETO_CLAVES,
-    limiteGlobalDiario: 5000,
-    ...cambios,
-  }));
-}
 
 beforeAll(async () => {
   await activarServicio('efemerides');
@@ -43,7 +27,7 @@ describe('T06: fail-closed', () => {
   it('gobernador no disponible → 503 y no se leen datos', async () => {
     const { clave } = await crearAplicacion();
     const leer = vi.fn();
-    const app = appCon({ gobernador: { reservar: () => Promise.reject(new Error('DO caído')) }, instantaneas: { leer } });
+    const app = appCon({ gobernador: { reservar: () => Promise.reject(new Error('DO caído')), admitirAdmin: () => Promise.reject(new Error('DO caído')) }, instantaneas: { leer } });
     const r = await pedir(RUTA, { clave, aplicacion: app });
     expect(r.status).toBe(503);
     expect(leer).not.toHaveBeenCalled();
@@ -109,9 +93,20 @@ describe('frescura de instantáneas', () => {
     expect((await pedir('/v1/efemerides?dia=1&mes=1', { clave })).status).toBe(503);
   });
 
-  it('servicio pendiente o suspendido en D1 → 503 SERVICIO_SUSPENDIDO', async () => {
+  it('ficha en pruebas o borrador → 404 sin anunciar el servicio', async () => {
     const { clave } = await crearAplicacion();
-    await activarServicio('efemerides', 'suspendido');
+    for (const ciclo of ['en_pruebas', 'borrador']) {
+      await activarServicio('efemerides', ciclo);
+      const r = await pedir(RUTA, { clave });
+      expect(r.status).toBe(404);
+      expect(await r.json()).toMatchObject({ error: { codigo: 'SERVICIO_NO_ENCONTRADO' } });
+    }
+    await activarServicio('efemerides');
+  });
+
+  it('ficha pausada → 503 SERVICIO_SUSPENDIDO', async () => {
+    const { clave } = await crearAplicacion();
+    await activarServicio('efemerides', 'pausado');
     const r = await pedir(RUTA, { clave });
     expect(r.status).toBe(503);
     expect(await r.json()).toMatchObject({ error: { codigo: 'SERVICIO_SUSPENDIDO' } });

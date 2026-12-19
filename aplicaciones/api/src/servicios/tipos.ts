@@ -14,17 +14,18 @@ export interface ResultadoDatos {
 }
 
 /**
- * Contrato interno de un servicio de /v1. validar() corre ANTES de reservar
- * cuota (rechazos baratos); resolver() solo tras reservarla, y nunca llama a
- * proveedores externos: lee instantáneas o calcula en local.
+ * Implementación en código de un contrato de /v1. La ficha (D1) decide si el
+ * servicio está publicado, sus filtros y sus unidades; esto solo sabe validar y
+ * resolver. validar() corre ANTES de reservar cuota (rechazos baratos);
+ * resolver() solo tras reservarla, y nunca llama a proveedores externos: lee
+ * instantáneas o calcula en local.
  */
 export interface DefinicionServicio<C extends { campos?: readonly string[] | undefined }> {
-  slug: string;
-  unidades: number;
+  contrato: string;
   camposMinimos: readonly string[];
   esquemaConsulta: z.ZodType<C>;
   validar?(consulta: C): ErrorServicio | null;
-  resolver(consulta: C, deps: Dependencias): Promise<ResultadoDatos | ErrorServicio>;
+  resolver(consulta: C, deps: Dependencias, servicio: string): Promise<ResultadoDatos | ErrorServicio>;
 }
 
 export function esError(valor: ResultadoDatos | ErrorServicio): valor is ErrorServicio {

@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-// Documento generado en build por `npm run documentacion:generar` (una prueba vigila que no diverja).
-import openapi from '../../../documentacion/openapi.json';
 import { responderError } from './errores.js';
+import { rutaAdmin } from './rutas/admin/index.js';
+import { rutaCatalogo } from './rutas/catalogo.js';
 import { rutaDatos } from './rutas/datos.js';
 import { rutaEstado } from './rutas/estado.js';
 import type { Entorno, FabricaDependencias } from './tipos.js';
@@ -23,9 +23,12 @@ export function crearApp(fabrica: FabricaDependencias) {
   // Rutas públicas sin datos protegidos: legibles desde cualquier origen (portal, docs).
   app.use('/estado', cors({ origin: '*', allowMethods: ['GET'] }));
   app.use('/openapi.json', cors({ origin: '*', allowMethods: ['GET'] }));
+  app.use('/catalogo', cors({ origin: '*', allowMethods: ['GET'] }));
   app.route('/estado', rutaEstado);
-  app.get('/openapi.json', (c) => c.json(openapi));
+  app.route('/', rutaCatalogo);
   app.route('/v1', rutaDatos);
+  // Administración: fuera de /v1, sin cuotas públicas, con su propio secreto y CORS.
+  app.route('/admin/v1', rutaAdmin);
 
   app.notFound((c) => responderError(c, 404, 'RECURSO_NO_ENCONTRADO', 'El recurso solicitado no existe.'));
 

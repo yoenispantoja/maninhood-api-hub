@@ -52,8 +52,7 @@ export function horaEnZona(instante: Date, zona: string): HoraZona {
 }
 
 export const servicioHora: DefinicionServicio<ConsultaHora> = {
-  slug: 'hora',
-  unidades: 1,
+  contrato: 'hora',
   camposMinimos: ['zona'],
   esquemaConsulta: esquemaConsultaHora,
   validar(consulta) {

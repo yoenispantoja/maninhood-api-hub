@@ -9,8 +9,7 @@ type ConsultaEfemerides = z.output<typeof esquemaConsultaEfemerides>;
 const SIN_DATOS: ErrorServicio = { estado: 503, codigo: 'DATOS_NO_DISPONIBLES', mensaje: 'No hay datos disponibles para esta consulta.' };
 
 export const servicioEfemerides: DefinicionServicio<ConsultaEfemerides> = {
-  slug: 'efemerides',
-  unidades: 1,
+  contrato: 'efemerides',
   camposMinimos: ['anio'],
   esquemaConsulta: esquemaConsultaEfemerides,
   validar({ dia, mes }) {
@@ -18,9 +17,9 @@ export const servicioEfemerides: DefinicionServicio<ConsultaEfemerides> = {
     const fecha = new Date(Date.UTC(2024, mes - 1, dia));
     return fecha.getUTCMonth() === mes - 1 ? null : { estado: 422, codigo: 'FECHA_NO_ADMITIDA', mensaje: 'Ese día no existe en el mes indicado.' };
   },
-  async resolver(consulta, { instantaneas, reloj }) {
+  async resolver(consulta, { instantaneas, reloj }, servicio) {
     const segmento = `${String(consulta.mes).padStart(2, '0')}-${String(consulta.dia).padStart(2, '0')}`;
-    const bruta = await instantaneas.leer(claveInstantanea('efemerides', segmento));
+    const bruta = await instantaneas.leer(claveInstantanea(servicio, segmento));
     if (bruta === null) return SIN_DATOS;
     const analizada = esquemaInstantaneaEfemerides.safeParse(bruta);
     if (!analizada.success) {
