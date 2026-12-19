@@ -7,7 +7,8 @@ Datos abiertos incluidos en el repositorio ya transformados. Se descargan una so
 | Zonas horarias y país de cada zona (`zone.tab`) | IANA tz database, https://www.iana.org/time-zones | Dominio público | Ninguna | `/v1/hora`, `/v1/hora/zonas` |
 | Nombres de ciudades de referencia de las zonas en español | Unicode CLDR (`cldr-dates-full`, `cldr-localenames-full`), https://github.com/unicode-org/cldr-json | Licencia Unicode v3 (uso comercial, copia y modificación libres) | Conservar el aviso de copyright y permiso con las copias | `/v1/hora/zonas` |
 | Ciudades más pobladas y capitales (`cities15000`) | GeoNames, https://www.geonames.org/ | CC BY 4.0 | Citar a GeoNames y enlazar la licencia; cada respuesta lo declara en `metadatos.fuentes` | `ciudad=` de `/v1/hora` |
+| Datos de países (códigos, capital, población, superficie, moneda, idiomas, prefijo, dominio; `countryInfo.txt`) | GeoNames, https://download.geonames.org/export/dump/ | CC BY 4.0 | Citar a GeoNames y enlazar la licencia; cada respuesta lo declara en `metadatos.fuentes` | `/v1/paises` |
 
-Texto de atribución: «Ciudades: GeoNames (CC BY 4.0). Nombres en español: Unicode CLDR.»
+Texto de atribución: «Ciudades: GeoNames (CC BY 4.0). Nombres en español: Unicode CLDR.» Países: «GeoNames (CC BY 4.0). Nombres en español: Unicode CLDR.»
 
 Los datos de GeoNames se ofrecen «tal cual», sin garantía de exactitud. Detalles en `documentacion/fuentes/zonas-horarias.md`.

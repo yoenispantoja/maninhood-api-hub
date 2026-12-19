@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { esquemaDatosEfemerides, esquemaDatosHora, esquemaDatosZonasHora, esquemaRespuestaExito } from '@maninhood/contratos';
+import { esquemaDatosEfemerides, esquemaDatosHora, esquemaDatosPaises, esquemaDatosZonasHora, esquemaRespuestaExito } from '@maninhood/contratos';
 import { horaEnZona } from '../src/servicios/hora.js';
 import { activarServicio, crearAplicacion, guardarEfemerides, pedir } from './ayudantes.js';
 
@@ -7,7 +7,73 @@ let clave = '';
 beforeAll(async () => {
   await activarServicio('efemerides');
   await guardarEfemerides();
-  ({ clave } = await crearAplicacion({ limiteDiario: 1000 }));
+  ({ clave } = await crearAplicacion({ limiteDiario: 1000, servicios: ['hora', 'efemerides', 'divisas', 'paises'] }));
+});
+
+describe('/v1/paises', () => {
+  const listar = async (consulta: string) => esquemaRespuestaExito(esquemaDatosPaises).parse(await (await pedir(`/v1/paises${consulta}`, { clave })).json());
+
+  it('devuelve la ficha completa de un país, con bandera y zonas horarias', async () => {
+    const r = await pedir('/v1/paises?codigo=cu', { clave });
+    expect(r.status).toBe(200);
+    const cuerpo = esquemaRespuestaExito(esquemaDatosPaises).parse(await r.json());
+    expect(cuerpo.datos).toMatchObject([
+      {
+        codigo: 'CU', codigoAlfa3: 'CUB', nombre: 'Cuba', capital: 'La Habana', continente: 'América del Norte', continenteCodigo: 'NA',
+        moneda: 'CUP', prefijoTelefonico: '+53', dominio: '.cu', zonasHorarias: ['America/Havana'], bandera: '🇨🇺',
+      },
+    ]);
+    expect(cuerpo.datos[0]?.idiomas?.[0]).toEqual({ codigo: 'es', nombre: 'español' });
+    expect(cuerpo.datos[0]?.poblacion).toBeGreaterThan(1_000_000);
+    expect(cuerpo.metadatos.fuentes[0]?.nombre).toBe('GeoNames');
+  });
+
+  it('codigo admite varios valores; uno desconocido se avisa sin fallar', async () => {
+    const cuerpo = await listar('?codigo=ES,mx,ZZ&campos=nombre');
+    expect(cuerpo.datos).toEqual([{ codigo: 'ES', nombre: 'España' }, { codigo: 'MX', nombre: 'México' }]);
+    expect(cuerpo.metadatos.advertencias?.[0]).toContain('ZZ');
+  });
+
+  it('continente y q (sin acentos ni mayúsculas) filtran y paginan', async () => {
+    const sur = await listar('?continente=sa&campos=nombre&cantidad=50');
+    expect(sur.datos.map((p) => p.nombre)).toContain('Uruguay');
+    expect(sur.datos.map((p) => p.nombre)).not.toContain('Cuba');
+    expect((await listar('?q=REPUBLICA%20DOMINICANA&campos=codigo')).datos).toEqual([{ codigo: 'DO' }]);
+    expect((await listar('?q=panama&campos=codigo')).datos).toEqual([{ codigo: 'PA' }]);
+    const pagina = await listar('?cantidad=10&campos=codigo');
+    expect(pagina.datos).toHaveLength(10);
+    expect(pagina.metadatos.paginacion?.hayMas).toBe(true);
+    expect((await listar('?cantidad=10&pagina=2&campos=codigo')).datos[0]?.codigo).not.toBe(pagina.datos[0]?.codigo);
+  });
+
+  it('campos limita la respuesta y siempre incluye codigo', async () => {
+    expect((await listar('?codigo=CU&campos=moneda,bandera')).datos).toEqual([{ codigo: 'CU', moneda: 'CUP', bandera: '🇨🇺' }]);
+  });
+
+  it('cuenta una unidad de cuota por petición', async () => {
+    const antes = Number((await pedir('/v1/paises?codigo=CU', { clave })).headers.get('X-Cuota-Restante'));
+    const despues = Number((await pedir('/v1/paises?codigo=CU', { clave })).headers.get('X-Cuota-Restante'));
+    expect(despues).toBe(antes - 1);
+  });
+
+  it.each([
+    '/v1/paises?desconocido=1',
+    '/v1/paises?codigo=ESP',
+    '/v1/paises?codigo=ES&codigo=CU',
+    '/v1/paises?continente=XX',
+    '/v1/paises?q=a',
+    '/v1/paises?campos=inexistente',
+    '/v1/paises?cantidad=0',
+    '/v1/paises?pagina=11',
+  ])('%s → 400', async (ruta) => {
+    const r = await pedir(ruta, { clave });
+    expect(r.status).toBe(400);
+    expect(await r.json()).toMatchObject({ error: { codigo: 'PARAMETRO_NO_VALIDO' } });
+  });
+
+  it('sin clave → 401 antes de leer datos', async () => {
+    expect((await pedir('/v1/paises')).status).toBe(401);
+  });
 });
 
 describe('/v1/hora', () => {

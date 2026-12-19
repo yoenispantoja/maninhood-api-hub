@@ -163,7 +163,7 @@ describe('ciclo de vida desde la administración', () => {
     expect(porId['frases']).toBeUndefined(); // oculto
 
     const doc = await (await pedir('/openapi.json', { aplicacion: app })).json<{ paths: Record<string, unknown> }>();
-    expect(Object.keys(doc.paths).sort()).toEqual(['/estado', '/v1/efemerides', '/v1/hora', '/v1/hora/zonas']);
+    expect(Object.keys(doc.paths).sort()).toEqual(['/estado', '/v1/efemerides', '/v1/hora', '/v1/hora/zonas', '/v1/paises']);
     expect(await env.DATOS_KV.get(CLAVE_MANIFIESTO)).not.toBeNull();
   });
 });
