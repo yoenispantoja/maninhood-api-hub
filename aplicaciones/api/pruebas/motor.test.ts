@@ -273,10 +273,10 @@ describe('/admin/v1: fuentes y reglas', () => {
     notasTerminos: '',
   };
 
-  it('las candidatas sembradas están pendientes salvo Asere (aprobada en la migración 0021)', async () => {
+  it('las candidatas sembradas están pendientes salvo Asere (0021) y las tres que aprobó Yoenis el 21/12/2026 (0047)', async () => {
     const { datos } = await (await admin('/fuentes')).json<{ datos: { id: string; estado: string }[] }>();
     expect(datos.length).toBeGreaterThan(10);
-    expect(datos.filter((f) => f.estado !== 'pendiente').map((f) => [f.id, f.estado])).toEqual([['asere', 'aprobado']]);
+    expect(datos.filter((f) => f.estado !== 'pendiente').map((f) => [f.id, f.estado])).toEqual([['14ymedio', 'aprobado'], ['asere', 'aprobado'], ['cibercuba', 'aprobado'], ['periodico-cubano', 'aprobado']]);
   });
 
   it('rechaza URLs peligrosas (IP, localhost, http, puerto) al registrar', async () => {
@@ -339,7 +339,7 @@ describe('/admin/v1: fuentes y reglas', () => {
   });
 
   it('aprobar las recomendadas: solo asere; con reservas suma las que tienen términos vistos; nunca las no recomendadas; audita y enfría', async () => {
-    await env.REGISTRO_D1.exec("UPDATE fuentes_noticias SET estado = 'pendiente' WHERE id = 'asere'");
+    await env.REGISTRO_D1.exec("UPDATE fuentes_noticias SET estado = 'pendiente' WHERE id IN ('asere', 'cibercuba', '14ymedio', 'periodico-cubano')");
     const estados = async () => Object.fromEntries((await (await admin('/fuentes')).json<{ datos: { id: string; estado: string }[] }>()).datos.map((f) => [f.id, f.estado]));
     const primera = await (await admin('/fuentes/aprobar-recomendadas', { metodo: 'POST', cuerpo: {} })).json<{ datos: { aprobadas: { id: string }[] } }>();
     expect(primera.datos.aprobadas.map((f) => f.id)).toEqual(['asere']);

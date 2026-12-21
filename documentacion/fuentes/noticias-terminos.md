@@ -37,3 +37,18 @@ Uso previsto en el Hub: solo titular, extracto breve (si la fuente lo permite) y
 - Una fuente «no recomendada» exige una confirmación expresa para aprobarse y nunca entra en la aprobación en bloque.
 - La aprobación en bloque incluye las «recomendadas» y, si el operador lo pide, las «con reservas» que tienen una página de términos vista.
 - Cualquier cambio de política invalida esta revisión: repetirla antes de ampliar usos (extracto, imagen) o de monetizar el Hub.
+
+## Decisión de Yoenis (21/12/2026): CiberCuba, 14ymedio y Periódico Cubano aprobadas
+
+Solo titular, crédito y enlace al medio; retirar al momento si lo piden. Los términos no están verificados como licencia: riesgo asumido por el propietario. Registrado en la migración `0047` (idempotente: staging ya las tenía aprobadas) con eventos de auditoría. Con Asere son cuatro fuentes.
+
+## Frescura y presupuesto de escrituras (21/12/2026)
+
+- Lecturas: 4 fuentes cada 120 min = 48/día (+4 de robots). Ver el reparto de las 150 llamadas en `tiempo.md`.
+- Vigencia de una edición: **6 h** (antes 3 h; límite 24 h). Si una lectura no encuentra titulares nuevos, el segmento **no se reescribe** hasta consumir 3/4 de la vigencia (4,5 h): ≤ 12 segmentos × 5,3 = **64 escrituras/día** en el peor caso sin novedades. Los segmentos que sí cambian se escriben en cuanto cambian (≤ 1 por lectura y segmento). Con 250 escrituras/día de presupuesto para todo el proyecto, el tope del recolector (`MAXIMO_ESCRITURAS_DIA`) sigue cortando por seguridad.
+- Antes: vigencia 3 h y reescritura a la mitad = 12 segmentos cada 1,5 h = hasta 192 escrituras/día solo para noticias.
+- La edición solo es «desactualizada» si pasan 6 h sin una edición nueva ni una reescritura: es una señal honesta de que el recolector no funciona.
+
+## Deportes en noticias
+
+La categoría «deportes» salía vacía: las reglas solo conocían béisbol, fútbol y pocos deportes y no reconocían, por ejemplo, «Baseball5». La migración `0047` añade la regla `r-deporte-terminos` (baseball*, softbol, atleta*, deportista*, campeon*, subcampeon*, torneo*, pelota; peso 3). Con 74 titulares reales de staging solo uno era de deportes: la categoría seguirá escasa con estas fuentes. Los resultados y tablas irán en un servicio propio (`/v1/deportes`).

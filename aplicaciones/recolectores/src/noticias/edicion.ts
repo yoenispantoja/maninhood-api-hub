@@ -106,9 +106,11 @@ export async function construirEdicion(
 
 /**
  * Publica cada segmento con una escritura completa. Si los datos no cambiaron
- * solo se reescribe cuando la versión vigente ya consumió media vigencia: así la
- * edición no aparece como desactualizada por falta de novedades (decisión
- * documentada en 05-DATOS-Y-CACHE: «necesidad de actualizar observación»).
+ * solo se reescribe cuando la versión vigente ya consumió tres cuartos de su vigencia: así la
+ * edición no aparece como desactualizada por falta de novedades y las escrituras de KV
+ * (presupuesto: 250 al día para todo el proyecto) se gastan en lo que cambia. Con vigencia de 6 h,
+ * un segmento sin novedades se reescribe cada 4,5 h como mucho (decisión documentada en
+ * 05-DATOS-Y-CACHE: «necesidad de actualizar observación»; cifras en documentacion/fuentes/noticias.md).
  */
 export async function publicarEdicion(kv: KVNamespace, edicion: Edicion, ahora: Date, maximoEscrituras: number): Promise<{ escrituras: number; omitidos: string[] }> {
   let escrituras = 0;
@@ -117,8 +119,9 @@ export async function publicarEdicion(kv: KVNamespace, edicion: Edicion, ahora: 
     const clave = `datos:1:noticias:${segmento}`;
     const actual = await kv.get<{ versionDatos?: string; fechaActualizacion?: string; fechaCaducidad?: string }>(clave, 'json');
     if (actual?.versionDatos === instantanea.versionDatos && actual.fechaActualizacion && actual.fechaCaducidad) {
-      const mitad = (Date.parse(actual.fechaActualizacion) + Date.parse(actual.fechaCaducidad)) / 2;
-      if (ahora.getTime() < mitad) continue;
+      const desde = Date.parse(actual.fechaActualizacion);
+      const limite = desde + 0.75 * (Date.parse(actual.fechaCaducidad) - desde);
+      if (ahora.getTime() < limite) continue;
     }
     if (escrituras >= maximoEscrituras) {
       omitidos.push(segmento);

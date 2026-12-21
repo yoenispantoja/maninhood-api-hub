@@ -43,7 +43,7 @@ describe('tiempo: conversión de MET (función pura)', () => {
 
   it.each([
     ['unidades en Fahrenheit', (d: ReturnType<typeof clon>) => void (d.properties.meta.units.air_temperature = 'fahrenheit'), 'Unidades'],
-    ['modelo de hace más de 24 h', (d: ReturnType<typeof clon>) => void (d.properties.meta.updated_at = '2026-12-18T10:00:00Z'), 'no está actualizado'],
+    ['modelo de hace más de 36 h', (d: ReturnType<typeof clon>) => void (d.properties.meta.updated_at = '2026-12-17T10:00:00Z'), 'no está actualizado'],
     ['modelo del futuro', (d: ReturnType<typeof clon>) => void (d.properties.meta.updated_at = '2026-12-19T16:00:00Z'), 'no está actualizado'],
     ['coordenadas de otra ciudad', (d: ReturnType<typeof clon>) => void (d.geometry.coordinates = [-3.7, 40.4, 0]), 'no corresponde'],
     ['falta una hora de la primera ventana', (d: ReturnType<typeof clon>) => void d.properties.timeseries.splice(5, 1), 'incompleta'],
@@ -104,59 +104,73 @@ describe('tiempo: ejecutor → KV', () => {
     expect(await instantanea()).toBeNull();
   });
 
-  it('aprobada: lee robots + 4 ciudades, publica una instantánea válida y marca la fuente', async () => {
+  it('aprobada: la primera ejecución lee robots + 8 ciudades (tope por ejecución), publica una instantánea válida y marca la fuente', async () => {
     await aprobar();
     const p = proveedor();
     const r = await ejecutarColector(entorno(), colectorTiempo, AHORA, p, { modo: 'ciclo' });
-    expect(r).toMatchObject({ resultado: 'publicada', llamadas: 5, escrituras: 1 });
+    expect(r).toMatchObject({ resultado: 'publicada', llamadas: 9, escrituras: 1 });
     expect(p.peticiones.every((q) => q.cabeceras.get('User-Agent')?.startsWith('ManinHoodApiHub/'))).toBe(true);
     const guardada = esquemaInstantaneaTiempo.parse(await instantanea());
-    expect(guardada.datos.ciudades.map((c) => c.ciudadId)).toEqual(['la-habana-cu', 'madrid-es', 'miami-us', 'montevideo-uy']);
+    expect(guardada.datos.ciudades.map((c) => c.ciudadId)).toEqual(['la-habana-cu', 'pinar-del-rio-cu', 'artemisa-cu', 'san-jose-de-las-lajas-cu', 'matanzas-cu', 'cienfuegos-cu', 'santa-clara-cu', 'sancti-spiritus-cu']);
     expect(guardada.esFixture).toBe(false);
     expect(guardada.fuentes[0]?.atribucion).toContain('CC BY 4.0');
-    expect(guardada.fechaCaducidad).toBe('2026-12-19T20:50:00.000Z'); // modelo 14:50 + 6 h
-    expect(guardada.fechaLimite).toBe('2026-12-20T14:50:00.000Z'); // + 24 h
+    expect(guardada.fechaCaducidad).toBe('2026-12-20T02:50:00.000Z'); // modelo 14:50 + 12 h
+    expect(guardada.fechaLimite).toBe('2026-12-21T02:50:00.000Z'); // + 36 h
   });
 
-  it('respeta Expires: una segunda ejecución dentro de la hora no hace peticiones ni escribe', async () => {
+  it('reparte las 22 ciudades en tandas de 8 (9, 8 y 6 llamadas: robots solo la primera vez) y luego no hace nada hasta las 12 h', async () => {
     await aprobar();
-    await ejecutarColector(entorno(), colectorTiempo, AHORA, proveedor(), { modo: 'manual' });
+    const llamadas: number[] = [];
+    for (const minutos of [0, 60, 120]) {
+      const r = await ejecutarColector(entorno(), colectorTiempo, new Date(AHORA.getTime() + minutos * 60_000), proveedor(), { modo: 'manual' });
+      llamadas.push(r.llamadas);
+    }
+    expect(llamadas).toEqual([9, 8, 6]);
+    expect(esquemaInstantaneaTiempo.parse(await instantanea()).datos.ciudades).toHaveLength(22);
+    // Con todas leídas, ninguna toca hasta pasadas 12 h: ni red ni escritura.
     const p = proveedor();
-    const r = await ejecutarColector(entorno(), colectorTiempo, new Date(AHORA.getTime() + 30 * 60_000), p, { modo: 'manual' });
+    const r = await ejecutarColector(entorno(), colectorTiempo, new Date(AHORA.getTime() + 6 * 3_600_000), p, { modo: 'manual' });
     expect(r).toMatchObject({ resultado: 'sin_cambios', escrituras: 0, llamadas: 0 });
     expect(p.peticiones).toHaveLength(0);
   });
 
-  it('pasada la hora envía If-Modified-Since y un 304 no reescribe KV', async () => {
+  /** Lee las 22 ciudades en tres tandas y devuelve el instante de la última. */
+  async function leerTodas() {
     await aprobar();
-    await ejecutarColector(entorno(), colectorTiempo, AHORA, proveedor(), { modo: 'manual' });
+    for (const minutos of [0, 60, 120]) await ejecutarColector(entorno(), colectorTiempo, new Date(AHORA.getTime() + minutos * 60_000), proveedor(), { modo: 'manual' });
+  }
+  const A_LAS_13_H = new Date(AHORA.getTime() + 13 * 3_600_000);
+
+  it('pasadas 12 h envía If-Modified-Since (8 ciudades por ejecución) y un 304 no reescribe KV', async () => {
+    await leerTodas();
     const p = proveedor({ conservar: true });
-    const r = await ejecutarColector(entorno(), colectorTiempo, new Date(AHORA.getTime() + 2 * 3_600_000), p, { modo: 'manual' });
+    const r = await ejecutarColector(entorno(), colectorTiempo, A_LAS_13_H, p, { modo: 'manual' });
     const lecturas = p.peticiones.filter((q) => q.url.pathname !== '/robots.txt');
-    expect(lecturas).toHaveLength(4);
+    expect(lecturas).toHaveLength(8);
     expect(lecturas.every((q) => q.cabeceras.get('If-Modified-Since') === 'Sat, 19 Dec 2026 14:30:00 GMT')).toBe(true);
     expect(r).toMatchObject({ resultado: 'sin_cambios', escrituras: 0 });
   });
 
-  it('una ciudad caída conserva su pronóstico anterior; las demás se actualizan', async () => {
-    await aprobar();
-    await ejecutarColector(entorno(), colectorTiempo, AHORA, proveedor(), { modo: 'manual' });
+  it('una ciudad caída conserva su pronóstico anterior, las demás se actualizan y no se reintenta hasta pasadas 3 h', async () => {
+    await leerTodas();
     const antes = esquemaInstantaneaTiempo.parse(await instantanea());
-    const mas = new Date(AHORA.getTime() + 2 * 3_600_000);
-    const r = await ejecutarColector(entorno(), colectorTiempo, mas, proveedor({ fallar: new Set(['madrid-es']) }), { modo: 'manual' });
+    const r = await ejecutarColector(entorno(), colectorTiempo, A_LAS_13_H, proveedor({ fallar: new Set(['la-habana-cu']) }), { modo: 'manual' });
     expect(r.resultado).toBe('publicada');
-    expect(r.avisos.join(' ')).toContain('Madrid');
+    expect(r.avisos.join(' ')).toContain('La Habana');
     const despues = esquemaInstantaneaTiempo.parse(await instantanea());
-    expect(despues.datos.ciudades).toHaveLength(4);
-    expect(despues.datos.ciudades.find((c) => c.ciudadId === 'madrid-es')).toEqual(antes.datos.ciudades.find((c) => c.ciudadId === 'madrid-es'));
+    expect(despues.datos.ciudades).toHaveLength(22);
+    expect(despues.datos.ciudades.find((c) => c.ciudadId === 'la-habana-cu')).toEqual(antes.datos.ciudades.find((c) => c.ciudadId === 'la-habana-cu'));
+    // Tanda siguiente (14 ciudades pendientes): la caída no vuelve a pedirse; solo se piden las demás.
+    const p = proveedor();
+    await ejecutarColector(entorno(), colectorTiempo, new Date(A_LAS_13_H.getTime() + 3_600_000), p, { modo: 'manual' });
+    expect(p.peticiones.some((q) => Math.abs(Number(q.url.searchParams.get('lat')) - 23.1136) < 0.01)).toBe(false);
   });
 
-  it('todas las ciudades caídas → error, incidencia y la instantánea anterior intacta', async () => {
-    await aprobar();
-    await ejecutarColector(entorno(), colectorTiempo, AHORA, proveedor(), { modo: 'manual' });
+  it('todas las ciudades de la tanda caídas → error, incidencia y la instantánea anterior intacta', async () => {
+    await leerTodas();
     const antes = await env.DATOS_KV.get('datos:1:tiempo:ciudades');
     const todas = new Set(ciudadesTiempo.map((c) => c.id));
-    const r = await ejecutarColector(entorno(), colectorTiempo, new Date(AHORA.getTime() + 2 * 3_600_000), proveedor({ fallar: todas }), { modo: 'manual' });
+    const r = await ejecutarColector(entorno(), colectorTiempo, A_LAS_13_H, proveedor({ fallar: todas }), { modo: 'manual' });
     expect(r.resultado).toBe('error');
     expect(await env.DATOS_KV.get('datos:1:tiempo:ciudades')).toBe(antes);
     const incidencias = await env.REGISTRO_D1.prepare("SELECT COUNT(*) AS n FROM incidencias WHERE servicio_id = 'tiempo'").first<{ n: number }>();

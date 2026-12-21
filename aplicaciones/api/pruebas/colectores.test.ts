@@ -80,16 +80,18 @@ describe('/v1/tiempo', () => {
 
   it('sin ciudadId devuelve todo el catálogo: las que faltan salen como no_disponible, con aviso', async () => {
     const cuerpo = await (await pedir('/v1/tiempo', { clave })).json<{ datos: { ciudadId: string; estado: string }[]; metadatos: { advertencias: string[] } }>();
-    expect(cuerpo.datos.map((d) => [d.ciudadId, d.estado])).toEqual([['la-habana-cu', 'fresco'], ['madrid-es', 'fresco'], ['miami-us', 'no_disponible'], ['montevideo-uy', 'no_disponible']]);
+    expect(cuerpo.datos).toHaveLength(22); // las 15 capitales provinciales, Nueva Gerona y la diáspora
+    expect(cuerpo.datos.filter((d) => d.estado === 'fresco').map((d) => d.ciudadId)).toEqual(['la-habana-cu', 'madrid-es']);
+    expect(cuerpo.datos.filter((d) => d.estado === 'no_disponible')).toHaveLength(20);
     expect(cuerpo.metadatos.advertencias.join(' ')).toContain('Miami');
   });
 
-  it('frescura por ciudad: desactualizado a las 8 h; no_disponible a las 30 h (503 si todo caducó)', async () => {
-    await guardar({ ...instantaneaTiempo(8), fechaLimite: new Date(Date.now() + 3_600_000).toISOString() });
+  it('frescura por ciudad: desactualizado a las 14 h; no_disponible a las 40 h (503 si todo caducó)', async () => {
+    await guardar({ ...instantaneaTiempo(14), fechaLimite: new Date(Date.now() + 3_600_000).toISOString() });
     const viejo = await (await pedir('/v1/tiempo?ciudadId=la-habana-cu', { clave })).json<{ datos: { estado: string }[]; metadatos: { desactualizado: boolean } }>();
     expect(viejo.datos[0]?.estado).toBe('desactualizado');
     expect(viejo.metadatos.desactualizado).toBe(true);
-    await guardar(instantaneaTiempo(30));
+    await guardar(instantaneaTiempo(40));
     expect(await (await pedir('/v1/tiempo', { clave })).json()).toMatchObject({ error: { codigo: 'DATOS_NO_DISPONIBLES' } });
     await guardar(instantaneaTiempo(1));
   });

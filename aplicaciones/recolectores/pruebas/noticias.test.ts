@@ -141,6 +141,17 @@ describe('CONSTRUIR: normalización', () => {
   });
 });
 
+describe('reglas sembradas: deportes con titulares reales', () => {
+  it('un titular real de deportes (Baseball5) cae en deportes y los de otras áreas no', async () => {
+    const c = crearClasificador(await listarReglas(env.REGISTRO_D1));
+    const fuente = { id: 'asere', categorias: [] as const, etiquetas: [] as const };
+    expect(c.clasificar({ titulo: 'Subcampeona mundial cubana de Baseball5 habría abandonado la delegación en Miami', resumen: null }, fuente).categorias).toContain('deportes');
+    expect(c.clasificar({ titulo: 'Atleta cubano gana el torneo de ajedrez', resumen: null }, fuente).categorias).toContain('deportes');
+    expect(c.clasificar({ titulo: 'El Gobierno anuncia nuevas medidas económicas', resumen: null }, fuente).categorias).not.toContain('deportes');
+  });
+
+});
+
 describe('robots.txt', () => {
   const robots = `
 User-agent: *

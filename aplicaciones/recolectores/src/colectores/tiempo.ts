@@ -13,7 +13,10 @@ import { ErrorDatos, type Colector, type ContextoColector, type SalidaInstantane
 
 /**
  * Colector de /v1/tiempo: MET Norway Locationforecast 2.0 (compact). Una lectura
- * por ciudad con If-Modified-Since y respeto de Expires (≥ 1 h). Valida unidades,
+ * por ciudad con If-Modified-Since y respeto de Expires, y como mucho una cada 12 h por ciudad
+ * (22 ciudades ≈ 44 llamadas al día). Cada ejecución lee como mucho 8 ciudades —las más atrasadas—
+ * para no pasar de los 50 subrequests ni de los 10 ms de CPU del plan Free; el resto sigue pendiente
+ * y se lee en las ejecuciones siguientes. Valida unidades,
  * actualización del modelo (≤ 24 h), coordenadas (±0,02°), 24 puntos horarios
  * completos y rangos físicos; una ciudad inválida no tumba a las demás: se
  * conserva su último pronóstico (que la API marcará desactualizado o no disponible).
@@ -23,6 +26,12 @@ const HORA_MS = 3_600_000;
 const MAX_BYTES = 131_072;
 /** Solo se examinan las primeras entradas: 48 h horarias caben de sobra (el resto es CPU perdida). */
 const MAX_ENTRADAS = 72;
+/** Lecturas de red por ejecución (límite de 50 subrequests y 10 ms de CPU en Workers Free). */
+const CIUDADES_POR_EJECUCION = 8;
+/** Cada ciudad se vuelve a leer como mucho cada 12 h, aunque MET diga que ya hay modelo nuevo. */
+const MINUTOS_ENTRE_LECTURAS = 720;
+/** Tras un fallo no se reintenta esa ciudad hasta pasadas 3 h: un proveedor caído no gasta el presupuesto. */
+const MINUTOS_TRAS_FALLO = 180;
 
 const numero = z.number().finite();
 const esquemaMet = z.object({
@@ -133,13 +142,21 @@ export function convertirMet(bruto: unknown, ciudad: (typeof ciudadesTiempo)[num
 async function recopilar(contexto: ContextoColector): Promise<SalidaInstantanea[]> {
   const fuente = contexto.fuentes.find((f) => f.rol === 'principal');
   if (!fuente) throw new ErrorDatos('La fuente de tiempo no está disponible.');
+  // Primero se decide qué ciudades tocan (sin red ni KV): lo más atrasado primero, con tope por ejecución.
+  const ahoraMs = contexto.ahora.getTime();
+  const expira = (id: string) => Date.parse(fuente.lecturas[id]?.expira ?? '') || 0;
+  const pendientes = ciudadesTiempo
+    .filter((c) => expira(c.id) <= ahoraMs)
+    .sort((a, b) => expira(a.id) - expira(b.id))
+    .slice(0, CIUDADES_POR_EJECUCION);
+  if (pendientes.length === 0) return [];
   const previo = esquemaInstantaneaTiempo.safeParse(await contexto.anterior('ciudades'));
   const anteriores = new Map((previo.success ? previo.data.datos.ciudades : []).map((c) => [c.ciudadId, c]));
 
   const nuevas = new Map<string, CiudadTiempo>();
   let errores = 0;
   let ultimoError: unknown;
-  for (const ciudad of ciudadesTiempo) {
+  for (const ciudad of pendientes) {
     const destino = new URL(fuente.url);
     // MET pide como mucho 4 decimales en las coordenadas.
     destino.searchParams.set('lat', ciudad.latitud.toFixed(4));
@@ -152,7 +169,7 @@ async function recopilar(contexto: ContextoColector): Promise<SalidaInstantanea[
         cabeceras: { Accept: 'application/json' },
         // Sin pronóstico previo no sirve un «304»: se pide completo.
         condicional: anteriores.has(ciudad.id),
-        minimoMinutos: 60,
+        minimoMinutos: MINUTOS_ENTRE_LECTURAS,
       });
       if (lectura.estado === 'sin_cambios') continue;
       let bruto: unknown;
@@ -171,12 +188,14 @@ async function recopilar(contexto: ContextoColector): Promise<SalidaInstantanea[
       if (!(error instanceof ErrorDatos || error instanceof ErrorRed || (error instanceof Error && error.name === 'ErrorRobots'))) throw error;
       errores++;
       ultimoError = error;
+      const previa = fuente.lecturas[ciudad.id];
+      fuente.lecturas[ciudad.id] = { ...previa, expira: new Date(ahoraMs + MINUTOS_TRAS_FALLO * 60_000).toISOString() };
       contexto.avisar(`${ciudad.nombre}: ${error.message}. Se conserva el pronóstico anterior.`);
     }
   }
   if (nuevas.size === 0) {
     // Todo «sin cambios» (o vigente) → nada que publicar; si todo falló, es un error de la ejecución.
-    if (errores === ciudadesTiempo.length) throw ultimoError;
+    if (errores === pendientes.length) throw ultimoError;
     return [];
   }
   const ciudades = ciudadesTiempo.flatMap((c) => {
@@ -189,8 +208,8 @@ async function recopilar(contexto: ContextoColector): Promise<SalidaInstantanea[
 
 export const colectorTiempo: Colector = {
   servicio: 'tiempo',
-  // MET actualiza cada hora, pero 3 h bastan para un pronóstico de 24–48 h y ahorran escrituras KV.
-  actualizacionMinutos: 180,
+  // Se despierta cada hora para repartir las lecturas en tandas de 8 ciudades; cada ciudad solo se lee cada 12 h.
+  actualizacionMinutos: 60,
   vigenciaSegundos: VIGENCIA_TIEMPO_HORAS * 3600,
   antiguedadMaximaSegundos: ANTIGUEDAD_MAXIMA_TIEMPO_HORAS * 3600,
   respaldo: false,

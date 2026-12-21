@@ -47,6 +47,20 @@ afterEach(() => {
 });
 
 describe('<mh-hub-widget>', () => {
+  it('acepta los atributos puestos después de insertarlo (Angular, React) y se rehace una sola vez', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => okHora());
+    const el = montar({});
+    expect(texto(el)).toContain('Tipo de widget no admitido.');
+    for (const [k, v] of Object.entries({ tipo: 'hora', 'clave-publica': CLAVE, zonas: 'Europe/Madrid' })) el.setAttribute(k, v);
+    await Promise.resolve();
+    expect(texto(el)).toContain('Cargando…');
+    expect(visibles).toHaveLength(1);
+    mostrarTodos();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(texto(el)).toContain('Madrid');
+  });
+
   it('no consulta hasta que es visible y envía la clave en cabecera, nunca en la URL', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => okHora());
     const el = montar({ tipo: 'hora', 'clave-publica': CLAVE, zonas: 'Europe/Madrid' });

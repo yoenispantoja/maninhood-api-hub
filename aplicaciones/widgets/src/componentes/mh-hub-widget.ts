@@ -10,6 +10,9 @@ import { enlaceSeguro, listar, nodo } from './render.js';
  * Retry-After, se detiene ante 401/403 y limpia todo al desconectarse (T18/T19).
  */
 export class MhHubWidget extends HTMLElement {
+  /** Angular, React y Vue pueden insertar la etiqueta antes de ponerle los atributos: hay que atender los que lleguen después. */
+  static readonly observedAttributes = ['tipo', 'clave-publica', 'color', 'tema', 'distribucion', 'ancho', 'actualizacion', 'mostrar-titulo', ...new Set(Object.values(tipos).flatMap((t) => Object.keys(t.filtros)))];
+
   private readonly raiz = this.attachShadow({ mode: 'open' });
   private configuracion: Configuracion | null = null;
   private respuesta: Respuesta | null = null;
@@ -20,6 +23,7 @@ export class MhHubWidget extends HTMLElement {
   private detenido = false;
   private proximaConsulta = 0;
   private avisoActual = '';
+  private reinicioPendiente = false;
 
   private readonly alCambiarVisibilidad = () => this.reanudarOPausar();
 
@@ -46,6 +50,22 @@ export class MhHubWidget extends HTMLElement {
       this.visible = true;
       this.reanudarOPausar();
     }
+  }
+
+  attributeChangedCallback(_nombre: string, anterior: string | null, nuevo: string | null): void {
+    if (!this.isConnected || anterior === nuevo || this.reinicioPendiente) return;
+    // Varios atributos seguidos provocan un solo reinicio.
+    this.reinicioPendiente = true;
+    queueMicrotask(() => {
+      this.reinicioPendiente = false;
+      if (!this.isConnected) return;
+      this.disconnectedCallback();
+      this.configuracion = null;
+      this.respuesta = null;
+      this.visible = false;
+      this.proximaConsulta = 0;
+      this.connectedCallback();
+    });
   }
 
   disconnectedCallback(): void {
@@ -85,7 +105,8 @@ export class MhHubWidget extends HTMLElement {
     const c = this.configuracion;
     if (!c || !this.activo) return;
     const resultado = await consultar(c.clavePublica, tipos[c.tipo].ruta, c.filtros);
-    if (this.detenido) return;
+    // La configuración pudo cambiar mientras llegaba la respuesta: esa respuesta ya no sirve.
+    if (this.detenido || c !== this.configuracion) return;
     let siguiente = c.intervaloSegundos;
     this.avisoActual = '';
     if (resultado.tipo === 'ok') {
