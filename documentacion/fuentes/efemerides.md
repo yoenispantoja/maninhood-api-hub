@@ -48,3 +48,10 @@ Alternativas si no se acepta compartir igual: efemérides de redacción propia a
 ## Pendiente de verificar contra la fuente real
 
 Forma exacta de `pages[].content_urls`, presencia de `wikibase_item` en todas las páginas, tamaño real de la respuesta y CPU de una pasada. Hasta entonces los datos publicados solo pueden ser de prueba.
+
+## Calendario anual precargado (21/12/2026)
+
+- El colector diario solo cubre hoy y los dos días siguientes. Para el resto del año, `scripts/efemerides/construir-anio.ts` descarga los 366 días una sola vez desde el equipo, con las mismas reglas (contraste con la edición inglesa), y prepara 12 claves mensuales `datos:1:efemerides:mes-MM` (≤ 103 KB), que se cargan con `npm run geo:cargar-kv` (12 escrituras).
+- La API usa primero la recopilación diaria vigente y, si falta o venció, el calendario mensual. Vigencia del calendario: 400 días; límite: 800. Hay que repetir la carga una vez al año.
+- El 1 de enero y el 31 de diciembre superan los 400 acontecimientos y, el primero, 1 MiB de descarga: el límite por día pasó a 2000 y, si el colector no puede bajar uno de ellos, responde el calendario.
+- No se ha medido en staging la CPU de leer una clave mensual.

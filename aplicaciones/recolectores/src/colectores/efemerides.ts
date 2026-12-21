@@ -39,7 +39,7 @@ const objeto = (v: unknown): Record<string, unknown> | null => (v && typeof v ==
 /** Lectura defensiva sin esquemas (la respuesta es grande y la CPU del plan Free corta): solo se conserva lo que se usa. */
 function eventos(bruto: unknown): Evento[] {
   const lista = objeto(bruto)?.['events'];
-  if (!Array.isArray(lista) || lista.length > 400) throw new ErrorDatos('Respuesta de Wikipedia con formato inesperado.');
+  if (!Array.isArray(lista) || lista.length > 2000) throw new ErrorDatos('Respuesta de Wikipedia con formato inesperado.');
   const resultado: Evento[] = [];
   for (const crudo of lista) {
     const e = objeto(crudo);

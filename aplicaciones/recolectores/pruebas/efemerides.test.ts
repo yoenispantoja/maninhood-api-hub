@@ -34,7 +34,7 @@ describe('efemérides: construcción del día (función pura)', () => {
 
   it('formato inesperado y respuestas hostiles', () => {
     expect(() => construirDia({ events: 'no' }, wikipediaEn, 2026)).toThrow('formato inesperado');
-    expect(() => construirDia({ events: new Array(401).fill({}) }, wikipediaEn, 2026)).toThrow('formato inesperado');
+    expect(() => construirDia({ events: new Array(2001).fill({}) }, wikipediaEn, 2026)).toThrow('formato inesperado');
     // Elementos sin año entero, sin texto o con tipos erróneos se ignoran sin romper.
     const sucio = { events: [{ text: 5, year: 1900, pages: [] }, { text: 'x', year: 1.5, pages: [] }, null, ...wikipediaEs.events] };
     expect(construirDia(sucio, wikipediaEn, 2026)).toHaveLength(5);
