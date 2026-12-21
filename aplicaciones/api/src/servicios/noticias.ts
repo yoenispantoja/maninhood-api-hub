@@ -8,9 +8,9 @@ type ConsultaNoticias = z.output<typeof esquemaConsultaNoticias>;
 const SIN_DATOS: ErrorServicio = { estado: 503, codigo: 'DATOS_NO_DISPONIBLES', mensaje: 'No hay una edición de noticias disponible.' };
 
 /** Minúsculas y sin tildes: la búsqueda no distingue «béisbol» de «beisbol». */
-const plano = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const plano = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-function coincide(n: Noticia, c: ConsultaNoticias, q: string | null): boolean {
+export function coincide(n: Noticia, c: Pick<ConsultaNoticias, 'fuente' | 'etiqueta' | 'fecha'>, q: string | null): boolean {
   if (c.fuente && n.fuente.id !== c.fuente) return false;
   if (c.etiqueta && !n.etiquetas.includes(c.etiqueta)) return false;
   if (c.fecha && !n.fechaPublicacion.startsWith(c.fecha)) return false;

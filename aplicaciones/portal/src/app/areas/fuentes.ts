@@ -89,6 +89,12 @@ export class Fuentes {
       nota: 'Solo se publican titulares con enlace. El contenido pertenece a cada medio, y cada noticia lleva su nombre.',
     },
     {
+      id: 'noticias-deportes',
+      titulo: 'Noticias de deportes',
+      fuentes: [{ nombre: 'Las mismas fuentes aprobadas de Noticias', enlace: 'https://www.cibercuba.com/', aporta: 'titulares deportivos y enlaces al original' }],
+      nota: 'Es la sección de deportes de Noticias, repartida por deporte. Solo titulares con enlace; el contenido pertenece a cada medio. Servicio en pruebas.',
+    },
+    {
       id: 'paises',
       titulo: 'Países, ciudades y códigos postales',
       fuentes: [

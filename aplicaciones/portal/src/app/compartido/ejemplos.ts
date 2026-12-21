@@ -19,6 +19,7 @@ export function consultasDeHoy(hoy: Date = new Date()): Record<string, string> {
     apagones: '',
     marcadores: '',
     'beisbol-cubano': '',
+    'noticias-deportes': 'deporte=beisbol&cantidad=5',
     horoscopo: 'signo=cancer',
     paises: 'codigo=CU',
     ciudades: 'pais=CU&q=Habana',

@@ -7,6 +7,7 @@ import { esquemaConsultaCiudades, esquemaDatosCiudades } from '../servicios/ciud
 import { esquemaConsultaCodigosPostales, esquemaDatosCodigosPostales } from '../servicios/codigos-postales.ts';
 import { esquemaConsultaPaises, esquemaDatosPaises } from '../servicios/paises.ts';
 import { esquemaConsultaNoticias, esquemaDatosNoticias } from '../servicios/noticias.ts';
+import { esquemaConsultaNoticiasDeportes, esquemaDatosNoticiasDeportes } from '../servicios/noticias-deportes.ts';
 import { esquemaConsultaTiempo, esquemaDatosTiempo } from '../servicios/tiempo.ts';
 import { esquemaConsultaApagones, esquemaDatosApagones } from '../servicios/apagones.ts';
 import { esquemaConsultaHoroscopo, esquemaDatosHoroscopo } from '../servicios/horoscopo.ts';
@@ -48,6 +49,7 @@ export const contratosServicio: Readonly<Record<string, ContratoServicio>> = {
   efemerides: { consulta: esquemaConsultaEfemerides, datos: esquemaDatosEfemerides, errores422: ['FECHA_NO_ADMITIDA'] },
   divisas: { consulta: esquemaConsultaDivisas, datos: esquemaDatosDivisas, errores422: ['MONEDA_NO_ADMITIDA'] },
   noticias: { consulta: esquemaConsultaNoticias, datos: esquemaDatosNoticias, errores422: [] },
+  'noticias-deportes': { consulta: esquemaConsultaNoticiasDeportes, datos: esquemaDatosNoticiasDeportes, errores422: [] },
   tiempo: { consulta: esquemaConsultaTiempo, datos: esquemaDatosTiempo, errores422: ['CIUDAD_NO_ADMITIDA'] },
   apagones: { consulta: esquemaConsultaApagones, datos: esquemaDatosApagones, errores422: ['FECHA_NO_ADMITIDA'] },
   horoscopo: { consulta: esquemaConsultaHoroscopo, datos: esquemaDatosHoroscopo, errores422: ['FECHA_NO_ADMITIDA'] },
