@@ -25,7 +25,7 @@ const GEONAMES = 'https://www.geonames.org/';
       De dónde sale cada dato que ves en la API y en los widgets, con su crédito y su licencia.
     </mh-cabecera-pagina>
     <div class="contenedor grid gap-5 py-12 md:grid-cols-2">
-      @for (s of servicios; track s.id) {
+      @for (s of publicados; track s.id) {
         <section class="tarjeta scroll-mt-24" [id]="s.id" [attr.aria-labelledby]="'fuente-' + s.id">
           <h2 [id]="'fuente-' + s.id" class="text-lg font-semibold">{{ s.titulo }}</h2>
           <ul class="mt-3 grid gap-3">
@@ -43,7 +43,7 @@ const GEONAMES = 'https://www.geonames.org/';
   `,
 })
 export class Fuentes {
-  protected readonly servicios: { id: string; titulo: string; fuentes: Fuente[]; nota?: string }[] = [
+  private readonly servicios: { id: string; titulo: string; fuentes: Fuente[]; nota?: string; enPruebas?: boolean }[] = [
     {
       id: 'divisas',
       titulo: 'Tipos de cambio',
@@ -90,9 +90,10 @@ export class Fuentes {
     },
     {
       id: 'noticias-deportes',
+      enPruebas: true,
       titulo: 'Noticias de deportes',
       fuentes: [{ nombre: 'Las mismas fuentes aprobadas de Noticias', enlace: 'https://www.cibercuba.com/', aporta: 'titulares deportivos y enlaces al original' }],
-      nota: 'Es la sección de deportes de Noticias, repartida por deporte. Solo titulares con enlace; el contenido pertenece a cada medio. Servicio en pruebas.',
+      nota: 'Es la sección de deportes de Noticias, repartida por deporte. Solo titulares con enlace; el contenido pertenece a cada medio.',
     },
     {
       id: 'paises',
@@ -104,21 +105,25 @@ export class Fuentes {
     },
     {
       id: 'marcadores',
+      enPruebas: true,
       titulo: 'Marcadores',
       fuentes: [
         { nombre: 'OpenLigaDB', enlace: 'https://www.openligadb.de/', aporta: 'partidos y resultados del fútbol europeo; datos de voluntarios, ofrecidos aquí también bajo ODbL 1.0', licencia: { nombre: 'ODbL 1.0', enlace: 'https://www.openligadb.de/lizenz' } },
         { nombre: 'balldontlie', enlace: 'https://www.balldontlie.io/', aporta: 'juegos de NBA, MLB y NFL' },
       ],
-      nota: 'Datos de voluntarios y de terceros: pueden retrasarse; no son tiempo real ni resultados oficiales. Servicio en pruebas.',
+      nota: 'Datos de voluntarios y de terceros: pueden retrasarse; no son tiempo real ni resultados oficiales.',
     },
     {
       id: 'beisbol-cubano',
+      enPruebas: true,
       titulo: 'Béisbol cubano',
       fuentes: [
         { nombre: 'Federación Cubana de Béisbol (beisbolcubano.cu)', enlace: 'https://www.beisbolcubano.cu/', aporta: 'posiciones y estadísticas de la Serie Nacional de Béisbol, recopiladas por ZonaDeStrike' },
       ],
-      nota: 'Las estadísticas las extrae ZonaDeStrike de la web de la federación y las envía al hub; las condiciones de uso de la federación están pendientes de revisión. Servicio en pruebas.',
+      nota: 'Las estadísticas las extrae ZonaDeStrike de la web de la federación y las envía al hub; las condiciones de uso de la federación están pendientes de revisión.',
     },
     { id: 'horoscopo', titulo: 'Horóscopo', fuentes: [{ nombre: 'ManinHood', enlace: 'https://maninhood-api-hub.pages.dev/', aporta: 'textos propios, solo como entretenimiento' }] },
   ];
+  /** `enPruebas` se quita al publicar el servicio: no se acreditan datos que aún no se sirven. */
+  protected readonly publicados = this.servicios.filter((s) => !s.enPruebas);
 }

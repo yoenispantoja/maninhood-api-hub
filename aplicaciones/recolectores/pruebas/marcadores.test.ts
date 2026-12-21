@@ -6,7 +6,7 @@ import pl from '../../../pruebas/fixtures/marcadores/openligadb-pl-jornada-16.js
 import { ejecutarColector, type EntornoColectores } from '../src/colectores/ejecutor.js';
 import { colectorMarcadores } from '../src/colectores/marcadores.js';
 import { convertirBalldontlie } from '../src/colectores/marcadores/balldontlie.js';
-import { convertirOpenLigaDb, convertirUltimoCambio } from '../src/colectores/marcadores/openligadb.js';
+import { convertirOpenLigaDb, rondaEnEspanol, convertirUltimoCambio } from '../src/colectores/marcadores/openligadb.js';
 
 // Los JSON de OpenLigaDB son lecturas REALES del 21/12/2026 (recortadas). Las variantes «en juego», los datos de
 // balldontlie y los partidos «Ejemplo» son SINTÉTICOS: existen solo para probar el comportamiento.
@@ -31,8 +31,12 @@ describe('OpenLigaDB: conversión (función pura)', () => {
       ['bundesliga-83275', { local: 4, visitante: 1 }, 'final'],
       ['bundesliga-83280', { local: 2, visitante: 1 }, 'final'],
     ]);
-    expect(r.partidos[0]).toMatchObject({ fase: '14. Spieltag', fechaHoraUtc: '2026-12-18T19:30:00Z', local: { nombre: 'FC Bayern München', abreviatura: 'Bayern' }, visitante: { nombre: 'SV Werder Bremen', abreviatura: 'Bremen' } });
+    expect(r.partidos[0]).toMatchObject({ fase: 'Jornada 14', fechaHoraUtc: '2026-12-18T19:30:00Z', local: { nombre: 'FC Bayern München', abreviatura: 'Bayern' }, visitante: { nombre: 'SV Werder Bremen', abreviatura: 'Bremen' } });
     expect(JSON.stringify(r)).not.toContain('Logo');
+  });
+
+  it('las rondas se publican en español', () => {
+    expect(['1.Spieltag', '16. Spieltag', 'Achtelfinale Hinspiele', 'Playoffs Rückspiel', 'Halbfinale', 'Finale', 'Gruppe A'].map(rondaEnEspanol)).toEqual(['Jornada 1', 'Jornada 16', 'Octavos de final (ida)', 'Eliminatoria previa (vuelta)', 'Semifinales', 'Final', 'Gruppe A']);
   });
 
   it('partidos pasados sin resultado (Premier League real): sin marcador, nunca 0-0, y no se dan por terminados', () => {

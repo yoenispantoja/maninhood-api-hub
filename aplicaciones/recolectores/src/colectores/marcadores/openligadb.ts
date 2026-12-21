@@ -57,6 +57,19 @@ export interface JornadaOpenLigaDb {
 }
 
 /** Función pura: respuesta de getmatchdata → partidos validados. Lanza ErrorDatos si la forma no es la esperada. */
+const RONDAS: [RegExp, string][] = [
+  [/^(\d+)\. ?Spieltag$/i, 'Jornada $1'],
+  [/^Achtelfinale/i, 'Octavos de final'],
+  [/^Viertelfinale/i, 'Cuartos de final'],
+  [/^Halbfinale/i, 'Semifinales'],
+  [/^Finale$/i, 'Final'],
+  [/^Playoffs?/i, 'Eliminatoria previa'],
+  [/ Hinspiele?$/i, ' (ida)'],
+  [/ Rückspiele?$/i, ' (vuelta)'],
+];
+/** Nombre de la ronda en español; lo que no se reconoce se deja como lo escribe la fuente. */
+export const rondaEnEspanol = (nombre: string) => RONDAS.reduce((texto, [patron, valor]) => texto.replace(patron, valor), nombre.trim());
+
 export function convertirOpenLigaDb(bruto: unknown, competicion: CompeticionMarcadores, ahora: Date): JornadaOpenLigaDb {
   const lista = esquemaRespuesta.safeParse(bruto);
   if (!lista.success) throw new ErrorDatos('Respuesta de OpenLigaDB con formato inesperado.');
@@ -83,7 +96,7 @@ export function convertirOpenLigaDb(bruto: unknown, competicion: CompeticionMarc
     partidos.push({
       id: `${competicion}-${p.matchID}`,
       competicion,
-      fase: p.group?.groupName.trim().slice(0, 40) || null,
+      fase: (p.group && rondaEnEspanol(p.group.groupName).slice(0, 40)) || null,
       fechaHoraUtc: utc,
       local,
       visitante,
