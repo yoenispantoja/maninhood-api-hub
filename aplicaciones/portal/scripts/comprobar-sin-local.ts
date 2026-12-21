@@ -1,10 +1,11 @@
-// Falla si un build publicable (staging) conserva rastros de una máquina de desarrollo:
-// localhost, 127.0.0.1 o comandos «npm run». Se excluye vendor/ (Scalar, de terceros).
+// Falla si un build publicable (staging) conserva rastros de una máquina de desarrollo (localhost,
+// 127.0.0.1, comandos «npm run») o de datos no reales (x-estado «datos-de-prueba», «ejemplo ilustrativo»).
+// Se excluye vendor/ (Scalar, de terceros).
 // Uso: node scripts/comprobar-sin-local.ts <directorio-del-build>
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-const RASTROS = /localhost|127\.0\.0\.1|\[::1\]|npm run/i;
+const RASTROS = /localhost|127\.0\.0\.1|\[::1\]|npm run|x-estado"\s*:\s*"datos-de-prueba"|ejemplo ilustrativo/i;
 const TEXTO = /\.(html|js|mjs|css|json|map|txt|webmanifest|xml)$|^_(headers|redirects)$/;
 
 function* archivos(directorio: string): Generator<string> {
@@ -33,8 +34,8 @@ function buscarRastrosLocales(directorio: string): string[] {
   if (!directorio) throw new Error('Indica el directorio del build.');
   const hallazgos = buscarRastrosLocales(directorio);
   if (hallazgos.length > 0) {
-    console.error(`El build contiene rastros de desarrollo local:\n  ${hallazgos.join('\n  ')}`);
+    console.error(`El build contiene rastros de desarrollo local o de datos no reales:\n  ${hallazgos.join('\n  ')}`);
     process.exit(1);
   }
-  console.warn('Sin rastros de localhost, 127.0.0.1 ni «npm run» en el build (excluido vendor/).');
+  console.warn('Sin rastros de localhost, 127.0.0.1, «npm run», datos-de-prueba ni «ejemplo ilustrativo» en el build (excluido vendor/).');
 }
