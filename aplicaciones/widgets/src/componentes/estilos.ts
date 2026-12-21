@@ -14,13 +14,24 @@ ul { list-style: none; margin: 0; padding: 0; }
 li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--borde); }
 li:first-child { border-top: 0; }
 .valor { font-variant-numeric: tabular-nums; font-weight: 600; }
+.efemerides li { justify-content: flex-start; gap: 14px; padding: 10px 0; }
+.efemerides .valor { flex: none; min-width: 34px; color: var(--mh-color); font-weight: 700; }
+.oscuro.efemerides .valor, .automatico.efemerides .valor { filter: brightness(1.6); }
+.acontecimiento { min-width: 0; }
+.acontecimiento strong { font-weight: 600; }
+.acontecimiento a { color: inherit; text-decoration: none; }
+.acontecimiento a:hover, .acontecimiento a:focus-visible { text-decoration: underline; }
+.acontecimiento p { margin: 3px 0 0; }
+.acontecimiento .detalle { color: var(--secundario); font-size: 12.5px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
 .secundario { color: var(--secundario); font-size: 12px; }
 .compacto { padding: 8px 12px; }
 .compacto li { padding: 3px 0; }
+.compacto .detalle, .cintillo .acontecimiento p { display: none; }
 .cintillo ul { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .cintillo li { border: 0; padding: 0; gap: 6px; }
-footer { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--secundario); font-size: 11px; }
-footer a { color: inherit; }
+footer { margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; color: var(--secundario); font-size: 11px; }
+footer a { color: inherit; text-decoration: none; }
+footer a:hover, footer a:focus-visible { text-decoration: underline; }
 .aviso { color: #92400E; }
 .oscuro .aviso { color: #FCD34D; }
 .estado { color: var(--secundario); }

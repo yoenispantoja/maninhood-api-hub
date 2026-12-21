@@ -25,7 +25,7 @@ const variantes = [
   template: `
     <mh-cabecera-pagina sobretitulo="Componentes web" titulo="Widgets">
       Piezas listas para pegar en cualquier página, sin frameworks. Más abajo las ves funcionando de verdad, en varios tamaños y temas,
-      con datos reales. En tu sitio usarán una clave pública limitada a tus dominios y siempre mostrarán la fuente.
+      con datos reales. En tu sitio usarán una clave pública limitada a tus dominios y un enlace discreto a la página de fuentes.
     </mh-cabecera-pagina>
 
     <div class="contenedor py-12">

@@ -36,7 +36,21 @@ export function horaConDesplazamiento(ahoraMs: number, desplazamiento: string): 
   return [local.getUTCHours(), local.getUTCMinutes(), local.getUTCSeconds()].map((v) => String(v).padStart(2, '0')).join(':');
 }
 
+const NOMBRES_TASA: Record<string, string> = { publica: 'pública' };
+
 const texto = (valor: unknown) => (typeof valor === 'string' || typeof valor === 'number' ? String(valor) : '');
+
+/** Titular enlazado al artículo, qué pasó y contexto. No repite una descripción que ya dice lo mismo que el titular. */
+function acontecimiento(titulo: string, descripcion: string, detalle: string, enlace: string): HTMLDivElement {
+  const bloque = nodo('div', undefined, 'acontecimiento');
+  const encabezado = nodo('strong');
+  encabezado.append(enlaceSeguro(titulo, enlace));
+  bloque.append(encabezado);
+  const iguales = descripcion.replace(/[.…]+$/, '') === titulo.replace(/[.…]+$/, '');
+  if (descripcion && !iguales) bloque.append(nodo('p', descripcion));
+  if (detalle) bloque.append(nodo('p', detalle, 'detalle'));
+  return bloque;
+}
 
 /** Lista de elementos según el tipo. Para la hora, `ahoraMs` permite el tic local. */
 export function listar(tipo: TipoWidget, respuesta: Respuesta, ahoraMs: number): HTMLUListElement {
@@ -46,9 +60,9 @@ export function listar(tipo: TipoWidget, respuesta: Respuesta, ahoraMs: number):
     if (tipo === 'hora') {
       fila.append(nodo('span', texto(dato['ciudad']) || texto(dato['nombre']) || texto(dato['zona']).replaceAll('_', ' ')), nodo('span', horaConDesplazamiento(ahoraMs, texto(dato['desplazamientoUtc'])), 'valor'));
     } else if (tipo === 'divisas') {
-      fila.append(nodo('span', `${texto(dato['base'])} → ${texto(dato['moneda'])}${dato['tipo'] ? ` (${texto(dato['tipo'])})` : ''}`), nodo('span', texto(dato['tasa']), 'valor'));
+      fila.append(nodo('span', `${texto(dato['base'])} → ${texto(dato['moneda'])}${dato['tipo'] ? ` (${NOMBRES_TASA[texto(dato['tipo'])] ?? texto(dato['tipo'])})` : ''}`), nodo('span', texto(dato['tasa']), 'valor'));
     } else {
-      fila.append(nodo('span', texto(dato['anio']), 'valor'), nodo('span', texto(dato['titulo'])));
+      fila.append(nodo('span', texto(dato['anio']), 'valor'), acontecimiento(texto(dato['titulo']), texto(dato['descripcion']), texto(dato['detalle']), texto(dato['enlace'])));
     }
     lista.append(fila);
   }

@@ -3,6 +3,8 @@ import { ErrorConfiguracion, leerConfiguracion, tipos, type Configuracion } from
 import { estilos } from './estilos.js';
 import { enlaceSeguro, listar, nodo } from './render.js';
 
+const PAGINA_FUENTES = 'https://maninhood-api-hub.pages.dev/fuentes';
+
 /**
  * <mh-hub-widget>: componente nativo con Shadow DOM (08-WIDGETS).
  * Ciclo de vida austero: consulta solo cuando es visible, pausa los
@@ -132,7 +134,7 @@ export class MhHubWidget extends HTMLElement {
 
   private caja(): HTMLDivElement {
     const c = this.configuracion;
-    const caja = nodo('div', undefined, `caja ${c?.tema ?? 'claro'} ${c?.distribucion ?? 'tarjeta'}`);
+    const caja = nodo('div', undefined, `caja ${c?.tema ?? 'claro'} ${c?.distribucion ?? 'tarjeta'} ${c?.tipo ?? ''}`);
     caja.setAttribute('role', 'region');
     caja.setAttribute('aria-label', c ? tipos[c.tipo].titulo : 'Widget de ManinHood API Hub');
     if (c?.mostrarTitulo) caja.append(nodo('h2', tipos[c.tipo].titulo));
@@ -154,10 +156,11 @@ export class MhHubWidget extends HTMLElement {
     const caja = this.caja();
     caja.append(listar(c.tipo, r, Date.now()));
     const pie = nodo('footer');
-    // La atribución de la fuente es obligatoria y no se puede ocultar.
-    pie.append(enlaceSeguro('Datos de ManinHood API Hub', 'https://github.com/yoenispantoja/maninhood-api-hub'));
-    for (const fuente of r.metadatos.fuentes) pie.append(nodo('span', `Fuente: ${fuente.nombre}`));
-    for (const aviso of [...(r.metadatos.advertencias ?? []), this.avisoActual].filter(Boolean)) pie.append(nodo('span', aviso, 'aviso'));
+    // Solo se avisa de lo que cambia cómo leer el dato: que esté atrasado o que no se haya podido renovar.
+    const aviso = this.avisoActual || (r.metadatos.desactualizado ? 'Datos pendientes de actualizar.' : '');
+    if (aviso) pie.append(nodo('span', aviso, 'aviso'));
+    // Las licencias exigen atribución: un único enlace, que no se puede ocultar, lleva a la página con todas las fuentes.
+    pie.append(enlaceSeguro('Fuentes', `${PAGINA_FUENTES}#${c.tipo}`));
     caja.append(pie);
     this.raiz.replaceChildren(nodo('style', estilos), caja);
   }

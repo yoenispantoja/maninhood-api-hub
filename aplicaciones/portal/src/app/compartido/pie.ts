@@ -75,6 +75,7 @@ export class Pie {
     {
       titulo: 'Legal',
       enlaces: [
+        { texto: 'Fuentes de datos', ruta: '/fuentes' },
         { texto: 'Términos', ruta: '/terminos' },
         { texto: 'Privacidad', ruta: '/privacidad' },
       ],

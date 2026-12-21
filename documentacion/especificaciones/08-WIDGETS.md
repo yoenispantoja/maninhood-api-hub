@@ -26,7 +26,7 @@ No clave privada en HTML. La pública se manda X-API-Key; nunca como query strin
 - tipo (enum compatible con catálogo), tema (claro/oscuro/automatico), color (hex validado y contraste), distribucion (tarjeta/compacto/cintillo), ancho (CSS allowlist 100%, tamaños razonables), mostrar-titulo.
 - Filtros específicos: ciudadId/dias, moneda/base/mercado, competiciones/estado, signo, cantidad, categoria, fecha. Allowlist por tipo, mismas reglas REST.
 - actualizacion: segundos solicitados por integrador pero limitados a intervalo mínimo del servicio y cuotas. No prometer actualizaciones más rápidas que el recolector. Defaults conservadores.
-- Atribución de fuente obligatoria cuando licencia lo exige; pie discreto «Datos de ManinHood API Hub» con enlace. No permitir ocultar atribución requerida. Texto personalizado no debe alterar significado/fuente.
+- Atribución de fuente obligatoria cuando licencia lo exige; pie discreto con un único enlace «Fuentes» a `/fuentes#{tipo}` del portal, donde se acreditan todas (decisión de Yoenis, 21/12/2026: el listado completo dentro del widget lo estropeaba). No permitir ocultar atribución requerida. Texto personalizado no debe alterar significado/fuente.
 - Sin HTML libre, scripts, URLs de imágenes arbitrarias ni style injection. Render seguro y sanitizado, CSS encapsulado. Pausa de animaciones/reduced-motion; cintillo con pausa/control y estados accesibles.
 
 ## Configurador

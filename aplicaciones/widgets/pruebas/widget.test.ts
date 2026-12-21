@@ -74,7 +74,9 @@ describe('<mh-hub-widget>', () => {
     expect(String(url)).not.toContain('mhhub_');
     expect((init?.headers as Record<string, string>)['X-API-Key']).toBe(CLAVE);
     expect(texto(el)).toContain('Europe/Madrid'.replace('_', ' '));
-    expect(texto(el)).toContain('Datos de ManinHood API Hub');
+    // Un solo enlace discreto a la página de fuentes, sin la lista completa.
+    expect(el.shadowRoot?.querySelector('footer')?.textContent).toBe('Fuentes');
+    expect(el.shadowRoot?.querySelector('footer a')?.getAttribute('href')).toBe('https://maninhood-api-hub.pages.dev/fuentes#hora');
   });
 
   it('dos widgets idénticos comparten una sola petición', async () => {
@@ -144,6 +146,22 @@ describe('<mh-hub-widget>', () => {
     expect(el.shadowRoot?.querySelector('img')).toBeNull();
     expect(texto(el)).toContain('<img src=x');
     expect(el.shadowRoot?.querySelector('a[href^="javascript"]')).toBeNull();
+  });
+
+  it('las efemérides cuentan qué pasó, con contexto y enlace al artículo', async () => {
+    const datos = [
+      { anio: 1953, titulo: 'Asalto ficticio', descripcion: 'En la ciudad de pruebas asaltan el cuartel.', detalle: 'Fue un hecho de prueba.', enlace: 'https://es.wikipedia.org/wiki/Asalto' },
+      { anio: 1947, titulo: 'Un jugador ficticio debuta', descripcion: 'Un jugador ficticio debuta.' },
+    ];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => respuestaJson({ datos, metadatos: { fuentes: [], fechaActualizacion: '', fechaCaducidad: new Date(Date.now() + 1e6).toISOString(), desactualizado: true } }));
+    const el = montar({ tipo: 'efemerides', 'clave-publica': CLAVE });
+    mostrarTodos();
+    await vi.advanceTimersByTimeAsync(10);
+    const [primera, segunda] = el.shadowRoot?.querySelectorAll('li') ?? [];
+    expect(primera?.textContent).toBe('1953Asalto ficticioEn la ciudad de pruebas asaltan el cuartel.Fue un hecho de prueba.');
+    expect(primera?.querySelector('a')?.href).toBe('https://es.wikipedia.org/wiki/Asalto');
+    expect(segunda?.textContent).toBe('1947Un jugador ficticio debuta');
+    expect(el.shadowRoot?.querySelector('.aviso')?.textContent).toBe('Datos pendientes de actualizar.');
   });
 
   it('valores de estilo fuera de la lista permitida se ignoran', () => {
