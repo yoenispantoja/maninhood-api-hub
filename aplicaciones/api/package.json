@@ -10,6 +10,7 @@
     "test": "vitest run",
     "build": "wrangler deploy --dry-run --outdir dist",
     "semilla": "node scripts/semilla-local.ts",
+    "datos:sincronizar": "node scripts/sincronizar-datos.ts",
     "semilla:staging": "node scripts/semilla-staging.ts",
     "geo:cargar-kv": "node scripts/cargar-geo-kv.ts"
   },

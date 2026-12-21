@@ -1,10 +1,11 @@
 // Prepara el entorno LOCAL: secretos en .dev.vars, migraciones D1, una aplicación de
-// desarrollo con dos claves, fichas publicadas con datos de prueba, fuentes de noticias
-// de ejemplo (fixtures) y el manifiesto del catálogo en KV. Nunca toca Cloudflare:
-// todos los comandos de Wrangler llevan --local. Uso: npm run semilla
+// desarrollo con dos claves, los DATOS REALES de staging (solo lectura, ver sincronizar-datos.ts) y el
+// manifiesto del catálogo en KV. Las escrituras son siempre locales (--local); de Cloudflare solo se
+// lee, y si no hay conexión el entorno queda listo igualmente, sin datos. Uso: npm run semilla
 import { createHmac, randomBytes } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { sincronizar } from './sincronizar-datos.ts';
 import { CLAVE_MANIFIESTO, entradaCatalogo, esquemaFichaServicio, type ManifiestoCatalogo } from '../../../paquetes/contratos/src/index.ts';
 
 const raiz = new URL('..', import.meta.url);
@@ -59,25 +60,28 @@ INSERT INTO permisos_clave SELECT c.id, s.id FROM (SELECT 'dev-clave-privada' AS
 INSERT INTO dominios_clave VALUES ${origenes.map((o) => `('dev-clave-publica', '${o}')`).join(', ')};
 `;
 const sql = `${sqlClaves}
--- Solo en local: se publican los servicios con contrato, marcados como datos de prueba.
-UPDATE fichas_servicio SET ciclo = 'publicado', datos_prueba = 1 WHERE id IN ('efemerides', 'divisas', 'noticias', 'tiempo');
-UPDATE fichas_servicio SET visibilidad = 'visible' WHERE id IN ('noticias', 'tiempo');
--- Fuentes de EJEMPLO de los colectores de servicios (host reservado .test, solo MODO local).
+-- Fuentes de EJEMPLO de los colectores (host reservado .test, solo MODO local). Quedan PAUSADAS: los datos
+-- locales son los reales copiados de staging y un colector local no debe pisarlos con titulares inventados.
+-- Fuentes de EJEMPLO de los colectores de servicios.
 INSERT OR REPLACE INTO fuentes_servicio (id, servicio_id, rol, nombre, url, url_sitio, url_terminos, formato, licencia, atribucion, notas_terminos, estado, es_ejemplo, actualizado_en) VALUES
-  ('ejemplo-tiempo', 'tiempo', 'principal', 'Ejemplo tiempo (fixture)', 'https://fixtures.maninhood.test/tiempo/compact', 'https://fixtures.maninhood.test/', NULL, 'json', 'Fixture', 'Datos de ejemplo', 'Fixture local: pronóstico sintético.', 'aprobado', 1, '${ahora}'),
-  ('ejemplo-efemerides-es', 'efemerides', 'principal', 'Ejemplo efemérides es (fixture)', 'https://fixtures.maninhood.test/efemerides/es', 'https://fixtures.maninhood.test/', NULL, 'json', 'Fixture', 'Datos de ejemplo', 'Fixture local: acontecimientos inventados.', 'aprobado', 1, '${ahora}'),
-  ('ejemplo-efemerides-en', 'efemerides', 'cotejo', 'Ejemplo efemérides en (fixture)', 'https://fixtures.maninhood.test/efemerides/en', 'https://fixtures.maninhood.test/', NULL, 'json', 'Fixture', 'Datos de ejemplo', 'Fixture local: cotejo inventado.', 'aprobado', 1, '${ahora}');
+  ('ejemplo-tiempo', 'tiempo', 'principal', 'Ejemplo tiempo (fixture)', 'https://fixtures.maninhood.test/tiempo/compact', 'https://fixtures.maninhood.test/', NULL, 'json', 'Fixture', 'Datos de ejemplo', 'Fixture local: pronóstico sintético.', 'pausado', 1, '${ahora}'),
+  ('ejemplo-efemerides-es', 'efemerides', 'principal', 'Ejemplo efemérides es (fixture)', 'https://fixtures.maninhood.test/efemerides/es', 'https://fixtures.maninhood.test/', NULL, 'json', 'Fixture', 'Datos de ejemplo', 'Fixture local: acontecimientos inventados.', 'pausado', 1, '${ahora}'),
+  ('ejemplo-efemerides-en', 'efemerides', 'cotejo', 'Ejemplo efemérides en (fixture)', 'https://fixtures.maninhood.test/efemerides/en', 'https://fixtures.maninhood.test/', NULL, 'json', 'Fixture', 'Datos de ejemplo', 'Fixture local: cotejo inventado.', 'pausado', 1, '${ahora}');
+-- Las fuentes REALES también se pausan en local: los datos llegan de staging y así no se llama dos veces a los
+-- proveedores. Para probar un colector contra un proveedor, reanuda esa fuente desde /admin.
+UPDATE fuentes_servicio SET estado = 'pausado' WHERE es_ejemplo = 0 AND estado = 'aprobado';
+UPDATE fuentes_noticias SET estado = 'pausado' WHERE es_ejemplo = 0 AND estado = 'aprobado';
 
 -- Fuentes de EJEMPLO servidas desde pruebas/fixtures (host reservado .test; titulares
 -- inventados). Solo funcionan en MODO local y marcan la edición como datos de prueba.
 INSERT OR REPLACE INTO fuentes_noticias (id, nombre, editor, url_feed, url_sitio, url_terminos, formato, idioma, categorias_json,
   etiquetas_json, uso_permitido, permite_imagen, frecuencia_minutos, notas_terminos, estado, es_ejemplo, actualizado_en) VALUES
   ('ejemplo-cuba', 'Ejemplo Cuba (fixture)', 'Fixture local', 'https://fixtures.maninhood.test/cuba.xml', 'https://ejemplo-cuba.maninhood.test/', NULL,
-   'auto', 'es', '["cuba"]', '[]', 'titular_enlace_resumen', 1, 60, 'Fixture de pruebas: titulares inventados.', 'aprobado', 1, '${ahora}'),
+   'auto', 'es', '["cuba"]', '[]', 'titular_enlace_resumen', 1, 60, 'Fixture de pruebas: titulares inventados.', 'pausado', 1, '${ahora}'),
   ('ejemplo-deportes', 'Ejemplo Deportes (fixture)', 'Fixture local', 'https://fixtures.maninhood.test/deportes.xml', 'https://ejemplo-deportes.maninhood.test/', NULL,
-   'atom', 'es', '["deportes"]', '[]', 'titular_enlace_resumen', 0, 60, 'Fixture de pruebas: titulares inventados.', 'aprobado', 1, '${ahora}'),
+   'atom', 'es', '["deportes"]', '[]', 'titular_enlace_resumen', 0, 60, 'Fixture de pruebas: titulares inventados.', 'pausado', 1, '${ahora}'),
   ('ejemplo-json', 'Ejemplo JSON Feed (fixture)', 'Fixture local', 'https://fixtures.maninhood.test/feed.json', 'https://ejemplo-json.maninhood.test/', NULL,
-   'jsonfeed', 'es', '[]', '[]', 'titular_enlace', 0, 60, 'Fixture de pruebas: titulares inventados.', 'aprobado', 1, '${ahora}');
+   'jsonfeed', 'es', '[]', '[]', 'titular_enlace', 0, 60, 'Fixture de pruebas: titulares inventados.', 'pausado', 1, '${ahora}');
 `;
 mkdirSync(ruta('.wrangler/tmp'), { recursive: true });
 const archivoSql = ruta('.wrangler/tmp/semilla-local.sql');
@@ -88,14 +92,10 @@ wrangler(`d1 execute REGISTRO_D1 --local --file "${archivoSql}"`);
 // por Git; la privada nunca sale de la terminal.
 if (!conservarClaves) writeFileSync(ruta('../portal/public/clave-publica.json'), `${JSON.stringify({ clavePublica: publica })}\n`);
 
-// 4. Fixtures (datos ficticios, marcados con esFixture). Las divisas también las puede
-// publicar el recolector local con su adaptador simulado.
-const fixtures = {
-  'datos:1:efemerides:07-22': 'efemerides/fixture-07-22.json',
-  'datos:1:divisas:internacional': 'divisas/fixture-internacional.json',
-};
-for (const [claveKv, archivo] of Object.entries(fixtures)) {
-  wrangler(`kv key put ${claveKv} --binding DATOS_KV --local --path "${ruta(`../../pruebas/fixtures/${archivo}`)}"`);
+// 4. Datos reales: copia de solo lectura desde staging (un listado y una lectura por lotes). Si no hay
+// conexión, los servicios quedan publicados pero sin instantáneas (503 honesto), nunca con datos inventados.
+if (!(await sincronizar())) {
+  wrangler(`d1 execute REGISTRO_D1 --local --command "UPDATE fichas_servicio SET ciclo = 'publicado' WHERE id IN ('efemerides', 'divisas', 'noticias', 'tiempo'); UPDATE fichas_servicio SET visibilidad = 'visible' WHERE id IN ('noticias', 'tiempo');"`);
 }
 
 // 5. Manifiesto del catálogo (lo que leen /catalogo y /openapi.json), desde las fichas de D1.

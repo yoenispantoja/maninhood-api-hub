@@ -23,6 +23,7 @@
     "build": "npm run build --workspaces --if-present",
     "documentacion:generar": "npm run documentacion:generar --workspace paquetes/contratos",
     "semilla": "npm run semilla --workspace aplicaciones/api",
+    "datos:sincronizar": "npm run datos:sincronizar --workspace aplicaciones/api",
     "dev:recolectores": "npm run dev --workspace aplicaciones/recolectores",
     "dev:portal": "npm run dev --workspace aplicaciones/portal",
     "dev:widgets": "npm run dev --workspace aplicaciones/widgets"
