@@ -107,7 +107,7 @@ async function atender(c: Context<Entorno>, slug: string, recurso?: string) {
     return error(400, 'PARAMETRO_NO_VALIDO', `Parámetro no válido o no admitido${campo ? `: ${campo}` : ''}.`);
   }
   const consulta = analizada.data;
-  const invalida = servicio.validar?.(consulta);
+  const invalida = servicio.validar?.(consulta, ahora);
   if (invalida) return error(invalida.estado, invalida.codigo, invalida.mensaje);
 
   if (ficha.ciclo !== 'publicado') return error(503, 'SERVICIO_SUSPENDIDO', 'El servicio no está disponible temporalmente.');

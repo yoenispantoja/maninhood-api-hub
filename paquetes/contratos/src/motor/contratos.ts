@@ -9,6 +9,7 @@ import { esquemaConsultaPaises, esquemaDatosPaises } from '../servicios/paises.t
 import { esquemaConsultaNoticias, esquemaDatosNoticias } from '../servicios/noticias.ts';
 import { esquemaConsultaTiempo, esquemaDatosTiempo } from '../servicios/tiempo.ts';
 import { esquemaConsultaApagones, esquemaDatosApagones } from '../servicios/apagones.ts';
+import { esquemaConsultaHoroscopo, esquemaDatosHoroscopo } from '../servicios/horoscopo.ts';
 import { esquemaConsultaDeportes, esquemaConsultaPosicionesDeportes, esquemaDatosDeportes, esquemaDatosPosicionesDeportes } from '../servicios/deportes.ts';
 
 /**
@@ -41,6 +42,7 @@ export const contratosServicio: Readonly<Record<string, ContratoServicio>> = {
   noticias: { consulta: esquemaConsultaNoticias, datos: esquemaDatosNoticias, errores422: [] },
   tiempo: { consulta: esquemaConsultaTiempo, datos: esquemaDatosTiempo, errores422: ['CIUDAD_NO_ADMITIDA'] },
   apagones: { consulta: esquemaConsultaApagones, datos: esquemaDatosApagones, errores422: ['FECHA_NO_ADMITIDA'] },
+  horoscopo: { consulta: esquemaConsultaHoroscopo, datos: esquemaDatosHoroscopo, errores422: ['FECHA_NO_ADMITIDA'] },
   deportes: {
     consulta: esquemaConsultaDeportes,
     datos: esquemaDatosDeportes,

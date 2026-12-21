@@ -24,7 +24,8 @@ export interface DefinicionServicio<C extends { campos?: readonly string[] | und
   contrato: string;
   camposMinimos: readonly string[];
   esquemaConsulta: z.ZodType<C>;
-  validar?(consulta: C): ErrorServicio | null;
+  /** `ahora` permite validar ventanas de fechas respecto a hoy con el reloj de la petición. */
+  validar?(consulta: C, ahora: Date): ErrorServicio | null;
   resolver(consulta: C, deps: Dependencias, servicio: string): Promise<ResultadoDatos | ErrorServicio>;
   /** Solo en subrecursos (/v1/{servicio}/{recurso}): parámetros que admite, ya que no dependen de la ficha. */
   filtros?: readonly string[];

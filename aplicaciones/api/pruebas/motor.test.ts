@@ -162,12 +162,12 @@ describe('ciclo de vida desde la administración', () => {
     await ciclo('efemerides', 'publicado');
     const catalogo = await (await pedir('/catalogo', { aplicacion: app })).json<{ datos: { id: string; estado: string }[] }>();
     const porId = Object.fromEntries(catalogo.datos.map((s) => [s.id, s.estado]));
-    expect(porId).toMatchObject({ hora: 'disponible', efemerides: 'disponible', noticias: 'proximamente', horoscopo: 'proximamente' });
+    expect(porId).toMatchObject({ hora: 'disponible', efemerides: 'disponible', noticias: 'proximamente', horoscopo: 'disponible' });
     expect(porId['divisas']).toBeUndefined(); // en pruebas y no «próximamente»
     expect(porId['frases']).toBeUndefined(); // oculto
 
     const doc = await (await pedir('/openapi.json', { aplicacion: app })).json<{ paths: Record<string, unknown> }>();
-    expect(Object.keys(doc.paths).sort()).toEqual(['/estado', '/v1/ciudades', '/v1/codigos-postales', '/v1/efemerides', '/v1/hora', '/v1/hora/zonas', '/v1/paises']);
+    expect(Object.keys(doc.paths).sort()).toEqual(['/estado', '/v1/ciudades', '/v1/codigos-postales', '/v1/efemerides', '/v1/hora', '/v1/hora/zonas', '/v1/horoscopo', '/v1/paises']);
     expect(await env.DATOS_KV.get(CLAVE_MANIFIESTO)).not.toBeNull();
   });
 });

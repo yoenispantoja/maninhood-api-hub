@@ -18,6 +18,7 @@ export function consultasDeHoy(hoy: Date = new Date()): Record<string, string> {
     tiempo: 'ciudadId=la-habana-cu',
     apagones: '',
     deportes: '',
+    horoscopo: 'signo=cancer',
     paises: 'codigo=CU',
     ciudades: 'pais=CU&q=Habana',
     'codigos-postales': 'pais=ES&codigo=28',
