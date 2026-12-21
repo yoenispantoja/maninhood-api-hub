@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CabeceraPagina } from '../compartido/cabecera-pagina';
 import { consultaEjemplo } from '../compartido/ejemplos';
-import { URL_API } from '../nucleo/configuracion';
+import { AYUDA_LOCAL, URL_API } from '../nucleo/configuracion';
 import { ServicioContrato } from '../nucleo/contrato';
 
 interface Resultado {
@@ -72,12 +72,13 @@ interface Resultado {
           </div>
         }
       </section>
-      <p class="mt-6 text-sm text-mh-text-muted">¿Sin clave? <a routerLink="/acceso">Cómo obtenerla</a>. En local, <code>npm run semilla</code> crea una clave pública para <code>http://localhost:4200</code>.</p>
+      <p class="mt-6 text-sm text-mh-text-muted">¿Sin clave? <a routerLink="/acceso">Cómo obtenerla</a>. @if (ayudaLocal) { {{ ayudaLocal.semilla }} }</p>
     </div>
   `,
 })
 export class Consola {
   protected readonly contrato = inject(ServicioContrato);
+  protected readonly ayudaLocal = AYUDA_LOCAL;
   protected readonly slug = signal('hora');
   protected readonly consulta = signal('zonas=America/Havana,Europe/Madrid');
   protected readonly clave = signal('');

@@ -1,8 +1,17 @@
 /**
- * URL de la API. En local apunta a `wrangler dev`. Staging se compila con
- * `ng build -c staging` (sustitución de archivo), nunca con claves aquí:
- * el portal es estático y público, así que no contiene secretos.
+ * Configuración del build LOCAL. Staging la sustituye por `configuracion.staging.ts`
+ * (fileReplacements de angular.json): todo lo que solo tiene sentido en una máquina de
+ * desarrollo vive aquí y no debe copiarse al otro archivo, para que no se compile en
+ * el portal publicado. El portal es estático y público: nada de esto es secreto.
  */
 export const URL_API = 'http://127.0.0.1:8787';
 /** Entorno del build; `configuracion.staging.ts` lo sustituye por 'staging'. */
 export const ENTORNO: 'local' | 'staging' = 'local';
+/** Clave pública del portal. En local la escribe la semilla en `public/clave-local.json` (ignorado por Git). */
+export const CLAVE_PUBLICA_PORTAL: string | null = null;
+export const ARCHIVO_CLAVE_LOCAL: string | null = '/clave-local.json';
+/** Pistas para quien desarrolla el portal; en staging son `null` y no se compilan. */
+export const AYUDA_LOCAL: { semilla: string; api: string } | null = {
+  semilla: 'En local, ejecuta npm run semilla: crea y guarda la clave pública del portal de desarrollo.',
+  api: 'En local, ejecuta npm run dev.',
+};

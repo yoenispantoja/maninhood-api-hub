@@ -10,8 +10,12 @@ describe('rutas públicas sin datos', () => {
     expect(esquemaRespuestaEstado.parse(await r.json()).datos.entorno).toBe('local');
   });
 
-  it('GET /openapi.json sirve el mismo documento que el versionado', async () => {
-    expect(await (await pedir('/openapi.json')).json()).toEqual(JSON.parse(JSON.stringify(generarOpenApi())));
+  it('GET /openapi.json sirve el documento versionado con su propio origen como servidor', async () => {
+    const documento = (await (await pedir('/openapi.json')).json()) as { servers: { url: string }[] };
+    const servidores = documento.servers;
+    expect(servidores).toHaveLength(1);
+    expect(servidores[0]?.url).toBe('http://local.test');
+    expect({ ...documento, servers: undefined }).toEqual(JSON.parse(JSON.stringify({ ...generarOpenApi(), servers: undefined })));
   });
 
   it('rutas desconocidas → 404 con el sobre de error', async () => {

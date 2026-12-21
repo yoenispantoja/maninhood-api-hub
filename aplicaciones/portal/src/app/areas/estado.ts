@@ -3,7 +3,7 @@ import { CabeceraPagina } from '../compartido/cabecera-pagina';
 import { EstadoServicio } from '../compartido/estado-servicio';
 import { Icono, iconoDeServicio } from '../compartido/icono';
 import { ServicioCatalogo } from '../catalogo';
-import { ENTORNO, URL_API } from '../nucleo/configuracion';
+import { AYUDA_LOCAL, URL_API } from '../nucleo/configuracion';
 
 interface EstadoApi {
   datos: { entorno: string; version: string; fecha: string };
@@ -23,7 +23,7 @@ interface EstadoApi {
             <p class="mt-2"><span class="text-mh-success" aria-hidden="true">●</span> Responde · entorno {{ api().datos?.entorno }} · versión {{ api().datos?.version }}</p>
             <p class="mt-1 text-sm text-mh-text-muted">Comprobado: {{ api().datos?.fecha?.slice(0, 19)?.replace('T', ' ') }} UTC.</p>
           }
-          @case ('error') { <p class="mt-2"><span class="text-mh-error" aria-hidden="true">●</span> No responde en <code>{{ urlApi }}</code>. @if (!esStaging) { En local, ejecuta <code>npm run dev</code>. }</p> }
+          @case ('error') { <p class="mt-2"><span class="text-mh-error" aria-hidden="true">●</span> No responde en <code>{{ urlApi }}</code>. @if (ayudaLocal) { {{ ayudaLocal.api }} }</p> }
         }
       </section>
       <h2 class="mt-10 mb-4 text-xl font-semibold">Servicios</h2>
@@ -38,7 +38,7 @@ interface EstadoApi {
 })
 export class Estado {
   protected readonly urlApi = URL_API;
-  protected readonly esStaging = ENTORNO === 'staging';
+  protected readonly ayudaLocal = AYUDA_LOCAL;
   protected readonly iconos = iconoDeServicio;
   private readonly catalogo = inject(ServicioCatalogo);
   protected readonly servicios = this.catalogo.entradas;

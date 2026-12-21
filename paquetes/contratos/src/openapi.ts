@@ -121,7 +121,12 @@ export function serviciosDocumentadosIniciales(): ServicioDocumentado[] {
   });
 }
 
-export function generarOpenApi(servicios: readonly ServicioDocumentado[] = serviciosDocumentadosIniciales()) {
+/**
+ * `urlServidor` es la URL pública de la API que sirve el documento (su propio origen o la
+ * configurada). Sin ella no se incluye `servers`: el documento versionado no puede
+ * conocer el entorno y nunca debe anunciar una dirección de desarrollo.
+ */
+export function generarOpenApi(servicios: readonly ServicioDocumentado[] = serviciosDocumentadosIniciales(), urlServidor?: string) {
   const documentados = servicios.filter((s) => s.estado !== 'proximamente' && contratosServicio[s.contrato]);
   const paths: Record<string, unknown> = {};
   for (const s of [...documentados].sort((a, b) => a.id.localeCompare(b.id))) {
@@ -163,7 +168,7 @@ export function generarOpenApi(servicios: readonly ServicioDocumentado[] = servi
         'API REST de información popular en español. Todas las rutas /v1 requieren la cabecera X-API-Key. ' +
         'Los datos se sirven desde instantáneas propias o cálculo local: ninguna petición consulta proveedores externos.',
     },
-    servers: [{ url: 'http://127.0.0.1:8787', description: 'Desarrollo local (wrangler dev).' }],
+    ...(urlServidor ? { servers: [{ url: urlServidor, description: 'API de ManinHood API Hub.' }] } : {}),
     tags: [
       ...dominiosServicio.filter((d) => dominiosUsados.has(d)).map((d) => ({ name: d, description: descripcionesDominio[d] })),
       { name: 'Plataforma', description: 'Estado de la API.' },

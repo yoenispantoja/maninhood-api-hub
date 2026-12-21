@@ -12,7 +12,7 @@ import type { Entorno } from '../tipos.js';
  */
 export const rutaCatalogo = new Hono<Entorno>();
 
-let memoria: { generadoEn: string; documento: unknown } | null = null;
+let memoria: { generadoEn: string; origen: string; documento: unknown } | null = null;
 
 async function leerManifiesto(leer: (clave: string) => Promise<unknown>): Promise<ManifiestoCatalogo | null> {
   const analizado = esquemaManifiestoCatalogo.safeParse(await leer(CLAVE_MANIFIESTO));
@@ -27,10 +27,12 @@ rutaCatalogo.get('/catalogo', async (c) => {
 });
 
 rutaCatalogo.get('/openapi.json', async (c) => {
+  // `servers` es el origen desde el que se pidió el documento: así nunca anuncia otro entorno.
+  const origen = new URL(c.req.url).origin;
   const manifiesto = await leerManifiesto(c.var.deps.instantaneas.leer).catch(() => null);
-  if (!manifiesto) return c.json(openapiInicial);
-  if (memoria?.generadoEn !== manifiesto.generadoEn) {
-    memoria = { generadoEn: manifiesto.generadoEn, documento: generarOpenApi(manifiesto.servicios) };
+  if (!manifiesto) return c.json({ ...openapiInicial, servers: [{ url: origen, description: 'API de ManinHood API Hub.' }] });
+  if (memoria?.generadoEn !== manifiesto.generadoEn || memoria.origen !== origen) {
+    memoria = { generadoEn: manifiesto.generadoEn, origen, documento: generarOpenApi(manifiesto.servicios, origen) };
   }
   c.header('Cache-Control', 'public, max-age=60');
   return c.json(memoria.documento as Record<string, unknown>);
