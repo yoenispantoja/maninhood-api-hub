@@ -4,6 +4,7 @@ import { enteroTexto, listaCsv } from '../comunes.ts';
 /**
  * /v1/ciudades: ciudades de 15 000 habitantes o más por país, calculadas
  * localmente desde un catálogo compilado con la API (GeoNames). Sin proveedor.
+ * Nombres de ciudad y región en español cuando GeoNames los tiene.
  */
 
 export const camposCiudad = ['id', 'nombre', 'nombreAscii', 'pais', 'region', 'latitud', 'longitud', 'poblacion', 'zonaHoraria', 'esCapital'] as const;
@@ -24,8 +25,8 @@ export const esquemaConsultaCiudades = z
       .min(2)
       .max(60)
       .optional()
-      .meta({ description: `Prefijo del nombre (sin importar acentos ni mayúsculas). Sin \`pais\` (mínimo 3 letras) solo busca entre las ciudades de ${POBLACION_INDICE_CIUDADES.toLocaleString('es-ES')} habitantes o más.`, example: 'santi' }),
-    region: z.string().trim().min(2).max(60).optional().meta({ description: 'Nombre de la región o provincia (sin importar acentos), tal como lo devuelve el campo `region`.', example: 'La Habana' }),
+      .meta({ description: `Prefijo del nombre (sin importar acentos, mayúsculas ni el artículo inicial: «habana» encuentra «La Habana»). También acepta el nombre anterior de GeoNames («Havana»). Sin \`pais\` (mínimo 3 letras) solo busca entre las ciudades de ${POBLACION_INDICE_CIUDADES.toLocaleString('es-ES')} habitantes o más.`, example: 'santi' }),
+    region: z.string().trim().min(2).max(60).optional().meta({ description: 'Nombre de la región o provincia (sin importar acentos ni el artículo inicial), tal como lo devuelve el campo `region`; también acepta la forma anterior de GeoNames («Havana»).', example: 'La Habana' }),
     poblacionMinima: z
       .string()
       .regex(/^\d{1,9}$/)
@@ -45,7 +46,7 @@ export const esquemaCiudad = z.object({
   nombre: z.string(),
   nombreAscii: z.string(),
   pais: z.string().length(2),
-  /** Nombre de la región (admin1 de GeoNames) o su código si no hay nombre. */
+  /** Nombre de la región (admin1 de GeoNames) en español si existe, o su código si no hay nombre. */
   region: z.string(),
   latitud: z.number(),
   longitud: z.number(),

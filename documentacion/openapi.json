@@ -118,7 +118,7 @@
             "name": "q",
             "in": "query",
             "required": false,
-            "description": "Prefijo del nombre (sin importar acentos ni mayúsculas). Sin `pais` (mínimo 3 letras) solo busca entre las ciudades de 100.000 habitantes o más.",
+            "description": "Prefijo del nombre (sin importar acentos, mayúsculas ni el artículo inicial: «habana» encuentra «La Habana»). También acepta el nombre anterior de GeoNames («Havana»). Sin `pais` (mínimo 3 letras) solo busca entre las ciudades de 100.000 habitantes o más.",
             "schema": {
               "example": "santi",
               "type": "string",
@@ -130,7 +130,7 @@
             "name": "region",
             "in": "query",
             "required": false,
-            "description": "Nombre de la región o provincia (sin importar acentos), tal como lo devuelve el campo `region`.",
+            "description": "Nombre de la región o provincia (sin importar acentos ni el artículo inicial), tal como lo devuelve el campo `region`; también acepta la forma anterior de GeoNames («Havana»).",
             "schema": {
               "example": "La Habana",
               "type": "string",

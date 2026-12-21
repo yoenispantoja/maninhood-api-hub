@@ -85,7 +85,7 @@ describe('/v1/ciudades', () => {
     const r = await pedir('/v1/ciudades?pais=cu', { clave });
     expect(r.status).toBe(200);
     const cuerpo = esquemaRespuestaExito(esquemaDatosCiudades).parse(await r.json());
-    expect(cuerpo.datos[0]).toMatchObject({ id: 3553478, pais: 'CU', zonaHoraria: 'America/Havana', esCapital: true });
+    expect(cuerpo.datos[0]).toMatchObject({ id: 3553478, nombre: 'La Habana', region: 'La Habana', pais: 'CU', zonaHoraria: 'America/Havana', esCapital: true });
     expect(cuerpo.datos[0]?.latitud).toBeCloseTo(23.13, 1);
     const poblaciones = cuerpo.datos.map((c) => c.poblacion ?? 0);
     expect(poblaciones).toEqual([...poblaciones].sort((a, b) => b - a));
@@ -97,6 +97,33 @@ describe('/v1/ciudades', () => {
     const madrid = await listar('?pais=ES&region=castille%20and%20leon&campos=nombre');
     expect(madrid.datos.map((c) => c.nombre)).toContain('Valladolid');
     expect(madrid.datos.map((c) => c.nombre)).not.toContain('Madrid');
+  });
+
+  it('devuelve los nombres en español y q acepta también la forma anterior y omite el artículo inicial', async () => {
+    for (const q of ['habana', 'la%20habana', 'Havana', 'HAV']) {
+      // Primero la más poblada; «La Habana Vieja» también empieza por «habana» sin el artículo.
+      expect((await listar(`?pais=CU&q=${q}&campos=nombre,region`)).datos[0]).toEqual({ id: 3553478, nombre: 'La Habana', region: 'La Habana' });
+    }
+    // Con alternativa y sin ella (Camagüey no cambia de nombre).
+    expect((await listar('?pais=US&q=new%20york&campos=nombre')).datos.map((c) => c.nombre)).toEqual(['Nueva York']);
+    expect((await listar('?pais=US&q=nueva%20y&campos=nombre')).datos.map((c) => c.nombre)).toEqual(['Nueva York']);
+    // Ciudad sin nombre español en GeoNames: se conserva el nombre original.
+    expect((await listar('?pais=ES&q=gamonal&campos=nombre')).datos.map((c) => c.nombre)).toEqual(['Gamonal de Ríopico']);
+    expect((await listar('?pais=US&q=phoenix&campos=nombre')).datos.map((c) => c.nombre)).toEqual(['Phoenix']);
+    // Sin país (índice de 100 000): ambas formas.
+    for (const q of ['habana', 'havana', 'nueva york', 'new york']) {
+      expect((await listar(`?q=${encodeURIComponent(q)}&campos=nombre,pais`)).datos.some((c) => c.pais === (q.includes('york') ? 'US' : 'CU'))).toBe(true);
+    }
+  });
+
+  it('region acepta el nombre español, el anterior y el español con su tipo administrativo', async () => {
+    for (const region of ['La%20Habana', 'habana', 'Havana', 'Provincia%20de%20La%20Habana']) {
+      expect((await listar(`?pais=CU&region=${region}&campos=nombre`)).datos.map((c) => c.nombre)).toContain('La Habana');
+    }
+    const castilla = await listar('?pais=ES&region=castilla%20y%20leon&campos=nombre,region');
+    expect(castilla.datos.map((c) => c.nombre)).toContain('Valladolid');
+    expect(castilla.datos.every((c) => c.region === 'Castilla y León')).toBe(true);
+    expect((await listar('?pais=ES&region=Comunidad%20Aut%C3%B3noma%20de%20Madrid&campos=nombre')).datos.map((c) => c.nombre)).toEqual(['Madrid']);
   });
 
   it('poblacionMinima, paginación y campos', async () => {
