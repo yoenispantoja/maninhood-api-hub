@@ -1,28 +1,47 @@
-# Ficha de fuente: apagones (`/v1/apagones`) — NO IMPLEMENTADO
+# Ficha de fuente: apagones (`/v1/apagones`)
 
-Estado: **análisis cerrado (19/12/2026); no se crea colector, migración ni ficha.** Ninguna fuente viable cumple las reglas del proyecto.
+Estado: **implementado en local el 21/12/2026; servicio `en_pruebas`, fuente `aprobado` por decisión de Yoenis (19/12/2026). Sin desplegar.** Publicarlo es un paso aparte desde `/admin`.
 
-## Cómo lo obtiene Chismecitos (lectura de solo consulta)
+## Condiciones de la decisión de Yoenis (19/12/2026)
 
-Chismecitos no consulta a la Unión Eléctrica (UNE): lee por HTML las páginas de **CiberCuba** (`/apagones/sen/partes/AAAA/MM/DD/` y la portada `/apagones/`) y las rotula como «origen UNE, crédito CiberCuba». Su propia ficha anota que la web de la UNE dejó de publicar partes el 03-10-2026. Es un recolector de HTML con selectores sobre el sitio de un medio privado.
+El aviso legal de CiberCuba prohíbe reproducir, extraer o reutilizar sus contenidos sin autorización. Yoenis decidió publicar igualmente, bajo su responsabilidad, mientras espera respuesta a la solicitud de permiso enviada por correo:
 
-## Fuentes evaluadas
+1. **Solo gratuito**: este servicio nunca forma parte de planes de pago (hoy no existe ninguno; al definirlos, excluir `apagones`).
+2. **Crédito y enlace en cada respuesta**: `metadatos.fuentes` lleva «CiberCuba» y `https://www.cibercuba.com/apagones/`, y `metadatos.advertencias` lo repite. Lo comprueba `aplicaciones/api/pruebas/apagones.test.ts`.
+3. **Retirable al instante**: pausar el servicio en `/admin` (ciclo `pausado`) responde 503 `SERVICIO_SUSPENDIDO` en la siguiente petición; pausar o rechazar la fuente `cibercuba-apagones` detiene toda lectura (el ejecutor solo lee fuentes `aprobado`). Ambas cosas tienen prueba. Si CiberCuba lo pide: pausar el servicio, rechazar la fuente y borrar la clave KV `datos:1:apagones:nacional`.
 
-| Fuente | Qué ofrece | Veredicto |
+## Qué se lee y qué se extrae
+
+- **Una sola página**: la portada `https://www.cibercuba.com/apagones/` (≈ 360 KB, casi toda CSS y un mapa SVG). Una lectura cada 8 h como máximo (cron `2,32 * * * *`, un colector por disparo), lectura condicional con `ETag`/`If-None-Match`, User-Agent identificable (`ManinHoodApiHub/0.2 …`) y comprobación de `robots.txt` una vez al día (no bloquea `/apagones`; si lo hiciera o el sitio devolviera 403, el colector se detiene y no se esquiva).
+- **Solo hechos**: cifras en MW, fechas, estados y lugares. **Nunca** el resumen editorial, los titulares, las imágenes ni el texto de las noticias. El HTML es lineal y con topes (800 KB; se recortan con `indexOf` los tres tramos útiles y solo esos pasan por el analizador). Todo lo que no se confirma queda `null`; una fecha que no coincide con la del parte invalida la cifra.
+- Mismo origen y estructura que usa Chismecitos (referencia de solo lectura); sus selectores sirvieron de guía, no se copió código ni se usó como fuente.
+
+### Campos que la página realmente ofrece (verificado con una lectura real del 21/12/2026)
+
+| Bloque | Contenido | Observaciones |
 |---|---|---|
-| UNE (origen del parte) | Parte diario del SEN: disponibilidad, demanda, afectación prevista y máxima (MW) | Sin endpoint ni página pública estable accesible: el dominio consultado no resuelve y la referencia de Chismecitos indica que dejó de publicar en la web; hoy el parte circula por redes sociales institucionales. Redes sociales: **no** (términos de las plataformas, sin API libre). |
-| CiberCuba (`/apagones/…`) | El parte en HTML y estado de la red | **Descartada.** Su aviso legal prohíbe reproducir, extraer o reutilizar contenidos salvo autorización; su `robots.txt` no bloquea `/apagones`, pero eso no sustituye el permiso (CLAUDE.md: gratis no es redistribuible). Sería scraping de HTML ajeno con términos contrarios. |
-| Cubadebate, Escambray, Juventud Rebelde (reproducen el parte como noticia) | Texto de la nota | Su texto está protegido y no hay feed de datos; extraer cifras con selectores sería el mismo problema. Términos sin revisar. |
-| Compañías eléctricas provinciales | Avisos por redes sociales | Sin canal público estructurado. |
+| `parte` | `fecha`, `disponibilidadMw`, `demandaMw`, `deficitMw`, `afectacionPrevistaMw` (previsión para el pico); `ultimaMedicion` (hora, disponibilidad y demanda); `cierreAnterior` (fecha y afectación máxima registrada) | El parte oficial de la UNE ya no se publica a diario: ese día el último era del 19/12. La fecha del parte viaja siempre en la respuesta. |
+| `red` | `estado`: `interconectado`, `caida_total`, `recuperacion` o `null` | Solo se afirma si el atributo de la página es único y coherente con el rótulo «SEN interconectado». |
+| `centrales` | Unidades de termoeléctricas con avería, mantenimiento o desconectadas (central, unidad, estado) | «Sin reporte individual reciente» no se publica. |
+| `incidencias` | Hasta 10: momento (hora de Cuba con desplazamiento), tipo, lugar (circuito/municipios), causa comunicada si existe y entidad que lo informó | Sin titular redactado por el medio. |
 
-Las cifras de potencia son hechos y no tienen autor, pero el medio que las publica sí protege su página y su extracción automatizada; y sin la fuente original no hay un origen oficial que citar con garantías.
+**La página no ofrece horarios por provincia ni por bloque** (el parte nacional es un solo número y las incidencias son por circuito/municipio, sin campo de provincia). Por eso no hay filtro `provincia`; no se infiere de los nombres de lugar.
 
-## Alternativas legales (por orden de preferencia)
+Filtros: `fecha` (AAAA-MM-DD, hora de Cuba: incidencias de ese día y el parte si es de ese día; la red y las centrales son el estado más reciente) y `campos` (`parte`, `red`, `centrales`, `incidencias`). Cuesta 1 unidad. La respuesta sale de la instantánea KV `datos:1:apagones:nacional`; ninguna petición pública toca CiberCuba.
 
-1. **Parte introducido por el operador** desde `/admin`: Yoenis (o quien él designe) copia los cuatro números del parte oficial de la UNE, con enlace a la publicación original, y el Hub los guarda en una instantánea KV (1 escritura al día). Son hechos con atribución a la UNE, sin scraping ni redistribución de textos ajenos. Coste: trabajo manual diario; se podría automatizar solo si aparece un canal oficial.
-2. **Permiso escrito** de la UNE, del MINEM o de CiberCuba para leer su parte de forma automatizada; con ese permiso el colector se construye como tiempo/efemérides (la base común ya existe).
-3. **Titulares con enlace** de medios con feed aprobado (etiqueta `apagones` de `/v1/noticias`, ya existe en las reglas de clasificación): es el mecanismo vigente y no requiere nada nuevo.
+Frescura: vigente 12 h, `desactualizado` hasta 36 h, después `503 DATOS_NO_DISPONIBLES`. La hora de actualización es la que declara la propia portada («Actualizado … a las HH:MM · Hora de Cuba»); una portada de más de 36 h o con hora futura se rechaza y se conserva el último valor bueno.
 
-## Siguiente paso
+## Registro
 
-Que Yoenis elija 1, 2 o 3. Hasta entonces `/v1/apagones` no existe en el catálogo.
+- Migración `0024_apagones_cibercuba.sql`: ficha `apagones` (`en_pruebas`), fuente `cibercuba-apagones` (`aprobado`, nota «Aprobada por Yoenis el 19/12/2026 mientras CiberCuba responde la solicitud de permiso; retirar al momento si lo piden») y evento de auditoría con actor `migracion`.
+- Fixture: `pruebas/fixtures/apagones/portada-cibercuba-2026-12-21.html`, recorte de la portada con solo la estructura y los hechos que lee el colector (sin prosa ni imágenes). Las pruebas usan solo esta fixture.
+
+## Rendimiento (pendiente de medir en staging)
+
+Analizar la portada real tarda ≈ 2–3 ms en caliente y ≈ 10 ms la primera vez en el emulador local (workerd). El límite del plan Free es 10 ms de CPU por invocación: si en staging el colector se queda corto, se parte en dos invocaciones o se recorta más antes de analizar. No se ha desplegado ni medido en Cloudflare.
+
+## Pendiente
+
+- Respuesta de CiberCuba a la solicitud de permiso (si es negativa, retirar según arriba).
+- Medir CPU en staging y publicar el servicio desde `/admin` cuando Yoenis lo decida.
+- Orígenes alternativos oficiales de la UNE: ninguno estable (su web dejó de publicar partes el 03-10-2026).

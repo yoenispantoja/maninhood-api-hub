@@ -8,6 +8,7 @@ import { esquemaConsultaCodigosPostales, esquemaDatosCodigosPostales } from '../
 import { esquemaConsultaPaises, esquemaDatosPaises } from '../servicios/paises.ts';
 import { esquemaConsultaNoticias, esquemaDatosNoticias } from '../servicios/noticias.ts';
 import { esquemaConsultaTiempo, esquemaDatosTiempo } from '../servicios/tiempo.ts';
+import { esquemaConsultaApagones, esquemaDatosApagones } from '../servicios/apagones.ts';
 
 /**
  * Contratos implementados en código. Una ficha referencia uno por su id; sin
@@ -38,6 +39,7 @@ export const contratosServicio: Readonly<Record<string, ContratoServicio>> = {
   divisas: { consulta: esquemaConsultaDivisas, datos: esquemaDatosDivisas, errores422: ['MONEDA_NO_ADMITIDA'] },
   noticias: { consulta: esquemaConsultaNoticias, datos: esquemaDatosNoticias, errores422: [] },
   tiempo: { consulta: esquemaConsultaTiempo, datos: esquemaDatosTiempo, errores422: ['CIUDAD_NO_ADMITIDA'] },
+  apagones: { consulta: esquemaConsultaApagones, datos: esquemaDatosApagones, errores422: ['FECHA_NO_ADMITIDA'] },
 };
 
 /** Filtros que un contrato ofrece (sus parámetros menos los comunes). */

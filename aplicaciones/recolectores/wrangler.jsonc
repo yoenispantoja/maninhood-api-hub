@@ -8,7 +8,7 @@
   "send_metrics": false,
   "minify": true,
   // Feeds de ejemplo (pruebas/fixtures/noticias) empaquetados como texto para el host de fixtures.
-  "rules": [{ "type": "Text", "globs": ["**/*.xml"], "fallthrough": true }],
+  "rules": [{ "type": "Text", "globs": ["**/*.xml", "**/*.html"], "fallthrough": true }],
   "workers_dev": false,
   "preview_urls": false,
   "vars": {
