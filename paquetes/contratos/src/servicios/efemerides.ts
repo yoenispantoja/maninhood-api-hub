@@ -30,4 +30,8 @@ export type Efemeride = z.infer<typeof esquemaEfemeride>;
 export const esquemaDatosEfemerides = z.array(esquemaEfemeride.partial().required({ anio: true }));
 
 export const esquemaInstantaneaEfemerides = esquemaInstantanea('efemerides', z.array(esquemaEfemeride).max(366));
+/** Calendario precargado de un mes (segmento mes-MM): respaldo de los días que el colector diario aún no ha tocado. */
+export const esquemaMesEfemerides = esquemaInstantanea('efemerides', z.unknown())
+  .omit({ datos: true })
+  .extend({ dias: z.record(z.string().regex(/^\d{2}$/), z.unknown()) });
 export type InstantaneaEfemerides = z.infer<typeof esquemaInstantaneaEfemerides>;

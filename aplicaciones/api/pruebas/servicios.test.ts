@@ -358,6 +358,32 @@ describe('/v1/efemerides con enlace de origen', () => {
   });
 });
 
+describe('/v1/efemerides con el calendario anual', () => {
+  const enlace = 'https://es.wikipedia.org/wiki/Teatro';
+  const elemento = (titulo: string) => ({ anio: 1901, titulo, descripcion: 'Ejemplo.', categoria: 'cultura', enlace });
+  const titulos = async (consulta: string) => (await (await pedir(`/v1/efemerides?${consulta}`, { clave })).json<{ datos: { titulo: string }[] }>()).datos?.map((d) => d.titulo);
+
+  beforeAll(async () => {
+    const { env } = await import('cloudflare:workers');
+    const { datos: _datos, ...base } = (await import('../../../pruebas/fixtures/efemerides/fixture-07-22.json')).default;
+    await env.DATOS_KV.put('datos:1:efemerides:mes-03', JSON.stringify({ ...base, segmento: 'mes-03', dias: { '05': [elemento('Del mes')], '06': [elemento('Del mes')], '07': 'corrupto' } }));
+    await env.DATOS_KV.put('datos:1:efemerides:03-06', JSON.stringify({ ...base, segmento: '03-06', datos: [elemento('Del día')] }));
+    await env.DATOS_KV.put('datos:1:efemerides:03-05', JSON.stringify({ ...base, segmento: '03-05', fechaCaducidad: '2020-01-01T00:00:00.000Z', datos: [elemento('Vencida')] }));
+    await env.DATOS_KV.put('datos:1:efemerides:04-05', JSON.stringify({ ...base, segmento: '04-05', fechaCaducidad: '2020-01-01T00:00:00.000Z', datos: [elemento('Vencida')] }));
+  });
+
+  it('prefiere la recopilación diaria vigente y, si venció, usa el calendario', async () => {
+    expect(await titulos('dia=6&mes=3')).toEqual(['Del día']);
+    expect(await titulos('dia=5&mes=3')).toEqual(['Del mes']);
+  });
+
+  it('sin calendario conserva la diaria vencida; un día ausente o corrupto responde 503', async () => {
+    expect(await titulos('dia=5&mes=4')).toEqual(['Vencida']);
+    expect((await pedir('/v1/efemerides?dia=7&mes=3', { clave })).status).toBe(503);
+    expect((await pedir('/v1/efemerides?dia=8&mes=3', { clave })).status).toBe(503);
+  });
+});
+
 describe('/v1/divisas', () => {
   beforeAll(async () => {
     const { env } = await import('cloudflare:workers');
