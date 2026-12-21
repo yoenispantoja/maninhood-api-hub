@@ -26,6 +26,10 @@ interface Pagina {
   title?: string;
   wikibase_item?: string;
   pagina?: string;
+  /** Primeras frases del artículo, sin limpiar. */
+  extracto?: string;
+  /** El artículo trata de un lugar (tiene coordenadas). */
+  lugar?: boolean;
 }
 interface Evento {
   text: string;
@@ -54,7 +58,8 @@ function eventos(bruto: unknown): Evento[] {
       const title = cadena(o['title'], 300)?.replaceAll('_', ' ');
       const wikibase_item = cadena(o['wikibase_item'], 30);
       const pagina = cadena(objeto(objeto(o['content_urls'])?.['desktop'])?.['page'], 500);
-      pages.push({ ...(title && { title }), ...(wikibase_item && { wikibase_item }), ...(pagina && { pagina }) });
+      const extracto = typeof o['extract'] === 'string' ? o['extract'].slice(0, 1500) : undefined;
+      pages.push({ ...(title && { title }), ...(wikibase_item && { wikibase_item }), ...(pagina && { pagina }), ...(extracto && { extracto }), ...(objeto(o['coordinates']) && { lugar: true }) });
     }
     resultado.push({ text, year, pages });
   }
@@ -82,6 +87,27 @@ export function puntuacion(texto: string): number {
   return (p.includes('cuba') || p.includes('haban') ? 4 : 0) + (EXTRA.some((k) => p.includes(k)) ? 2 : 0);
 }
 
+const MAX_DETALLE = 480;
+/** Por debajo de esta longitud, un acontecimiento agradece que se explique el concepto aunque el artículo no lo cite. */
+const DESCRIPCION_BREVE = 60;
+
+/** Texto de Wikipedia sin restos de sus plantillas: caracteres invisibles, espacio antes de la coma, puntos dobles. */
+const pulir = (t: string) => textoPlano(t).replace(/\u200b|\u200c|\u200d|\ufeff/g, '').replace(/ +,\s*/g, ', ').replace(/([^.])\.\.$/, '$1.');
+
+/** Frases completas del comienzo del artículo; si ni la primera cabe, se recorta por palabra. */
+export function detalleDe(extracto: string): string {
+  const texto = pulir(extracto);
+  if (texto.length <= MAX_DETALLE) return texto;
+  const corte = texto.slice(0, MAX_DETALLE);
+  const fin = corte.lastIndexOf('. ');
+  return fin > MAX_DETALLE * 0.35 ? corte.slice(0, fin + 1) : recortar(texto, MAX_DETALLE);
+}
+
+/** Un artículo que cita el año habla del acontecimiento; el que no lo cita solo describe un lugar, una persona o un concepto. */
+const citaAnio = (p: Pagina, anio: number) => p.extracto?.includes(String(anio)) ?? false;
+
+const conMayuscula = (t: string) => t.charAt(0).toLocaleUpperCase('es') + t.slice(1);
+
 /**
  * Función pura: feeds es + en (no confiables) → acontecimientos verificados de un
  * día. Un acontecimiento exige año pasado, texto, una página de es.wikipedia.org y
@@ -96,13 +122,21 @@ export function construirDia(es: unknown, en: unknown, anioActual: number): Efem
 
   const resultado: Efemeride[] = [];
   for (const { e } of ordenados) {
-    // Prefiere la página del acontecimiento a una genérica del país o la ciudad: la de título más largo que aparezca en el texto.
-    const enTexto = e.pages.filter((p) => p.title && plano(e.text).includes(plano(p.title)) && p.pagina?.startsWith(PREFIJO_ENLACE));
-    const pagina = enTexto.sort((a, b) => (b.title?.length ?? 0) - (a.title?.length ?? 0))[0] ?? e.pages.find((p) => p.pagina?.startsWith(PREFIJO_ENLACE));
+    // Prefiere el artículo del acontecimiento a uno genérico: primero los que citan el año y no son un lugar; luego, el título más largo presente en el texto.
+    const textoComparable = plano(e.text);
+    const puntos = (p: Pagina) => (p.lugar ? 0 : 200) + (citaAnio(p, e.year) ? 400 : 0) + (p.title && textoComparable.includes(plano(p.title)) ? 100 + Math.min(p.title.length, 90) : 0);
+    const pagina = e.pages
+      .filter((p) => p.pagina?.startsWith(PREFIJO_ENLACE))
+      .map((p) => ({ p, puntos: puntos(p) }))
+      .sort((a, b) => b.puntos - a.puntos)[0]?.p;
     const enlace = pagina?.pagina;
-    const descripcion = recortar(textoPlano(e.text), 650);
+    const descripcion = conMayuscula(recortar(pulir(e.text), 650));
+    const esContexto = pagina?.extracto !== undefined && !citaAnio(pagina, e.year);
+    const detalle = pagina?.extracto && (!esContexto || (!pagina.lugar && descripcion.length < DESCRIPCION_BREVE)) ? detalleDe(pagina.extracto) : '';
+    // «Béisbol» o «Egipto» no dicen qué pasó: en ese caso titula el propio acontecimiento.
+    const titulo = esContexto ? recortar(descripcion, 110) : recortar(textoPlano(pagina?.title ?? descripcion), 200);
     if (!enlace?.startsWith(PREFIJO_ENLACE) || !descripcion) continue;
-    const candidato = esquemaEfemeride.safeParse({ anio: e.year, titulo: recortar(textoPlano(pagina?.title ?? descripcion), 200), descripcion, categoria: categoriaDe(e.text), enlace });
+    const candidato = esquemaEfemeride.safeParse({ anio: e.year, titulo, descripcion, ...(detalle && { detalle }), categoria: categoriaDe(e.text), enlace });
     if (candidato.success) resultado.push(candidato.data);
     if (resultado.length === MAX_POR_DIA) break;
   }

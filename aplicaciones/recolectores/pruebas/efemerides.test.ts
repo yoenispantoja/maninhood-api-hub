@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import wikipediaEn from '../../../pruebas/fixtures/efemerides/wikipedia-en-ejemplo.json';
 import wikipediaEs from '../../../pruebas/fixtures/efemerides/wikipedia-es-ejemplo.json';
 import { ejecutarColector, type EntornoColectores } from '../src/colectores/ejecutor.js';
-import { categoriaDe, colectorEfemerides, construirDia, puntuacion } from '../src/colectores/efemerides.js';
+import { categoriaDe, colectorEfemerides, construirDia, detalleDe, puntuacion } from '../src/colectores/efemerides.js';
 
 // 11:20 en La Habana (UTC−4): el día de Cuba es el 19.
 const AHORA = new Date('2026-12-19T15:20:00Z');
@@ -44,6 +44,34 @@ describe('efemérides: construcción del día (función pura)', () => {
     const es = { events: wikipediaEs.events.map((e) => ({ ...e, text: `<script>x</script>${e.text}` })) };
     const dia = construirDia(es, wikipediaEn, 2026);
     expect(dia.every((e) => !e.descripcion.includes('<'))).toBe(true);
+  });
+
+  it('elige el artículo del acontecimiento, explica qué pasó y no describe lugares ni conceptos genéricos', () => {
+    const enlace = (t: string) => ({ content_urls: { desktop: { page: `https://es.wikipedia.org/wiki/${t}` } } });
+    const evento = (year: number, text: string, pages: unknown[]) => ({ year, text, pages });
+    const es = {
+      events: [
+        evento(1953, 'en Ciudad de Pruebas asaltan el cuartel ficticio.', [
+          { title: 'Ciudad_de_Pruebas', wikibase_item: 'Q1', extract: 'Ciudad de Pruebas es una ciudad.', coordinates: { lat: 1, lon: 1 }, ...enlace('Ciudad') },
+          { title: 'Asalto_ficticio', wikibase_item: 'Q2', extract: 'El asalto ficticio ,ocurrido en 1953, fue un hecho de prueba.', ...enlace('Asalto') },
+        ]),
+        evento(1947, 'un jugador ficticio es el primero en llegar a una liga inventada para estas pruebas.', [{ title: 'Deporte', wikibase_item: 'Q3', extract: 'El deporte es una actividad.', ...enlace('Deporte') }]),
+        evento(2020, 'conjunción de dos planetas.', [{ title: 'Conjunción', wikibase_item: 'Q4', extract: 'Dos astros están en conjunción cuando se ven juntos.', ...enlace('Conjuncion') }]),
+      ],
+    };
+    const en = { events: [evento(1953, 'x', [{ wikibase_item: 'Q2' }]), evento(1947, 'x', [{ wikibase_item: 'Q3' }]), evento(2020, 'x', [{ wikibase_item: 'Q4' }])] };
+    const [asalto, jugador, conjuncion] = construirDia(es, en, 2026);
+    expect(asalto).toMatchObject({ titulo: 'Asalto ficticio', descripcion: 'En Ciudad de Pruebas asaltan el cuartel ficticio.', detalle: 'El asalto ficticio, ocurrido en 1953, fue un hecho de prueba.' });
+    expect(jugador?.titulo).toMatch(/^Un jugador ficticio/);
+    expect(jugador?.detalle).toBeUndefined();
+    expect(conjuncion?.detalle).toContain('Dos astros');
+  });
+
+  it('el detalle termina en frase completa y cabe en el contrato', () => {
+    const detalle = detalleDe('Una frase de prueba bastante corriente. '.repeat(40));
+    expect(detalle.length).toBeLessThanOrEqual(480);
+    expect(detalle.endsWith('corriente.')).toBe(true);
+    expect(detalleDe('palabra '.repeat(200)).endsWith('…')).toBe(true);
   });
 
   it('categorías y puntuación sin tildes', () => {

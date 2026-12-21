@@ -19,6 +19,16 @@ export const esquemaPaginacion = z.object({
   hayMas: z.boolean(),
 });
 
+/** Cobertura y frescura por competición/región, para servicios que reúnen varias (p. ej. marcadores). */
+export const esquemaCobertura = z.object({
+  id: z.string(),
+  nombre: z.string(),
+  estado: z.enum(['al_dia', 'desactualizada', 'sin_datos']),
+  actualizadoEn: z.iso.datetime({ offset: true }).nullable(),
+  fuente: z.string(),
+});
+export type Cobertura = z.infer<typeof esquemaCobertura>;
+
 export const esquemaMetadatos = z.object({
   servicio: z.string(),
   version: z.literal('1'),
@@ -28,6 +38,7 @@ export const esquemaMetadatos = z.object({
   desactualizado: z.boolean(),
   versionDatos: z.string(),
   advertencias: z.array(z.string()).optional(),
+  cobertura: z.array(esquemaCobertura).optional(),
   paginacion: esquemaPaginacion.optional(),
 });
 export type Metadatos = z.infer<typeof esquemaMetadatos>;

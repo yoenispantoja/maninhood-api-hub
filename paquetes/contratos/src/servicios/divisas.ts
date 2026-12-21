@@ -103,6 +103,7 @@ export type InstantaneaDivisasInformal = z.infer<typeof esquemaInstantaneaDivisa
  */
 export const segmentoRetirablePorFuente: Readonly<Record<string, { servicio: string; segmentos: readonly string[] }>> = {
   'cibercuba-cambio-informal': { servicio: 'divisas', segmentos: ['informal-cuba'] },
-  // Deportes: un segmento por competición (ver servicios/deportes.ts).
-  'zonadestrike-deportes': { servicio: 'deportes', segmentos: ['snb', 'copa-mundial-2026'] },
+  // Marcadores: una sola instantánea con todas las competiciones; retirar una fuente la borra y el colector la rehace con las que sigan aprobadas.
+  'openligadb-marcadores': { servicio: 'marcadores', segmentos: ['partidos'] },
+  'balldontlie-marcadores': { servicio: 'marcadores', segmentos: ['partidos'] },
 };

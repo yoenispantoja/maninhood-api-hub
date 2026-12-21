@@ -1,0 +1,204 @@
+[
+ {
+  "matchID": 86681,
+  "matchDateTime": "2026-12-19T13:30:00",
+  "timeZoneID": "GMT Standard Time",
+  "leagueId": 5996,
+  "leagueName": "Premier League 2026/2027",
+  "leagueSeason": 2026,
+  "leagueShortcut": "pl",
+  "matchDateTimeUTC": "2026-12-19T12:30:00Z",
+  "group": {
+   "groupName": "16. Spieltag",
+   "groupOrderID": 16,
+   "groupID": 53296
+  },
+  "team1": {
+   "teamId": 5967,
+   "teamName": "Brentford F.C.",
+   "shortName": "Brentford",
+   "teamGroupName": null,
+   "tla": null,
+   "wikidataId": null
+  },
+  "team2": {
+   "teamId": 1075,
+   "teamName": "Newcastle United FC",
+   "shortName": "Newcastle",
+   "teamGroupName": null,
+   "tla": null,
+   "wikidataId": null
+  },
+  "lastUpdateDateTime": "2026-12-19T22:15:37.297",
+  "matchIsFinished": true,
+  "matchResults": [
+   {
+    "resultID": 133103,
+    "resultName": "Halbzeit",
+    "pointsTeam1": 1,
+    "pointsTeam2": 1,
+    "resultOrderID": 1,
+    "resultTypeID": 1,
+    "resultTypeKind": "HalfTime",
+    "resultDescription": "Ergebnis nach Ende der ersten Halbzeit"
+   },
+   {
+    "resultID": 133104,
+    "resultName": "Endergebnis",
+    "pointsTeam1": 1,
+    "pointsTeam2": 4,
+    "resultOrderID": 2,
+    "resultTypeID": 2,
+    "resultTypeKind": "After90Minutes",
+    "resultDescription": "Ergebnis nach Ende der offiziellen Spielzeit"
+   }
+  ],
+  "goals": [
+   {
+    "goalID": 156217,
+    "scoreTeam1": 1,
+    "scoreTeam2": 0,
+    "matchMinute": 4,
+    "goalGetterID": 28170,
+    "goalGetterName": "D. Ouattara",
+    "scoringTeamId": 5967,
+    "isPenalty": false,
+    "isOwnGoal": false,
+    "isOvertime": false,
+    "comment": null
+   },
+   {
+    "goalID": 156218,
+    "scoreTeam1": 1,
+    "scoreTeam2": 1,
+    "matchMinute": 34,
+    "goalGetterID": 23963,
+    "goalGetterName": "H. Barnes",
+    "scoringTeamId": 1075,
+    "isPenalty": false,
+    "isOwnGoal": false,
+    "isOvertime": false,
+    "comment": null
+   },
+   {
+    "goalID": 156219,
+    "scoreTeam1": 1,
+    "scoreTeam2": 2,
+    "matchMinute": 47,
+    "goalGetterID": 16925,
+    "goalGetterName": "Joelinton",
+    "scoringTeamId": 1075,
+    "isPenalty": false,
+    "isOwnGoal": false,
+    "isOvertime": false,
+    "comment": null
+   },
+   {
+    "goalID": 156220,
+    "scoreTeam1": 1,
+    "scoreTeam2": 3,
+    "matchMinute": 51,
+    "goalGetterID": 23963,
+    "goalGetterName": "H. Barnes",
+    "scoringTeamId": 1075,
+    "isPenalty": false,
+    "isOwnGoal": false,
+    "isOvertime": false,
+    "comment": null
+   },
+   {
+    "goalID": 156221,
+    "scoreTeam1": 1,
+    "scoreTeam2": 4,
+    "matchMinute": 57,
+    "goalGetterID": 28695,
+    "goalGetterName": "M. Fernandez",
+    "scoringTeamId": 1075,
+    "isPenalty": false,
+    "isOwnGoal": false,
+    "isOvertime": false,
+    "comment": null
+   }
+  ],
+  "location": {
+   "locationID": 1846,
+   "locationCity": "London",
+   "locationStadium": "Brentford Community Stadium"
+  },
+  "numberOfViewers": null
+ },
+ {
+  "matchID": 86685,
+  "matchDateTime": "2026-12-19T18:30:00",
+  "timeZoneID": "GMT Standard Time",
+  "leagueId": 5996,
+  "leagueName": "Premier League 2026/2027",
+  "leagueSeason": 2026,
+  "leagueShortcut": "pl",
+  "matchDateTimeUTC": "2026-12-19T17:30:00Z",
+  "group": {
+   "groupName": "16. Spieltag",
+   "groupOrderID": 16,
+   "groupID": 53296
+  },
+  "team1": {
+   "teamId": 370,
+   "teamName": "FC Liverpool",
+   "shortName": "Liverpool",
+   "teamGroupName": null,
+   "tla": null,
+   "wikidataId": null
+  },
+  "team2": {
+   "teamId": 452,
+   "teamName": "Tottenham Hotspur FC",
+   "shortName": "Tottenham",
+   "teamGroupName": null,
+   "tla": null,
+   "wikidataId": null
+  },
+  "lastUpdateDateTime": "2026-10-20T04:16:05.543",
+  "matchIsFinished": false,
+  "matchResults": [],
+  "goals": [],
+  "location": null,
+  "numberOfViewers": null
+ },
+ {
+  "matchID": 86683,
+  "matchDateTime": "2026-12-21T21:00:00",
+  "timeZoneID": "GMT Standard Time",
+  "leagueId": 5996,
+  "leagueName": "Premier League 2026/2027",
+  "leagueSeason": 2026,
+  "leagueShortcut": "pl",
+  "matchDateTimeUTC": "2026-12-21T20:00:00Z",
+  "group": {
+   "groupName": "16. Spieltag",
+   "groupOrderID": 16,
+   "groupID": 53296
+  },
+  "team1": {
+   "teamId": 364,
+   "teamName": "Chelsea FC",
+   "shortName": "Chelsea FC",
+   "teamGroupName": null,
+   "tla": null,
+   "wikidataId": null
+  },
+  "team2": {
+   "teamId": 438,
+   "teamName": "Aston Villa",
+   "shortName": "Villa",
+   "teamGroupName": null,
+   "tla": null,
+   "wikidataId": null
+  },
+  "lastUpdateDateTime": "2026-10-20T04:16:13.777",
+  "matchIsFinished": false,
+  "matchResults": [],
+  "goals": [],
+  "location": null,
+  "numberOfViewers": null
+ }
+]

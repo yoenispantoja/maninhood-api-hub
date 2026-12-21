@@ -96,6 +96,15 @@ export class Fuentes {
         { nombre: 'Unicode CLDR', enlace: 'https://cldr.unicode.org/', aporta: 'nombres en español', licencia: { nombre: 'Licencia Unicode v3', enlace: 'https://www.unicode.org/license.txt' } },
       ],
     },
+    {
+      id: 'marcadores',
+      titulo: 'Marcadores',
+      fuentes: [
+        { nombre: 'OpenLigaDB', enlace: 'https://www.openligadb.de/', aporta: 'partidos y resultados del fútbol europeo; datos de voluntarios, ofrecidos aquí también bajo ODbL 1.0', licencia: { nombre: 'ODbL 1.0', enlace: 'https://www.openligadb.de/lizenz' } },
+        { nombre: 'balldontlie', enlace: 'https://www.balldontlie.io/', aporta: 'juegos de NBA, MLB y NFL' },
+      ],
+      nota: 'Datos de voluntarios y de terceros: pueden retrasarse; no son tiempo real ni resultados oficiales. Servicio en pruebas.',
+    },
     { id: 'horoscopo', titulo: 'Horóscopo', fuentes: [{ nombre: 'ManinHood', enlace: 'https://maninhood-api-hub.pages.dev/', aporta: 'textos propios, solo como entretenimiento' }] },
   ];
 }

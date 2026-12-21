@@ -1,6 +1,6 @@
 import { ejecutarCiclo } from './ciclo.js';
 import { ejecutarColector, ejecutarColectores } from './colectores/ejecutor.js';
-import { colectorDe, colectores } from './colectores/registro.js';
+import { colectorDe, colectores, colectorMarcadores } from './colectores/registro.js';
 import { obtenerFuenteServicio } from './colectores/repositorio.js';
 import { fetchConFixtures } from './noticias/fixtures.js';
 import { probarFuente, publicar, recopilar, vistaPrevia, type EntornoNoticias, type Herramientas } from './noticias/pipeline.js';
@@ -10,6 +10,9 @@ type EntornoRecolector = Env & EntornoNoticias & { SECRETO_INTERNO?: string; MAX
 
 /** (No exportar: workerd trata cada export del módulo principal como entrypoint.) Segundo cron: colectores de servicios (tiempo, tasas…), separado del de noticias para repartir la CPU. */
 const CRON_COLECTORES = '2,32 * * * *';
+
+/** Tercer cron: solo marcadores (cada 15 min). Decide por sí mismo qué ligas tocan y respeta su presupuesto propio. */
+const CRON_MARCADORES = '7,22,37,52 * * * *';
 
 /** MODO conocidos. Cualquier otro valor (errata, variable ausente) cierra el Worker. */
 const MODOS = new Set(['local', 'staging', 'produccion']);
@@ -86,8 +89,13 @@ export default {
       return;
     }
     const ahora = new Date(controlador.scheduledTime);
+    if (controlador.cron === CRON_MARCADORES) {
+      const hecho = await ejecutarColector(env, colectorMarcadores, ahora, herramientas(env), { modo: 'ciclo' }).catch((error: unknown) => ({ resultado: 'error', motivo: String(error) }));
+      console.warn('Ciclo de marcadores', JSON.stringify({ ...hecho, avisos: undefined, muestra: undefined }));
+      return;
+    }
     if (controlador.cron === CRON_COLECTORES) {
-      const hechos = await ejecutarColectores(env, colectores, ahora, herramientas(env), Number(env.MAXIMO_COLECTORES_POR_CICLO ?? '1')).catch((error: unknown) => [{ resultado: 'error', motivo: String(error) }]);
+      const hechos = await ejecutarColectores(env, colectores.filter((c) => !c.cronPropio), ahora, herramientas(env), Number(env.MAXIMO_COLECTORES_POR_CICLO ?? '1')).catch((error: unknown) => [{ resultado: 'error', motivo: String(error) }]);
       console.warn('Ciclo de colectores', JSON.stringify(hechos.map((h) => ({ ...h, avisos: undefined, muestra: undefined }))));
       return;
     }

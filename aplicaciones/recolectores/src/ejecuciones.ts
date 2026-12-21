@@ -11,6 +11,15 @@ export async function presupuestoUsado(db: D1Database, dia: string): Promise<{ l
   return fila ?? { llamadas: 0, escrituras: 0 };
 }
 
+/** Uso del día de UN servicio (presupuestos propios, p. ej. marcadores). */
+export async function presupuestoServicioUsado(db: D1Database, servicio: string, dia: string): Promise<{ llamadas: number; escrituras: number }> {
+  const fila = await db
+    .prepare('SELECT COALESCE(SUM(llamadas), 0) AS llamadas, COALESCE(SUM(escritura), 0) AS escrituras FROM ejecuciones WHERE servicio_id = ? AND inicio >= ?')
+    .bind(servicio, `${dia}T00:00:00.000Z`)
+    .first<{ llamadas: number; escrituras: number }>();
+  return fila ?? { llamadas: 0, escrituras: 0 };
+}
+
 /** Abre una ejecución; null si ya hay otra abierta y no ha caducado. */
 export async function abrirEjecucion(db: D1Database, servicio: string, ahora: Date, caducidadMs: number): Promise<string | null> {
   // Una ejecución que lleva abierta más de lo posible (p. ej. el Worker murió) se cierra.

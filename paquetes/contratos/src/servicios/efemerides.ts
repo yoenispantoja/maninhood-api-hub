@@ -4,7 +4,7 @@ import { esquemaInstantanea, parametroCantidad, parametroPagina, enteroTexto, li
 /** /v1/efemerides: acontecimientos de un día del año, servidos desde instantánea. */
 
 export const categoriasEfemerides = ['historia', 'ciencia', 'cultura', 'deporte'] as const;
-export const camposEfemerides = ['anio', 'titulo', 'descripcion', 'categoria', 'enlace'] as const;
+export const camposEfemerides = ['anio', 'titulo', 'descripcion', 'detalle', 'categoria', 'enlace'] as const;
 
 export const esquemaConsultaEfemerides = z.strictObject({
   dia: enteroTexto(1, 31).meta({ description: 'Día del mes (1–31).', example: '22' }),
@@ -21,6 +21,8 @@ export const esquemaEfemeride = z.object({
   anio: z.int(),
   titulo: z.string().max(200),
   descripcion: z.string().max(1000),
+  /** Contexto del artículo enlazado (primeras frases). Ausente si el artículo no aporta nada sobre el acontecimiento. */
+  detalle: z.string().max(600).optional(),
   categoria: z.enum(categoriasEfemerides),
   /** Artículo de origen (Wikipedia): la licencia CC BY-SA exige enlazar a la fuente. Ausente en los datos de prueba antiguos. */
   enlace: z.url({ protocol: /^https$/ }).max(300).optional(),

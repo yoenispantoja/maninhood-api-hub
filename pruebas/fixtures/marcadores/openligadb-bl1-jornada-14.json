@@ -1,0 +1,313 @@
+[
+ {
+  "matchID": 83273,
+  "matchDateTime": "2026-12-18T20:30:00",
+  "timeZoneID": "W. Europe Standard Time",
+  "leagueId": 4937,
+  "leagueName": "1. Fußball-Bundesliga 2026/2027",
+  "leagueSeason": 2026,
+  "leagueShortcut": "bl1",
+  "matchDateTimeUTC": "2026-12-18T19:30:00Z",
+  "group": {
+   "groupName": "14. Spieltag",
+   "groupOrderID": 14,
+   "groupID": 50646
+  },
+  "team1": {
+   "teamId": 40,
+   "teamName": "FC Bayern München",
+   "shortName": "Bayern",
+   "teamGroupName": null,
+   "tla": null,
+   "wikidataId": "Q15789"
+  },
+  "team2": {
+   "teamId": 134,
+   "teamName": "SV Werder Bremen",
+   "shortName": "Bremen",
+   "teamGroupName": null,
+   "tla": null,
+   "wikidataId": null
+  },
+  "lastUpdateDateTime": "2026-12-19T15:40:23.253",
+  "matchIsFinished": true,
+  "matchResults": [
+   {
+    "resultID": 133042,
+    "resultName": "Halbzeit",
+    "pointsTeam1": 1,
+    "pointsTeam2": 0,
+    "resultOrderID": 1,
+    "resultTypeID": 1,
+    "resultTypeKind": "HalfTime",
+    "resultDescription": "Ergebnis nach Ende der ersten Halbzeit"
+   },
+   {
+    "resultID": 133043,
+    "resultName": "Endergebnis",
+    "pointsTeam1": 2,
+    "pointsTeam2": 0,
+    "resultOrderID": 2,
+    "resultTypeID": 2,
+    "resultTypeKind": "After90Minutes",
+    "resultDescription": "Ergebnis nach Ende der offiziellen Spielzeit"
+   }
+  ],
+  "goals": [
+   {
+    "goalID": 156106,
+    "scoreTeam1": 1,
+    "scoreTeam2": 0,
+    "matchMinute": 13,
+    "goalGetterID": 18880,
+    "goalGetterName": "Luis Díaz",
+    "scoringTeamId": 40,
+    "isPenalty": false,
+    "isOwnGoal": false,
+    "isOvertime": false,
+    "comment": null
+   },
+   {
+    "goalID": 156123,
+    "scoreTeam1": 2,
+    "scoreTeam2": 0,
+    "matchMinute": 66,
+    "goalGetterID": 19198,
+    "goalGetterName": "D. Upamecano",
+    "scoringTeamId": 40,
+    "isPenalty": false,
+    "isOwnGoal": false,
+    "isOvertime": false,
+    "comment": null
+   }
+  ],
+  "location": null,
+  "numberOfViewers": 75024
+ },
+ {
+  "matchID": 83275,
+  "matchDateTime": "2026-12-19T15:30:00",
+  "timeZoneID": "W. Europe Standard Time",
+  "leagueId": 4937,
+  "leagueName": "1. Fußball-Bundesliga 2026/2027",
+  "leagueSeason": 2026,
+  "leagueShortcut": "bl1",
+  "matchDateTimeUTC": "2026-12-19T14:30:00Z",
+  "group": {
+   "groupName": "14. Spieltag",
+   "groupOrderID": 14,
+   "groupID": 50646
+  },
+  "team1": {
+   "teamId": 6,
+   "teamName": "Bayer 04 Leverkusen",
+   "shortName": "Leverkusen",
+   "teamGroupName": null,
+   "tla": null,
+   "wikidataId": "Q104761"
+  },
+  "team2": {
+   "teamId": 91,
+   "teamName": "Eintracht Frankfurt",
+   "shortName": "Frankfurt",
+   "teamGroupName": null,
+   "tla": null,
+   "wikidataId": "Q38245"
+  },
+  "lastUpdateDateTime": "2026-12-19T17:33:23.953",
+  "matchIsFinished": true,
+  "matchResults": [
+   {
+    "resultID": 133075,
+    "resultName": "Halbzeit",
+    "pointsTeam1": 1,
+    "pointsTeam2": 0,
+    "resultOrderID": 1,
+    "resultTypeID": 1,
+    "resultTypeKind": "HalfTime",
+    "resultDescription": "Ergebnis nach Ende der ersten Halbzeit"
+   },
+   {
+    "resultID": 133076,
+    "resultName": "Endergebnis",
+    "pointsTeam1": 4,
+    "pointsTeam2": 1,
+    "resultOrderID": 2,
+    "resultTypeID": 2,
+    "resultTypeKind": "After90Minutes",
+    "resultDescription": "Ergebnis nach Ende der offiziellen Spielzeit"
+   }
+  ],
+  "goals": [
+   {
+    "goalID": 156164,
+    "scoreTeam1": 1,
+    "scoreTeam2": 0,
+    "matchMinute": 11,
+    "goalGetterID": 28268,
+    "goalGetterName": "A. Moreira",
+    "scoringTeamId": 6,
+    "isPenalty": false,
+    "isOwnGoal": false,
+    "isOvertime": false,
+    "comment": null
+   },
+   {
+    "goalID": 156197,
+    "scoreTeam1": 2,
+    "scoreTeam2": 0,
+    "matchMinute": 82,
+    "goalGetterID": 18331,
+    "goalGetterName": "P. Schick",
+    "scoringTeamId": 6,
+    "isPenalty": true,
+    "isOwnGoal": false,
+    "isOvertime": false,
+    "comment": null
+   },
+   {
+    "goalID": 156198,
+    "scoreTeam1": 3,
+    "scoreTeam2": 0,
+    "matchMinute": 88,
+    "goalGetterID": 28268,
+    "goalGetterName": "A. Moreira",
+    "scoringTeamId": 6,
+    "isPenalty": false,
+    "isOwnGoal": false,
+    "isOvertime": false,
+    "comment": null
+   },
+   {
+    "goalID": 156199,
+    "scoreTeam1": 3,
+    "scoreTeam2": 1,
+    "matchMinute": 90,
+    "goalGetterID": 28694,
+    "goalGetterName": "M. Pimpong",
+    "scoringTeamId": 91,
+    "isPenalty": false,
+    "isOwnGoal": false,
+    "isOvertime": false,
+    "comment": null
+   },
+   {
+    "goalID": 156200,
+    "scoreTeam1": 4,
+    "scoreTeam2": 1,
+    "matchMinute": 93,
+    "goalGetterID": 20868,
+    "goalGetterName": "N. Tella",
+    "scoringTeamId": 6,
+    "isPenalty": false,
+    "isOwnGoal": false,
+    "isOvertime": true,
+    "comment": null
+   }
+  ],
+  "location": {
+   "locationID": 28,
+   "locationCity": "Leverkusen",
+   "locationStadium": "BayArena"
+  },
+  "numberOfViewers": 30210
+ },
+ {
+  "matchID": 83280,
+  "matchDateTime": "2026-12-20T19:30:00",
+  "timeZoneID": "W. Europe Standard Time",
+  "leagueId": 4937,
+  "leagueName": "1. Fußball-Bundesliga 2026/2027",
+  "leagueSeason": 2026,
+  "leagueShortcut": "bl1",
+  "matchDateTimeUTC": "2026-12-20T18:30:00Z",
+  "group": {
+   "groupName": "14. Spieltag",
+   "groupOrderID": 14,
+   "groupID": 50646
+  },
+  "team1": {
+   "teamId": 9,
+   "teamName": "FC Schalke 04",
+   "shortName": "S04",
+   "teamGroupName": null,
+   "tla": null,
+   "wikidataId": "Q32494"
+  },
+  "team2": {
+   "teamId": 87,
+   "teamName": "Borussia Mönchengladbach",
+   "shortName": "Gladbach",
+   "teamGroupName": null,
+   "tla": null,
+   "wikidataId": null
+  },
+  "lastUpdateDateTime": "2026-12-20T21:40:33.16",
+  "matchIsFinished": true,
+  "matchResults": [
+   {
+    "resultID": 133154,
+    "resultName": "Halbzeit",
+    "pointsTeam1": 1,
+    "pointsTeam2": 0,
+    "resultOrderID": 1,
+    "resultTypeID": 1,
+    "resultTypeKind": "HalfTime",
+    "resultDescription": "Ergebnis nach Ende der ersten Halbzeit"
+   },
+   {
+    "resultID": 133155,
+    "resultName": "Endergebnis",
+    "pointsTeam1": 2,
+    "pointsTeam2": 1,
+    "resultOrderID": 2,
+    "resultTypeID": 2,
+    "resultTypeKind": "After90Minutes",
+    "resultDescription": "Ergebnis nach Ende der offiziellen Spielzeit"
+   }
+  ],
+  "goals": [
+   {
+    "goalID": 156300,
+    "scoreTeam1": 1,
+    "scoreTeam2": 0,
+    "matchMinute": 30,
+    "goalGetterID": 16918,
+    "goalGetterName": "Hee-Chan Hwang",
+    "scoringTeamId": 9,
+    "isPenalty": false,
+    "isOwnGoal": false,
+    "isOvertime": false,
+    "comment": null
+   },
+   {
+    "goalID": 156307,
+    "scoreTeam1": 1,
+    "scoreTeam2": 1,
+    "matchMinute": 50,
+    "goalGetterID": 18551,
+    "goalGetterName": "T. Kleindienst",
+    "scoringTeamId": 87,
+    "isPenalty": false,
+    "isOwnGoal": false,
+    "isOvertime": false,
+    "comment": null
+   },
+   {
+    "goalID": 156310,
+    "scoreTeam1": 2,
+    "scoreTeam2": 1,
+    "matchMinute": 94,
+    "goalGetterID": 28701,
+    "goalGetterName": "Mertcan Ayhan",
+    "scoringTeamId": 9,
+    "isPenalty": false,
+    "isOwnGoal": false,
+    "isOvertime": true,
+    "comment": null
+   }
+  ],
+  "location": null,
+  "numberOfViewers": null
+ }
+]

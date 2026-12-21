@@ -21,11 +21,14 @@
     // Fuentes de noticias leídas como mucho por disparo (límite de 50 consultas D1 por invocación).
     "MAXIMO_FUENTES_POR_CICLO": "6",
     // Colectores de servicios ejecutados como mucho por disparo del segundo cron (10 ms de CPU en Free).
-    "MAXIMO_COLECTORES_POR_CICLO": "1"
+    "MAXIMO_COLECTORES_POR_CICLO": "1",
+    // Marcadores: presupuesto propio dentro de los 150/250 globales (ver documentacion/fuentes/marcadores.md).
+    "MAXIMO_LLAMADAS_MARCADORES_DIA": "24",
+    "MAXIMO_ESCRITURAS_MARCADORES_DIA": "40"
   },
-  // Dos crons ligeros cada 30 min (evitan el minuto 00): el primero lee noticias y divisas; el
-  // segundo, un colector de servicio por disparo. Cada tarea decide si le toca.
-  "triggers": { "crons": ["17,47 * * * *", "2,32 * * * *"] },
+  // Tres crons ligeros (evitan el minuto 00): el primero lee noticias y divisas; el segundo, un colector de
+  // servicio por disparo; el tercero (cada 15 min) solo marcadores. Cada tarea decide si le toca.
+  "triggers": { "crons": ["17,47 * * * *", "2,32 * * * *", "7,22,37,52 * * * *"] },
   "kv_namespaces": [{ "binding": "DATOS_KV", "id": "00000000000000000000000000000000" }],
   "d1_databases": [
     {
@@ -49,9 +52,11 @@
         "MAXIMO_LLAMADAS_DIA": "150",
         "MAXIMO_ESCRITURAS_DIA": "200",
         "MAXIMO_FUENTES_POR_CICLO": "2",
-        "MAXIMO_COLECTORES_POR_CICLO": "1"
+        "MAXIMO_COLECTORES_POR_CICLO": "1",
+        "MAXIMO_LLAMADAS_MARCADORES_DIA": "24",
+        "MAXIMO_ESCRITURAS_MARCADORES_DIA": "40"
       },
-      "triggers": { "crons": ["17,47 * * * *", "2,32 * * * *"] },
+      "triggers": { "crons": ["17,47 * * * *", "2,32 * * * *", "7,22,37,52 * * * *"] },
       "kv_namespaces": [{ "binding": "DATOS_KV", "id": "7e28e4cb01a94ebe8453f14d10ffa0ab" }],
       "d1_databases": [
         {
@@ -75,9 +80,11 @@
         "MAXIMO_LLAMADAS_DIA": "150",
         "MAXIMO_ESCRITURAS_DIA": "250",
         "MAXIMO_FUENTES_POR_CICLO": "6",
-        "MAXIMO_COLECTORES_POR_CICLO": "1"
+        "MAXIMO_COLECTORES_POR_CICLO": "1",
+        "MAXIMO_LLAMADAS_MARCADORES_DIA": "24",
+        "MAXIMO_ESCRITURAS_MARCADORES_DIA": "40"
       },
-      "triggers": { "crons": ["17,47 * * * *", "2,32 * * * *"] },
+      "triggers": { "crons": ["17,47 * * * *", "2,32 * * * *", "7,22,37,52 * * * *"] },
       "kv_namespaces": [{ "binding": "DATOS_KV", "id": "00000000000000000000000000000000" }],
       "d1_databases": [
         {

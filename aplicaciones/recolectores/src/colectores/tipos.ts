@@ -52,6 +52,10 @@ export interface ContextoColector {
   /** Instantánea publicada actualmente (último valor bueno), sin validar. */
   anterior(segmento: string): Promise<unknown>;
   avisar(texto: string): void;
+  /** Llamadas externas que aún caben hoy (presupuesto global y propio del servicio, descontadas las de esta pasada). */
+  llamadasRestantes(): number;
+  /** Secreto de entorno por nombre (solo `CLAVE_*`); undefined si no está configurado. Nunca se registra ni se publica. */
+  secreto(nombre: string): string | undefined;
   /** Deja una incidencia visible en la administración sin abortar lo ya recopilado (p. ej. una fuente de dos falló). */
   incidencia(texto: string): void;
   /** Olvida el estado condicional de una lectura cuyo contenido se rechazó (la siguiente será completa). */
@@ -75,6 +79,13 @@ export interface Colector {
   antiguedadMaximaSegundos: number;
   /** Copia de la versión anterior al publicar (false para datos que cambian cada pocas horas). */
   respaldo: boolean;
+  /** Disparador propio: no compite por el único hueco del cron general de colectores (p. ej. marcadores, cada 15 min). */
+  cronPropio?: boolean;
+  /**
+   * Presupuesto diario propio, dentro del global y configurable con MAXIMO_LLAMADAS_<SERVICIO>_DIA y
+   * MAXIMO_ESCRITURAS_<SERVICIO>_DIA (el entorno manda sobre estos valores por defecto).
+   */
+  presupuestoDia?: { llamadas: number; escrituras: number };
   /** Esquema completo de la instantánea del contrato. */
   esquemaInstantanea: z.ZodType;
   recopilar(contexto: ContextoColector): Promise<SalidaInstantanea[]>;

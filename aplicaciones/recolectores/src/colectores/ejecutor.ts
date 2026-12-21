@@ -1,5 +1,5 @@
 import { motivoUrlNoPermitida } from '@maninhood/contratos';
-import { abrirEjecucion, cerrarEjecucion, presupuestoUsado, registrarIncidencia, ultimaCorrecta } from '../ejecuciones.js';
+import { abrirEjecucion, cerrarEjecucion, presupuestoServicioUsado, presupuestoUsado, registrarIncidencia, ultimaCorrecta } from '../ejecuciones.js';
 import { HOST_FIXTURES } from '../noticias/fixtures.js';
 import { robotsPermite } from '../noticias/robots.js';
 import { sentenciaRegistrarLectura } from '../noticias/repositorio.js';
@@ -16,6 +16,8 @@ export interface EntornoColectores {
   RECOLECCION_HABILITADA: string;
   MAXIMO_LLAMADAS_DIA: string;
   MAXIMO_ESCRITURAS_DIA: string;
+  /** Secretos de fuentes con clave (CLAVE_*); solo los lee el colector que los necesita. */
+  CLAVE_BALLDONTLIE?: string;
 }
 
 export interface HerramientasColector {
@@ -52,6 +54,18 @@ function calcularExpira(proveedor: string | null, ahora: Date, minimoMinutos: nu
   const propio = ahora.getTime() + minimoMinutos * 60_000;
   const dado = proveedor ? Date.parse(proveedor) : Number.NaN;
   return new Date(Number.isFinite(dado) ? Math.max(dado, propio) : propio).toISOString();
+}
+
+/** Presupuesto propio del colector (valores por defecto del colector, sobrescritos por el entorno). */
+function presupuestoPropio(env: EntornoColectores, colector: Colector): { llamadas: number; escrituras: number } | null {
+  if (!colector.presupuestoDia) return null;
+  const variables = env as unknown as Record<string, string | undefined>;
+  const nombre = colector.servicio.toUpperCase().replaceAll('-', '_');
+  const valor = (sufijo: string, porDefecto: number) => {
+    const numero = Number(variables[`MAXIMO_${sufijo}_${nombre}_DIA`]);
+    return Number.isInteger(numero) && numero >= 0 && variables[`MAXIMO_${sufijo}_${nombre}_DIA`] !== undefined ? numero : porDefecto;
+  };
+  return { llamadas: valor('LLAMADAS', colector.presupuestoDia.llamadas), escrituras: valor('ESCRITURAS', colector.presupuestoDia.escrituras) };
 }
 
 interface Uso {
@@ -94,11 +108,21 @@ export async function ejecutarColector(
   if (fuentes.length === 0) return omitir('sin fuente aprobada');
 
   let usado = { llamadas: 0, escrituras: 0 };
+  let llamadasDisponibles = Number.POSITIVE_INFINITY;
   if (modo !== 'prueba') {
-    usado = await presupuestoUsado(db, ahora.toISOString().slice(0, 10));
+    const dia = ahora.toISOString().slice(0, 10);
+    usado = await presupuestoUsado(db, dia);
     if (usado.llamadas >= Number(env.MAXIMO_LLAMADAS_DIA) || usado.escrituras + 2 > Number(env.MAXIMO_ESCRITURAS_DIA)) {
       await registrarIncidencia(db, colector.servicio, 'Presupuesto diario de recolección agotado', ahora);
       return omitir('presupuesto agotado');
+    }
+    llamadasDisponibles = Number(env.MAXIMO_LLAMADAS_DIA) - usado.llamadas;
+    const propio = presupuestoPropio(env, colector);
+    if (propio) {
+      const delServicio = await presupuestoServicioUsado(db, colector.servicio, dia);
+      // Sin llamadas propias no hay nada que hacer; sin escrituras propias tampoco tiene sentido leer.
+      if (delServicio.llamadas >= propio.llamadas || delServicio.escrituras >= propio.escrituras) return omitir('presupuesto del servicio agotado');
+      llamadasDisponibles = Math.min(llamadasDisponibles, propio.llamadas - delServicio.llamadas);
     }
   }
   if (modo === 'ciclo') {
@@ -210,6 +234,8 @@ export async function ejecutarColector(
     fuentes,
     fuente: (id) => fuentes.find((f) => f.id === id),
     leer,
+    llamadasRestantes: () => llamadasDisponibles - llamadas,
+    secreto: (nombre) => (nombre.startsWith('CLAVE_') ? (env as unknown as Record<string, string | undefined>)[nombre] : undefined),
     anterior: (segmento) => env.DATOS_KV.get(`datos:1:${colector.servicio}:${segmento}`, 'json'),
     avisar: (t) => void avisos.push(t),
     incidencia: (t) => void incidencias.push(t),

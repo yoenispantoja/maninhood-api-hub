@@ -4,7 +4,7 @@
 // en lugar de 366), que se cargan con `npm run geo:cargar-kv` en aplicaciones/api.
 // Es una carga puntual desde el equipo: ni la API ni el cron la ejecutan. Es reanudable:
 // los días ya descargados quedan en .cache-datos/efemerides/dias.json.
-// Uso: node scripts/efemerides/construir-anio.ts
+// Uso: node scripts/efemerides/construir-anio.ts (con --rehacer descarta lo descargado y empieza de nuevo)
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -36,7 +36,7 @@ async function leer(idioma: string, dia: string): Promise<unknown> {
 mkdirSync(ruta('.cache-datos/efemerides'), { recursive: true });
 mkdirSync(ruta('.cache-datos/kv'), { recursive: true });
 const archivoDias = ruta('.cache-datos/efemerides/dias.json');
-const dias: Record<string, Efemeride[]> = existsSync(archivoDias) ? JSON.parse(readFileSync(archivoDias, 'utf8')) : {};
+const dias: Record<string, Efemeride[]> = !process.argv.includes('--rehacer') && existsSync(archivoDias) ? JSON.parse(readFileSync(archivoDias, 'utf8')) : {};
 const guardar = () => writeFileSync(archivoDias, JSON.stringify(dias));
 const ahora = new Date();
 const fallidos: string[] = [];
