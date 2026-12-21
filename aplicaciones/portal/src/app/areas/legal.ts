@@ -49,7 +49,7 @@ export class Privacidad {}
     <mh-cabecera-pagina sobretitulo="Novedades" titulo="Cambios" />
     <div class="contenedor py-12"><article class="prosa max-w-[75ch]">
       <h2>0.1.0 · diciembre de 2026 (local, sin publicar)</h2>
-      <p>Primeros servicios: hora mundial (cálculo local), efemérides y divisas (con datos de prueba). Claves privadas y públicas, cuotas, ETag y contrato OpenAPI 3.1.</p>
+      <p>Primeros servicios: hora mundial (cálculo local), efemérides (Wikipedia) y divisas (tasas oficiales del Banco Central de Cuba), con datos reales y la fuente indicada en cada respuesta. Claves privadas y públicas, cuotas, ETag y contrato OpenAPI 3.1.</p>
     </article></div>
   `,
 })

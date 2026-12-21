@@ -21,7 +21,7 @@ describe('catálogo de servicios', () => {
     await fixture.whenStable();
     const filas = html.querySelectorAll('tbody tr');
     expect(filas).toHaveLength(1);
-    expect(filas[0]?.textContent).toContain('Solo datos de prueba');
+    expect(filas[0]?.textContent).toContain('Disponible');
   });
 
   it('muestra un estado vacío si nada coincide', async () => {

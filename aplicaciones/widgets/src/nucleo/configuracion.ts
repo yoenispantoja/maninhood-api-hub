@@ -30,8 +30,7 @@ export const tipos: Record<TipoWidget, DefinicionTipo> = {
 
 export interface Configuracion {
   tipo: TipoWidget;
-  clavePublica: string | null;
-  demostracion: boolean;
+  clavePublica: string;
   tema: Tema;
   color: string;
   distribucion: Distribucion;
@@ -66,8 +65,7 @@ export function leerConfiguracion(elemento: Element): Configuracion {
   // Una clave privada en HTML queda expuesta a cualquiera: se rechaza sin usarla.
   if (clave?.startsWith('mhhub_live_')) throw new ErrorConfiguracion('Nunca uses una clave privada en un widget. Usa una clave pública.');
   if (clave && !/^mhhub_pub_[A-Za-z0-9_-]{32,43}$/.test(clave)) throw new ErrorConfiguracion('La clave pública no tiene un formato válido.');
-  const demostracion = elemento.hasAttribute('demostracion');
-  if (!clave && !demostracion) throw new ErrorConfiguracion('Falta el atributo clave-publica.');
+  if (!clave) throw new ErrorConfiguracion('Falta el atributo clave-publica.');
 
   const color = atributo('color');
   const tema = atributo('tema');
@@ -80,11 +78,16 @@ export function leerConfiguracion(elemento: Element): Configuracion {
     const valor = atributo(nombre);
     if (valor !== null && patron.test(valor)) filtros[nombre] = valor;
   }
+  // Las efemérides necesitan día y mes: sin ellos se muestran las de hoy (fecha del navegador).
+  if (tipo === 'efemerides' && (!filtros['dia'] || !filtros['mes'])) {
+    const hoy = new Date();
+    filtros['dia'] = String(hoy.getDate());
+    filtros['mes'] = String(hoy.getMonth() + 1);
+  }
 
   return {
     tipo: tipo as TipoWidget,
     clavePublica: clave,
-    demostracion,
     tema: tema === 'oscuro' || tema === 'automatico' ? tema : 'claro',
     // Colores que no permitirían leer texto blanco se sustituyen por el de la marca.
     color: color && /^#[0-9a-fA-F]{6}$/.test(color) && contrasteConBlanco(color) >= 4.5 ? color : COLOR_POR_DEFECTO,

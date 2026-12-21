@@ -10,11 +10,12 @@ import { Icono, iconoDeServicio } from '../compartido/icono';
 import { Paralaje, Revelar } from '../compartido/movimiento';
 import { TerminalVivo } from '../compartido/terminal-vivo';
 import { cargarWidgets } from '../compartido/cargar-widgets';
+import { VistaWidget } from '../compartido/vista-widget';
 import { ServicioCatalogo } from '../catalogo';
 
 @Component({
   selector: 'mh-inicio',
-  imports: [RouterLink, Contador, EstadoServicio, FondoRed, Foto, IlustracionHub, IlustracionPaso, Icono, Revelar, Paralaje, TerminalVivo],
+  imports: [RouterLink, Contador, EstadoServicio, FondoRed, Foto, IlustracionHub, IlustracionPaso, Icono, Revelar, Paralaje, TerminalVivo, VistaWidget],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     <!-- Hero: fotografía en tono verde bajo una capa oscura, red de nodos e ilustración isométrica -->
@@ -173,7 +174,7 @@ import { ServicioCatalogo } from '../catalogo';
       </div>
     </section>
 
-    <!-- Widgets en vivo (modo demostración) junto a una fotografía -->
+    <!-- Widgets en vivo (datos reales de la API, con la clave pública del portal) junto a una fotografía -->
     <section class="bg-mh-surface-muted py-20">
       <div class="contenedor grid items-stretch gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <figure class="relative hidden min-h-[28rem] overflow-hidden rounded-mh-lg lg:block" mhRevelar>
@@ -188,14 +189,14 @@ import { ServicioCatalogo } from '../catalogo';
             <div>
               <p class="sobretitulo">Widgets</p>
               <h2 class="mt-3 text-3xl font-bold sm:text-4xl">Una etiqueta y listo</h2>
-              <p class="mt-3 max-w-xl text-mh-text-muted">Componentes web nativos, sin frameworks. Estas vistas usan datos de ejemplo.</p>
+              <p class="mt-3 max-w-xl text-mh-text-muted">Componentes web nativos, sin frameworks. Estas vistas consultan la API de verdad, con la clave pública del portal.</p>
             </div>
             <a routerLink="/widgets" class="inline-flex items-center gap-1.5 text-sm font-medium">Ver widgets <mh-icono nombre="diagonal" [tamano]="16" /></a>
           </div>
           <div class="grid gap-5 sm:grid-cols-2">
             @for (w of widgets; track w.tipo; let i = $index) {
               <div [class]="i === 2 ? 'sm:col-span-2' : ''" [mhRevelar]="i * 100">
-                <mh-hub-widget [attr.tipo]="w.tipo" demostracion></mh-hub-widget>
+                <mh-vista-widget [tipo]="w.tipo" />
               </div>
             }
           </div>

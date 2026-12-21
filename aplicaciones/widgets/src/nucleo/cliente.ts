@@ -22,9 +22,17 @@ export type Resultado =
   | { tipo: 'error'; estado: number; codigo: string; reintentarEn?: number };
 
 const enVuelo = new Map<string, Promise<Resultado>>();
-const memoria = new Map<string, { etag: string; respuesta: Respuesta; obtenidaEn: number }>();
-// Widgets iguales montados casi a la vez reutilizan la respuesta sin volver a pedirla.
-const REUTILIZAR_MS = 60_000;
+const memoria = new Map<string, { etag: string | null; respuesta: Respuesta; obtenidaEn: number }>();
+// Una respuesta se reutiliza mientras dure su vigencia (fechaCaducidad), entre 1 y 30 minutos:
+// widgets iguales, o el mismo widget al volver a una página, no repiten la petición.
+const REUTILIZAR_MIN_MS = 60_000;
+const REUTILIZAR_MAX_MS = 30 * 60_000;
+
+function reutilizable(entrada: { respuesta: Respuesta; obtenidaEn: number }): boolean {
+  const vigencia = Date.parse(entrada.respuesta.metadatos.fechaCaducidad) - entrada.obtenidaEn;
+  const maximo = Math.min(Math.max(Number.isFinite(vigencia) ? vigencia : 0, REUTILIZAR_MIN_MS), REUTILIZAR_MAX_MS);
+  return Date.now() - entrada.obtenidaEn < maximo;
+}
 
 export function clave(clavePublica: string, ruta: string, filtros: Record<string, string>): string {
   const consulta = new URLSearchParams(Object.entries(filtros).sort(([a], [b]) => a.localeCompare(b))).toString();
@@ -42,9 +50,9 @@ export function consultar(clavePublica: string, ruta: string, filtros: Record<st
 
 async function pedir(id: string, clavePublica: string, ruta: string): Promise<Resultado> {
   const previa = memoria.get(id);
-  if (previa && Date.now() - previa.obtenidaEn < REUTILIZAR_MS) return { tipo: 'ok', respuesta: previa.respuesta };
+  if (previa && reutilizable(previa)) return { tipo: 'ok', respuesta: previa.respuesta };
   const cabeceras: Record<string, string> = { 'X-API-Key': clavePublica };
-  if (previa) cabeceras['If-None-Match'] = previa.etag;
+  if (previa?.etag) cabeceras['If-None-Match'] = previa.etag;
   let respuesta: Response;
   try {
     respuesta = await fetch(`${urlApi()}${ruta}?${id.split('?')[1] ?? ''}`, { headers: cabeceras, signal: AbortSignal.timeout(10_000) });
@@ -69,7 +77,7 @@ async function pedir(id: string, clavePublica: string, ruta: string): Promise<Re
   }
   const cuerpo = (await respuesta.json()) as Respuesta;
   const etag = respuesta.headers.get('ETag');
-  if (etag) memoria.set(id, { etag, respuesta: cuerpo, obtenidaEn: Date.now() });
+  memoria.set(id, { etag, respuesta: cuerpo, obtenidaEn: Date.now() });
   return { tipo: 'ok', respuesta: cuerpo };
 }
 

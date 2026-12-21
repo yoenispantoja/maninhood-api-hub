@@ -36,6 +36,10 @@ describe('fichas de servicio', () => {
     const esperadas = [...fichasIniciales].sort((a, b) => a.id.localeCompare(b.id));
     expect(enD1).toEqual(esperadas);
   });
+
+  it('ningún servicio de la plataforma se anuncia como «datos de prueba»: todos sirven datos reales o responden error', () => {
+    expect(fichasIniciales.filter((f) => f.datosDePrueba).map((f) => f.id)).toEqual([]);
+  });
 });
 
 describe('/admin/v1: autenticación', () => {
@@ -139,7 +143,7 @@ describe('ciclo de vida desde la administración', () => {
   it('fuente externa sin aprobar solo se publica marcada como datos de prueba', async () => {
     const ficha = (await (await admin('/servicios/divisas')).json<{ datos: FichaServicio }>()).datos;
     const { id, ciclo: _c, actualizadoEn, ...datos } = ficha as FichaServicio & Record<string, unknown>;
-    const sinMarca = { ...Object.fromEntries(Object.entries(datos).filter(([k]) => !['contratoRegistrado', 'filtrosDisponibles', 'transiciones'].includes(k))), datosDePrueba: false };
+    const sinMarca = { ...Object.fromEntries(Object.entries(datos).filter(([k]) => !['contratoRegistrado', 'filtrosDisponibles', 'transiciones'].includes(k))), datosDePrueba: false, fuente: { ...ficha.fuente, estado: 'pendiente' } };
     expect((await admin('/servicios/divisas', { metodo: 'PUT', cuerpo: sinMarca })).status).toBe(200);
     expect(await (await ciclo('divisas', 'publicado')).json()).toMatchObject({ error: { mensaje: 'Fuente externa sin aprobar: solo puede publicarse marcada como datos de prueba.' } });
     expect((await admin('/servicios/divisas', { metodo: 'PUT', cuerpo: { ...sinMarca, datosDePrueba: true } })).status).toBe(200);
@@ -158,7 +162,7 @@ describe('ciclo de vida desde la administración', () => {
     await ciclo('efemerides', 'publicado');
     const catalogo = await (await pedir('/catalogo', { aplicacion: app })).json<{ datos: { id: string; estado: string }[] }>();
     const porId = Object.fromEntries(catalogo.datos.map((s) => [s.id, s.estado]));
-    expect(porId).toMatchObject({ hora: 'disponible', efemerides: 'datos-de-prueba', noticias: 'proximamente', horoscopo: 'proximamente' });
+    expect(porId).toMatchObject({ hora: 'disponible', efemerides: 'disponible', noticias: 'proximamente', horoscopo: 'proximamente' });
     expect(porId['divisas']).toBeUndefined(); // en pruebas y no «próximamente»
     expect(porId['frases']).toBeUndefined(); // oculto
 

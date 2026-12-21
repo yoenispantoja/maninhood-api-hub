@@ -10,7 +10,7 @@ import { ServicioCatalogo } from '../catalogo';
   imports: [RouterLink, EstadoServicio, CabeceraPagina, Icono],
   template: `
     <mh-cabecera-pagina sobretitulo="Catálogo" titulo="Servicios">
-      Un servicio por dominio, parametrizable con filtros. Los marcados como «solo datos de prueba» funcionan, pero aún sirven datos ficticios mientras se aprueba la fuente.
+      Un servicio por dominio, parametrizable con filtros. El estado de cada uno sale de su ficha: «disponible» sirve datos reales con su fuente indicada; «solo datos de prueba» sirve datos ficticios hasta que se apruebe la fuente.
     </mh-cabecera-pagina>
     <div class="contenedor py-10">
       <div class="flex flex-wrap gap-4">

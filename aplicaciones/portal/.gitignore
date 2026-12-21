@@ -3,4 +3,4 @@ public/openapi.json
 public/vendor/
 .angular/
 public/widgets/
-public/clave-local.json
+public/clave-publica.json

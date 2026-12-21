@@ -1,8 +1,9 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, type ElementRef, computed, effect, input, signal, viewChild } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, type ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BloqueCodigo } from '../compartido/bloque-codigo';
 import { CabeceraPagina } from '../compartido/cabecera-pagina';
 import { cargarWidgets } from '../compartido/cargar-widgets';
+import { ServicioClavePortal } from '../nucleo/clave-portal';
 
 type Tipo = 'hora' | 'divisas' | 'efemerides';
 
@@ -12,11 +13,18 @@ const filtrosPorTipo: Record<Tipo, { nombre: string; etiqueta: string; defecto: 
     { nombre: 'base', etiqueta: 'Moneda extranjera', defecto: 'USD', ayuda: 'Una de las 13 que publica el BCC (código ISO 4217); el resultado son CUP por unidad.' },
   ],
   efemerides: [
-    { nombre: 'dia', etiqueta: 'Día', defecto: '22', ayuda: '1–31.' },
-    { nombre: 'mes', etiqueta: 'Mes', defecto: '7', ayuda: '1–12.' },
+    { nombre: 'dia', etiqueta: 'Día', defecto: String(new Date().getDate()), ayuda: '1–31.' },
+    { nombre: 'mes', etiqueta: 'Mes', defecto: String(new Date().getMonth() + 1), ayuda: '1–12.' },
     { nombre: 'cantidad', etiqueta: 'Cantidad', defecto: '3', ayuda: '1–5.' },
   ],
 };
+
+/** Aviso honesto cuando no hay ninguna clave pública con la que consultar. */
+function nodoSinClave(): HTMLElement {
+  const p = document.createElement('p');
+  p.textContent = 'Vista previa no disponible: escribe una clave pública para consultar la API.';
+  return p;
+}
 
 /** Escapa valores para insertarlos en atributos HTML del fragmento generado. */
 export const escapar = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -66,7 +74,7 @@ export const escapar = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&q
           <div>
             <label class="etiqueta" for="clave">Clave pública (opcional)</label>
             <input id="clave" class="campo font-mono" type="password" autocomplete="off" placeholder="mhhub_pub_…" (change)="clave.set($any($event.target).value.trim())" />
-            <p class="mt-1 text-xs text-mh-text-muted">Sin clave, la vista previa usa datos de ejemplo. Con ella, datos reales si este origen está autorizado.</p>
+            <p class="mt-1 text-xs text-mh-text-muted">La vista previa usa la clave pública del portal; escribe la tuya para probarla. El fragmento generado siempre lleva un marcador, nunca una clave.</p>
           </div>
         </form>
         <div class="min-w-0 space-y-6">
@@ -95,6 +103,7 @@ export class Configurador {
   protected readonly valores = signal<Record<string, string>>({});
   protected readonly clave = signal('');
   protected readonly vista = signal<'escritorio' | 'movil'>('escritorio');
+  private readonly clavePortal = inject(ServicioClavePortal);
   private readonly previa = viewChild.required<ElementRef<HTMLElement>>('previa');
 
   /** Atributos finales: estilo + filtros del tipo actual (los de otros tipos se descartan). */
@@ -119,11 +128,13 @@ export class Configurador {
       const contenedor = this.previa().nativeElement;
       const atributos = this.atributos();
       const clave = this.clave();
+      const portal = this.clavePortal.clave();
       void cargarWidgets().then(() => {
         const widget = document.createElement('mh-hub-widget');
         for (const [n, v] of atributos) widget.setAttribute(n, v);
-        if (clave) widget.setAttribute('clave-publica', clave);
-        else widget.setAttribute('demostracion', '');
+        const efectiva = clave || portal;
+        if (!efectiva) return contenedor.replaceChildren(nodoSinClave());
+        widget.setAttribute('clave-publica', efectiva);
         contenedor.replaceChildren(widget);
       });
     });

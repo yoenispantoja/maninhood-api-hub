@@ -5,10 +5,11 @@ import { CabeceraPagina } from '../compartido/cabecera-pagina';
 import { Icono } from '../compartido/icono';
 import { Revelar } from '../compartido/movimiento';
 import { cargarWidgets } from '../compartido/cargar-widgets';
+import { VistaWidget } from '../compartido/vista-widget';
 
 type Marco = 'html' | 'wordpress' | 'angular' | 'react';
 
-/** Variantes que se muestran de cada widget, todas en modo demostración (sin clave ni datos reales). */
+/** Variantes que se muestran de cada widget, todas con datos reales de la API. */
 const variantes = [
   { nombre: 'Tarjeta · claro', atributos: { tema: 'claro', distribucion: 'tarjeta' } },
   { nombre: 'Tarjeta · oscuro', atributos: { tema: 'oscuro', distribucion: 'tarjeta' } },
@@ -19,12 +20,12 @@ const variantes = [
 /** Galería viva: cada widget se dibuja de verdad con el mismo script que usa quien lo integra. */
 @Component({
   selector: 'mh-widgets',
-  imports: [RouterLink, BloqueCodigo, CabeceraPagina, Icono, Revelar],
+  imports: [RouterLink, BloqueCodigo, CabeceraPagina, Icono, Revelar, VistaWidget],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     <mh-cabecera-pagina sobretitulo="Componentes web" titulo="Widgets">
       Piezas listas para pegar en cualquier página, sin frameworks. Más abajo las ves funcionando de verdad, en varios tamaños y temas,
-      con datos de ejemplo. En tu sitio usarán una clave pública limitada a tus dominios y siempre mostrarán la fuente.
+      con datos reales. En tu sitio usarán una clave pública limitada a tus dominios y siempre mostrarán la fuente.
     </mh-cabecera-pagina>
 
     <div class="contenedor py-12">
@@ -53,7 +54,7 @@ const variantes = [
       </section>
 
       <h2 class="mt-14 text-2xl font-semibold">Galería en vivo</h2>
-      <p class="mt-2 max-w-3xl text-sm text-mh-text-muted">Datos de ejemplo, no reales. Cada variante se elige con los atributos <code>tema</code> y <code>distribucion</code>.</p>
+      <p class="mt-2 max-w-3xl text-sm text-mh-text-muted">Datos reales de la API (la misma petición se comparte entre variantes). Cada variante se elige con los atributos <code>tema</code> y <code>distribucion</code>.</p>
       @for (w of widgets; track w.tipo; let i = $index) {
         <section class="mt-8" [attr.aria-labelledby]="'galeria-' + w.tipo" [mhRevelar]="i * 60">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -64,7 +65,7 @@ const variantes = [
             @for (v of variantes; track v.nombre) {
               <figure class="tarjeta flex flex-col gap-3">
                 <figcaption class="text-xs font-semibold uppercase tracking-[0.14em] text-mh-text-muted">{{ v.nombre }}</figcaption>
-                <mh-hub-widget [attr.tipo]="w.tipo" [attr.tema]="v.atributos.tema" [attr.distribucion]="v.atributos.distribucion" demostracion></mh-hub-widget>
+                <mh-vista-widget [tipo]="w.tipo" [tema]="v.atributos.tema" [distribucion]="v.atributos.distribucion" />
               </figure>
             }
           </div>

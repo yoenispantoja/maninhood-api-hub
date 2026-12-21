@@ -1,8 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CabeceraPagina } from '../compartido/cabecera-pagina';
 import { consultaEjemplo } from '../compartido/ejemplos';
 import { AYUDA_LOCAL, URL_API } from '../nucleo/configuracion';
+import { ServicioClavePortal } from '../nucleo/clave-portal';
 import { ServicioContrato } from '../nucleo/contrato';
 
 interface Resultado {
@@ -22,8 +23,8 @@ interface Resultado {
   imports: [RouterLink, CabeceraPagina],
   template: `
     <mh-cabecera-pagina sobretitulo="Pruebas" titulo="Consola">
-      Prueba los servicios con tu <strong>clave pública</strong> (las privadas no funcionan desde el navegador, a propósito).
-      La clave solo vive en esta pestaña.
+      Pulsa «Enviar» y obtén datos reales: la consola trae la clave pública del portal ya puesta y una consulta que funciona hoy.
+      Puedes sustituirla por la tuya (las claves privadas no funcionan desde el navegador, a propósito); no se guarda en ningún sitio.
     </mh-cabecera-pagina>
     <div class="contenedor py-10">
       <form class="grid gap-5 rounded-lg border border-mh-border bg-mh-surface p-6 md:grid-cols-2" (submit)="$event.preventDefault(); enviar()">
@@ -41,14 +42,15 @@ interface Resultado {
         </div>
         <div>
           <label for="clave" class="etiqueta">Clave pública</label>
-          <input id="clave" class="campo font-mono" type="password" autocomplete="off" placeholder="mhhub_pub_…" (input)="clave.set($any($event.target).value)" />
+          <input id="clave" class="campo font-mono" type="text" autocomplete="off" spellcheck="false" placeholder="mhhub_pub_…" [value]="clave()" (input)="clave.set($any($event.target).value)" />
+          <p class="mt-1 text-xs text-mh-text-muted">Pública y limitada al origen del portal.</p>
         </div>
         <div>
           <label for="api" class="etiqueta">URL de la API</label>
           <input id="api" class="campo font-mono" [value]="urlApi()" (input)="urlApi.set($any($event.target).value)" />
         </div>
         <div class="md:col-span-2 flex flex-wrap items-center gap-3">
-          <button type="submit" class="boton-principal" [disabled]="!clave() || enviando()">{{ enviando() ? 'Enviando…' : 'Enviar' }}</button>
+          <button type="submit" class="boton-principal" [disabled]="!clave().trim() || enviando()">{{ enviando() ? 'Enviando…' : 'Enviar' }}</button>
           <code class="text-xs text-mh-text-muted break-all">GET {{ urlCompleta() }}</code>
         </div>
       </form>
@@ -72,7 +74,7 @@ interface Resultado {
           </div>
         }
       </section>
-      <p class="mt-6 text-sm text-mh-text-muted">¿Sin clave? <a routerLink="/acceso">Cómo obtenerla</a>. @if (ayudaLocal) { {{ ayudaLocal.semilla }} }</p>
+      <p class="mt-6 text-sm text-mh-text-muted">¿Quieres tu propia clave? <a routerLink="/acceso">Cómo obtenerla</a>. @if (!clave() && ayudaLocal) { {{ ayudaLocal.semilla }} }</p>
     </div>
   `,
 })
@@ -81,7 +83,8 @@ export class Consola {
   protected readonly ayudaLocal = AYUDA_LOCAL;
   protected readonly slug = signal('hora');
   protected readonly consulta = signal('zonas=America/Havana,Europe/Madrid');
-  protected readonly clave = signal('');
+  private readonly clavePortal = inject(ServicioClavePortal);
+  protected readonly clave = signal(this.clavePortal.clave() ?? '');
   protected readonly urlApi = signal(URL_API);
   protected readonly enviando = signal(false);
   protected readonly resultado = signal<Resultado | null>(null);
@@ -90,6 +93,11 @@ export class Consola {
 
   constructor() {
     this.contrato.cargar();
+    // En local la clave llega de un archivo, tras crear el componente: se rellena sin pisar la del usuario.
+    effect(() => {
+      const portal = this.clavePortal.clave();
+      if (portal && !untracked(this.clave)) this.clave.set(portal);
+    });
   }
 
   protected elegir(slug: string): void {
@@ -121,7 +129,7 @@ export class Consola {
       });
     } catch {
       this.resultado.set(null);
-      this.aviso.set('No hubo respuesta legible. Comprueba que la API esté en marcha, que la clave sea pública y que este origen esté autorizado para ella.');
+      this.aviso.set('No hubo respuesta legible: la API no está disponible ahora mismo o este origen no está autorizado para la clave. Inténtalo de nuevo más tarde.');
     } finally {
       this.enviando.set(false);
     }

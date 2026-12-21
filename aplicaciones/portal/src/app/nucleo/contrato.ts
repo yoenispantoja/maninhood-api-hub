@@ -53,7 +53,7 @@ export class ServicioContrato {
         this.operaciones.set(
           Object.entries(doc.paths)
             .filter(([ruta]) => ruta.startsWith('/v1/'))
-            .map(([ruta, { get }]) => ({ ...get, ruta, slug: ruta.slice(4), estado: get['x-estado'] ?? 'datos-de-prueba' })),
+            .map(([ruta, { get }]) => ({ ...get, ruta, slug: ruta.slice(4), estado: get['x-estado'] ?? 'disponible' })),
         );
       })
       .catch(() => this.error.set(true));

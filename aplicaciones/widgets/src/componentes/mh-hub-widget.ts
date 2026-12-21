@@ -1,6 +1,5 @@
 import { consultar, type Respuesta } from '../nucleo/cliente.js';
 import { ErrorConfiguracion, leerConfiguracion, tipos, type Configuracion } from '../nucleo/configuracion.js';
-import { respuestaDemostracion } from './demostracion.js';
 import { estilos } from './estilos.js';
 import { enlaceSeguro, listar, nodo } from './render.js';
 
@@ -85,14 +84,7 @@ export class MhHubWidget extends HTMLElement {
   private async cargar(): Promise<void> {
     const c = this.configuracion;
     if (!c || !this.activo) return;
-    if (c.demostracion && !c.clavePublica) {
-      this.respuesta = respuestaDemostracion(c.tipo);
-      this.proximaConsulta = Number.POSITIVE_INFINITY;
-      this.pintar();
-      this.reanudarOPausar();
-      return;
-    }
-    const resultado = await consultar(c.clavePublica ?? '', tipos[c.tipo].ruta, c.filtros);
+    const resultado = await consultar(c.clavePublica, tipos[c.tipo].ruta, c.filtros);
     if (this.detenido) return;
     let siguiente = c.intervaloSegundos;
     this.avisoActual = '';

@@ -140,16 +140,47 @@ describe('<mh-hub-widget>', () => {
   });
 
   it('un color con poco contraste se sustituye por el de la marca', () => {
-    const el = montar({ tipo: 'hora', demostracion: '', color: '#eeeeee' });
+    const el = montar({ tipo: 'hora', 'clave-publica': CLAVE, color: '#eeeeee' });
     expect(el.style.getPropertyValue('--mh-color')).toBe('#0B7A70');
   });
 
-  it('modo demostración: sin clave y sin red, con aviso de datos de ejemplo', async () => {
+  it('sin clave pública no hay datos inventados ni red: se explica el motivo', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch');
-    const el = montar({ tipo: 'divisas', demostracion: '' });
+    const el = montar({ tipo: 'divisas' });
     mostrarTodos();
     await vi.advanceTimersByTimeAsync(10);
     expect(fetch).not.toHaveBeenCalled();
-    expect(texto(el)).toContain('Vista previa con datos de ejemplo');
+    expect(texto(el)).toContain('Falta el atributo clave-publica');
+  });
+
+  it('efemérides sin día ni mes pide las de hoy', async () => {
+    vi.setSystemTime(new Date(2026, 11, 21, 12));
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => okHora());
+    montar({ tipo: 'efemerides', 'clave-publica': CLAVE });
+    mostrarTodos();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(String(fetch.mock.calls[0]?.[0])).toBe('http://api.prueba/v1/efemerides?dia=21&mes=12');
+  });
+
+  it('reutiliza la respuesta mientras dura su vigencia aunque el widget se vuelva a montar', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => okHora());
+    const primero = montar({ tipo: 'hora', 'clave-publica': CLAVE });
+    mostrarTodos();
+    await vi.advanceTimersByTimeAsync(10);
+    primero.remove();
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    visibles = [];
+    montar({ tipo: 'hora', 'clave-publica': CLAVE });
+    mostrarTodos();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('si la API falla muestra «no disponible» y nunca datos inventados', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => respuestaJson({ error: { codigo: 'DATOS_NO_DISPONIBLES' } }, 503));
+    const el = montar({ tipo: 'divisas', 'clave-publica': CLAVE });
+    mostrarTodos();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(texto(el)).toContain('no disponibles');
   });
 });

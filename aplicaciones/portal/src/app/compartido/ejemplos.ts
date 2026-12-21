@@ -5,11 +5,32 @@ import { URL_API } from '../nucleo/configuracion';
 const PARAMETROS_DE_FORMA = new Set(['campos', 'cantidad', 'pagina']);
 
 /**
- * Consulta de ejemplo: los obligatorios y, si no hay, un único filtro con ejemplo.
+ * Consultas que devuelven datos hoy, una por servicio. Fijas donde el ejemplo del contrato
+ * no basta (p. ej. el día de las efemérides es el de hoy; el tiempo usa el id de ciudad
+ * del catálogo). Un servicio nuevo sin entrada aquí usa los ejemplos del contrato.
+ */
+export function consultasDeHoy(hoy: Date = new Date()): Record<string, string> {
+  return {
+    hora: 'zonas=America/Havana,Europe/Madrid',
+    divisas: 'base=USD',
+    efemerides: `dia=${hoy.getDate()}&mes=${hoy.getMonth() + 1}&cantidad=5`,
+    noticias: 'cantidad=5',
+    tiempo: 'ciudadId=la-habana-cu',
+    apagones: '',
+    paises: 'codigo=CU',
+    ciudades: 'pais=CU&q=Habana',
+    'codigos-postales': 'pais=ES&codigo=28',
+  };
+}
+
+/**
+ * Consulta de ejemplo: la de `consultasDeHoy` y, si el servicio no está allí, los obligatorios y, si no hay, un único filtro con ejemplo.
  * Combinar todos los ejemplos del contrato suele dar filtros incompatibles entre sí
  * (p. ej. codigo=CU con continente=SA) y una respuesta vacía.
  */
-export function consultaEjemplo(operacion: Operacion): string {
+export function consultaEjemplo(operacion: Operacion, hoy?: Date): string {
+  const deHoy = consultasDeHoy(hoy)[operacion.slug];
+  if (deHoy !== undefined) return deHoy;
   const conValor = (p: Operacion['parameters'][number]) => [p.name, p.schema.example ?? (p.name === 'dia' ? '22' : p.name === 'mes' ? '7' : '1')];
   const obligatorios = operacion.parameters.filter((p) => p.required);
   const elegidos = obligatorios.length > 0 ? obligatorios : operacion.parameters.filter((p) => p.schema.example && !PARAMETROS_DE_FORMA.has(p.name)).slice(0, 1);

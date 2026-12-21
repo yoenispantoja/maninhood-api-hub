@@ -14,13 +14,29 @@
   </head>
   <body>
     <h1>Widgets en una página HTML cualquiera</h1>
-    <p>Esta página no usa Angular ni ningún framework: solo HTML y una línea de script. Los widgets de abajo funcionan en modo demostración (sin clave y con datos de ejemplo).</p>
+    <p>Esta página no usa Angular ni ningún framework: solo HTML y un script. Los widgets consultan la API de verdad con la clave pública del portal.</p>
+    <p id="aviso" role="status" hidden>No hay clave pública disponible para este ejemplo: los widgets no se muestran.</p>
 
-    <!-- Paso 2: la etiqueta, donde quieras verla. El navegador la reconoce porque el script del paso 1 la registró. -->
-    <mh-hub-widget tipo="hora" demostracion></mh-hub-widget>
-    <mh-hub-widget tipo="divisas" demostracion tema="oscuro" distribucion="compacto"></mh-hub-widget>
-    <mh-hub-widget tipo="efemerides" demostracion distribucion="cintillo"></mh-hub-widget>
+    <!-- Paso 2: la etiqueta, donde quieras verla. Aquí se crea con la clave pública del portal; en tu sitio escribe la tuya en el atributo clave-publica. -->
+    <script>
+      fetch('/clave-publica.json')
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then(({ clavePublica }) => {
+          const vistas = [
+            { tipo: 'hora', zonas: 'America/Havana,Europe/Madrid' },
+            { tipo: 'divisas', base: 'USD', tema: 'oscuro', distribucion: 'compacto' },
+            { tipo: 'efemerides', cantidad: '3', distribucion: 'cintillo' },
+          ];
+          for (const vista of vistas) {
+            const widget = document.createElement('mh-hub-widget');
+            widget.setAttribute('clave-publica', clavePublica);
+            for (const [nombre, valor] of Object.entries(vista)) widget.setAttribute(nombre, valor);
+            document.body.append(widget);
+          }
+        })
+        .catch(() => { document.getElementById('aviso').hidden = false; });
+    </script>
 
-    <p>En tu sitio añade <code>clave-publica="mhhub_pub_…"</code> y quita <code>demostracion</code> para ver datos reales.</p>
+    <p>En tu sitio añade <code>clave-publica="mhhub_pub_…"</code> con la clave pública de tu cuenta.</p>
   </body>
 </html>

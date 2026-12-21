@@ -38,7 +38,7 @@ const hash = (valor: string) => createHmac('sha256', secreto).update(valor).dige
 // Tipo + 8 caracteres, medido desde el prefijo fijo (el sufijo puede contener «_»).
 const prefijo = (valor: string) => valor.slice(0, (valor.startsWith('mhhub_live_') ? 11 : 10) + 8);
 const ahora = new Date().toISOString();
-const origenes = ['http://localhost:4200', 'http://127.0.0.1:8080'];
+const origenes = ['http://localhost:4200', 'http://127.0.0.1:4200', 'http://127.0.0.1:8080'];
 // --conservar-claves: no regenera las claves de desarrollo (útil para aplicar solo
 // migraciones y datos del motor sin invalidar las claves que ya usas). Sí concede
 // permiso a las claves existentes sobre los servicios nuevos.
@@ -83,6 +83,10 @@ mkdirSync(ruta('.wrangler/tmp'), { recursive: true });
 const archivoSql = ruta('.wrangler/tmp/semilla-local.sql');
 writeFileSync(archivoSql, sql);
 wrangler(`d1 execute REGISTRO_D1 --local --file "${archivoSql}"`);
+
+// La clave PÚBLICA de desarrollo la lee el portal local (widgets y consola) de un archivo ignorado
+// por Git; la privada nunca sale de la terminal.
+if (!conservarClaves) writeFileSync(ruta('../portal/public/clave-publica.json'), `${JSON.stringify({ clavePublica: publica })}\n`);
 
 // 4. Fixtures (datos ficticios, marcados con esFixture). Las divisas también las puede
 // publicar el recolector local con su adaptador simulado.

@@ -19,15 +19,21 @@ export interface EntradaCatalogo {
   widget?: boolean;
 }
 
-/** Respaldo estático (sin red). */
+/**
+ * Respaldo estático (sin red): refleja las fichas iniciales del motor y no afirma nada que la
+ * API no confirme. El estado definitivo (disponible, solo datos de prueba, próximamente) lo
+ * dan siempre las fichas publicadas al responder GET /catalogo.
+ */
 export const catalogo: EntradaCatalogo[] = [
   { slug: 'hora', nombre: 'Hora mundial', categoria: 'Utilidades', descripcion: 'Hora actual en hasta 4 zonas horarias IANA, calculada al momento.', estado: 'disponible' },
-  { slug: 'efemerides', nombre: 'Efemérides', categoria: 'Calendario', descripcion: 'Acontecimientos de un día del año, con filtro por categoría.', estado: 'datos-de-prueba' },
-  { slug: 'divisas', nombre: 'Divisas', categoria: 'Economía', descripcion: 'Tasas oficiales del Banco Central de Cuba en CUP por unidad (el mercado internacional aún no tiene fuente).', estado: 'datos-de-prueba' },
-  { slug: 'tiempo', nombre: 'Meteorología', categoria: 'Clima', descripcion: 'Pronóstico de 1 a 7 días para un catálogo de ciudades.', estado: 'proximamente' },
-  { slug: 'noticias', nombre: 'Noticias', categoria: 'Actualidad', descripcion: 'Titulares de fuentes con permiso de redistribución.', estado: 'proximamente' },
-  { slug: 'deportes', nombre: 'Deportes', categoria: 'Actualidad', descripcion: 'Agenda y resultados por competición (béisbol, fútbol, baloncesto).', estado: 'proximamente' },
-  { slug: 'bolita', nombre: 'Bolita cubana', categoria: 'Entretenimiento', descripcion: 'Resultados informativos de tiradas publicadas, solo con fuente autorizada.', estado: 'proximamente' },
+  { slug: 'paises', nombre: 'Países', categoria: 'Utilidades', descripcion: 'Datos básicos de países: capital, continente, moneda, idiomas y prefijo telefónico.', estado: 'disponible' },
+  { slug: 'ciudades', nombre: 'Ciudades', categoria: 'Utilidades', descripcion: 'Ciudades del mundo con región, población y zona horaria.', estado: 'disponible' },
+  { slug: 'codigos-postales', nombre: 'Códigos postales', categoria: 'Utilidades', descripcion: 'Códigos postales por país, con su lugar y región.', estado: 'disponible' },
+  { slug: 'efemerides', nombre: 'Efemérides', categoria: 'Calendario', descripcion: 'Acontecimientos históricos de un día del año recopilados de Wikipedia, con enlace al artículo.', estado: 'disponible' },
+  { slug: 'divisas', nombre: 'Divisas', categoria: 'Economía', descripcion: 'Tasas oficiales del Banco Central de Cuba en CUP por unidad y tasas informales publicadas por CiberCuba.', estado: 'disponible' },
+  { slug: 'noticias', nombre: 'Noticias', categoria: 'Actualidad', descripcion: 'Titulares de Cuba, deportes e internacional de fuentes aprobadas: titular, resumen breve y enlace al original.', estado: 'disponible' },
+  { slug: 'tiempo', nombre: 'Tiempo', categoria: 'Clima', descripcion: 'Pronóstico de las próximas 24 o 48 horas para un catálogo de ciudades.', estado: 'disponible' },
+  { slug: 'apagones', nombre: 'Apagones', categoria: 'Actualidad', descripcion: 'Situación eléctrica de Cuba: parte nacional del SEN, estado de la red e incidencias recientes.', estado: 'disponible' },
   { slug: 'horoscopo', nombre: 'Horóscopo', categoria: 'Entretenimiento', descripcion: 'Texto diario por signo, etiquetado como entretenimiento.', estado: 'proximamente' },
 ];
 
