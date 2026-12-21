@@ -23,7 +23,7 @@ export interface EntradaCatalogo {
 export const catalogo: EntradaCatalogo[] = [
   { slug: 'hora', nombre: 'Hora mundial', categoria: 'Utilidades', descripcion: 'Hora actual en hasta 4 zonas horarias IANA, calculada al momento.', estado: 'disponible' },
   { slug: 'efemerides', nombre: 'Efemérides', categoria: 'Calendario', descripcion: 'Acontecimientos de un día del año, con filtro por categoría.', estado: 'datos-de-prueba' },
-  { slug: 'divisas', nombre: 'Divisas', categoria: 'Economía', descripcion: 'Tipos de cambio de referencia del mercado internacional.', estado: 'datos-de-prueba' },
+  { slug: 'divisas', nombre: 'Divisas', categoria: 'Economía', descripcion: 'Tasas oficiales del Banco Central de Cuba en CUP por unidad (el mercado internacional aún no tiene fuente).', estado: 'datos-de-prueba' },
   { slug: 'tiempo', nombre: 'Meteorología', categoria: 'Clima', descripcion: 'Pronóstico de 1 a 7 días para un catálogo de ciudades.', estado: 'proximamente' },
   { slug: 'noticias', nombre: 'Noticias', categoria: 'Actualidad', descripcion: 'Titulares de fuentes con permiso de redistribución.', estado: 'proximamente' },
   { slug: 'deportes', nombre: 'Deportes', categoria: 'Actualidad', descripcion: 'Agenda y resultados por competición (béisbol, fútbol, baloncesto).', estado: 'proximamente' },

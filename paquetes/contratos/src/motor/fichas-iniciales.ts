@@ -137,7 +137,7 @@ export const fichasIniciales: readonly FichaInicial[] = [
     id: 'divisas',
     nombre: 'Divisas',
     dominio: 'Economía',
-    descripcion: 'Tipos de cambio informativos: mercado internacional (referencia EUR, aún solo datos de prueba) y oficial-cuba (tasas oficiales del Banco Central de Cuba en CUP por unidad: oficial, publica y especial). No es una cotización operativa.',
+    descripcion: 'Tipos de cambio informativos: oficial-cuba (por defecto; tasas oficiales del Banco Central de Cuba en CUP por unidad: oficial, publica y especial) e internacional (referencia EUR, sin fuente aprobada: responde 503). No es una cotización operativa.',
     contrato: 'divisas',
     filtros: ['base', 'monedas', 'mercado', 'tipo'],
     origen: 'externa',

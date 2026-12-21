@@ -340,7 +340,7 @@ describe('/v1/divisas', () => {
   });
 
   it('calcula tasas cruzadas desde la referencia EUR', async () => {
-    const r = await pedir('/v1/divisas?base=usd&monedas=EUR,USD', { clave });
+    const r = await pedir('/v1/divisas?mercado=internacional&base=usd&monedas=EUR,USD', { clave });
     expect(r.status).toBe(200);
     const cuerpo = await r.json<{ datos: { moneda: string; tasa: number; base: string }[]; metadatos: { advertencias: string[] } }>();
     expect(cuerpo.datos).toEqual([
@@ -351,7 +351,7 @@ describe('/v1/divisas', () => {
   });
 
   it('moneda fuera de la fuente (UYU, CUP) → 422 MONEDA_NO_ADMITIDA', async () => {
-    for (const ruta of ['/v1/divisas?monedas=UYU', '/v1/divisas?base=CUP']) {
+    for (const ruta of ['/v1/divisas?mercado=internacional&monedas=UYU', '/v1/divisas?mercado=internacional&base=CUP']) {
       const r = await pedir(ruta, { clave });
       expect(r.status).toBe(422);
       expect(await r.json()).toMatchObject({ error: { codigo: 'MONEDA_NO_ADMITIDA' } });
@@ -399,6 +399,15 @@ describe('/v1/divisas', () => {
       }
       expect((await pedir('/v1/divisas?mercado=oficial-cuba&monedas=CUP&base=EUR', { clave })).status).toBe(200);
     });
+  });
+
+  it('sin mercado usa oficial-cuba y devuelve las tasas del BCC sin rechazarse', async () => {
+    const r = await pedir('/v1/divisas', { clave });
+    expect(r.status).toBe(200);
+    const cuerpo = await r.json<{ datos: { mercado: string }[] }>();
+    expect(cuerpo.datos).toHaveLength(37); // 12×3 + CHF solo trae la tasa oficial en el fixture
+    expect(cuerpo.datos.every((d) => d.mercado === 'oficial-cuba')).toBe(true);
+    expect((await pedir('/v1/divisas?base=USD&tipo=publica', { clave })).status).toBe(200);
   });
 
   it('mercado no disponible en la beta → 400', async () => {

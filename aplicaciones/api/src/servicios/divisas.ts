@@ -9,6 +9,12 @@ const ADMITIDAS = new Set<string>(monedasInternacionales);
 const ADMITIDAS_BCC = new Set<string>(monedasBcc);
 const SIN_DATOS: ErrorServicio = { estado: 503, codigo: 'DATOS_NO_DISPONIBLES', mensaje: 'No hay tipos de cambio disponibles.' };
 
+const SIN_FUENTE_INTERNACIONAL: ErrorServicio = {
+  estado: 503,
+  codigo: 'DATOS_NO_DISPONIBLES',
+  mensaje: 'El mercado internacional aún no tiene una fuente aprobada. Usa mercado=oficial-cuba.',
+};
+
 /** Redondeo a 6 cifras significativas: evita falsa precisión en tasas cruzadas. */
 const redondear = (valor: number) => Number(valor.toPrecision(6));
 
@@ -69,7 +75,7 @@ export const servicioDivisas: DefinicionServicio<ConsultaDivisas> = {
     const { instantaneas, reloj } = dependencias;
     if (consulta.mercado === 'oficial-cuba') return resolverCuba(consulta, dependencias, servicio);
     const bruta = await instantaneas.leer(claveInstantanea(servicio, 'internacional'));
-    if (bruta === null) return SIN_DATOS;
+    if (bruta === null) return SIN_FUENTE_INTERNACIONAL;
     const analizada = esquemaInstantaneaDivisas.safeParse(bruta);
     if (!analizada.success) {
       console.error('Instantánea de divisas no válida');

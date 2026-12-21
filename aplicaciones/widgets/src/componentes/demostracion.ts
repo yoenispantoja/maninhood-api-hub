@@ -20,8 +20,8 @@ export function respuestaDemostracion(tipo: TipoWidget): Respuesta {
       { zona: 'Europe/Madrid', desplazamientoUtc: '+01:00', fecha: '2026-12-18' },
     ],
     divisas: [
-      { base: 'EUR', moneda: 'USD', tasa: 1.25, fecha: '2026-12-18' },
-      { base: 'EUR', moneda: 'MXN', tasa: 9.5, fecha: '2026-12-18' },
+      { base: 'USD', moneda: 'CUP', tasa: 24, fecha: '2026-12-18', mercado: 'oficial-cuba', tipo: 'oficial' },
+      { base: 'USD', moneda: 'CUP', tasa: 120, fecha: '2026-12-18', mercado: 'oficial-cuba', tipo: 'publica' },
     ],
     efemerides: [
       { anio: 1901, titulo: 'Ejemplo: acontecimiento ficticio', categoria: 'historia' },

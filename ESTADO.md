@@ -113,7 +113,8 @@ Hecho tras esas respuestas: fichas BCU/BCC (`documentacion/fuentes/divisas.md`),
 Punto de retomada (19/12/2026, 17:20 UTC):
 - Staging publica con datos reales noticias (Asere), tiempo (MET Norway), divisas `mercado=oficial-cuba` (BCC), efemérides (Wikipedia), hora, países y ciudades parciales.
 - Cada día: `npm run geo:cargar-kv -- --staging --maximo 180` (desde `aplicaciones/api`) hasta completar las 625 claves geográficas.
-- Hecho el 21/12/2026 (local): colector de apagones desde CiberCuba. Siguiente: mercado internacional de `/v1/divisas` sin fuente real (decidir fuente o quitarlo del valor por defecto), nombres de ciudades en español.
+- Hecho el 21/12/2026: colector de apagones desde CiberCuba, desplegado y publicado en staging con datos reales de CiberCuba (interruptor probado: pausado → 503). El KV geográfico de staging tiene 360 de 625 claves cargadas.
+- Hecho el 21/12/2026 (local, sin desplegar): `/v1/divisas` usa `oficial-cuba` por defecto (OpenAPI 0.7.0); `internacional` sigue en el contrato y responde 503. BCU evaluado y descartado: sus condiciones prohíben redistribuir y comercializar (ver divisas.md y LICENCIAS-TERCEROS.md). Siguiente: desplegar el cambio de divisas en staging, nombres de ciudades en español.
 
 Despliegue de staging del 19/12/2026 (autorizado por Yoenis):
 - D1 remota con migraciones 0003–0043; secretos `SECRETO_ADMIN` y `SECRETO_INTERNO` generados y subidos (copia en `aplicaciones/api/.dev.vars.staging`, ignorado por Git); recolectores y API desplegados; catálogo regenerado; portal publicado en Pages.

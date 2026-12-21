@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "ManinHood API Hub",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "description": "API REST de información popular en español. Todas las rutas /v1 requieren la cabecera X-API-Key. Los datos se sirven desde instantáneas propias o cálculo local: ninguna petición consulta proveedores externos."
   },
   "servers": [

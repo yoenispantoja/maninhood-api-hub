@@ -9,8 +9,7 @@ type Tipo = 'hora' | 'divisas' | 'efemerides';
 const filtrosPorTipo: Record<Tipo, { nombre: string; etiqueta: string; defecto: string; ayuda: string }[]> = {
   hora: [{ nombre: 'zonas', etiqueta: 'Zonas IANA', defecto: 'America/Havana,Europe/Madrid', ayuda: 'Hasta 4, separadas por comas.' }],
   divisas: [
-    { nombre: 'base', etiqueta: 'Moneda base', defecto: 'EUR', ayuda: 'Código ISO 4217.' },
-    { nombre: 'monedas', etiqueta: 'Monedas', defecto: 'USD,MXN', ayuda: 'Hasta 5 códigos ISO 4217.' },
+    { nombre: 'base', etiqueta: 'Moneda extranjera', defecto: 'USD', ayuda: 'Una de las 13 que publica el BCC (código ISO 4217); el resultado son CUP por unidad.' },
   ],
   efemerides: [
     { nombre: 'dia', etiqueta: 'Día', defecto: '22', ayuda: '1–31.' },

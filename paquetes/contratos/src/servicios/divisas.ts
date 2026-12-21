@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { esquemaInstantanea, listaCsv } from '../comunes.ts';
 
 /**
- * /v1/divisas: tipos de cambio de referencia. Mercados: «internacional» (referencia
- * EUR, solo datos de prueba hasta aprobar fuente) y «oficial-cuba» (tasas del Banco
- * Central de Cuba frente al CUP). El mercado informal sigue sin fuente permitida.
+ * /v1/divisas: tipos de cambio de referencia. Mercados: «oficial-cuba» (por defecto;
+ * tasas del Banco Central de Cuba frente al CUP) e «internacional» (referencia EUR, sin
+ * fuente aprobada: 503 hasta que la haya). El mercado informal sigue sin fuente permitida.
  */
 
 // Monedas de los tipos de referencia del BCE (lista de 2026, sin BGN tras el euro
@@ -26,16 +26,16 @@ const codigoIso = z
   .transform((v) => v.toUpperCase());
 
 export const esquemaConsultaDivisas = z.strictObject({
-  base: codigoIso.optional().meta({ description: 'Moneda base ISO 4217. Por defecto EUR.', example: 'USD' }),
+  base: codigoIso.optional().meta({ description: 'Moneda base ISO 4217. En oficial-cuba, moneda extranjera (por defecto las 13 del BCC); en internacional, por defecto EUR.', example: 'USD' }),
   monedas: z
     .string()
     .max(80)
     .transform((texto) => [...new Set(texto.split(',').map((v) => v.trim().toUpperCase()))].sort())
     .pipe(z.array(z.string().regex(/^[A-Z]{3}$/)).min(1).max(10))
     .optional()
-    .meta({ description: 'Monedas destino ISO 4217 separadas por comas (máximo 10). Por defecto todas.', example: 'USD,MXN' }),
-  mercado: z.enum(mercadosDivisas).optional().meta({
-    description: 'Mercado: internacional (por defecto) u oficial-cuba. En oficial-cuba, base es la moneda extranjera (por defecto las 13 del BCC) y el resultado son CUP por unidad.',
+    .meta({ description: 'Monedas destino ISO 4217 separadas por comas (máximo 10). En oficial-cuba solo se admite CUP. Por defecto todas.', example: 'USD,MXN' }),
+  mercado: z.enum(mercadosDivisas).default('oficial-cuba').meta({
+    description: 'Mercado: oficial-cuba (por defecto) o internacional (sin fuente aprobada: responde 503 DATOS_NO_DISPONIBLES). En oficial-cuba, base es la moneda extranjera (por defecto las 13 del BCC) y el resultado son CUP por unidad.',
   }),
   tipo: z.enum(tiposTasaCuba).optional().meta({ description: 'Solo oficial-cuba: oficial, publica o especial (por defecto las tres).' }),
   campos: listaCsv(camposDivisas, camposDivisas.length)

@@ -94,7 +94,7 @@ function operacionDatos(opciones: {
 }
 
 /** Versión del contrato publicada en info.version; subirla al cambiar rutas o esquemas. */
-export const VERSION_CONTRATO = '0.6.0';
+export const VERSION_CONTRATO = '0.7.0';
 
 /** Nombre de operación estable a partir del id del servicio: cuenta-regresiva → obtenerCuentaRegresiva. */
 const idOperacion = (id: string) => `obtener${id.replace(/(^|-)([a-z])/g, (_, _g, letra: string) => letra.toUpperCase())}`;

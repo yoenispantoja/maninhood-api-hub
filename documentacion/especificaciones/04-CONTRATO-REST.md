@@ -10,7 +10,7 @@ Base propuesta: https://apihub.manin-hood.com/v1. Host configurable; validar des
 GET /v1/noticias?cantidad=5&campos=titulo,enlace
 GET /v1/deportes?competiciones=mlb,liga-espanola,snb&fecha=2026-12-18&estado=finalizado
 GET /v1/tiempo?ciudadId=montevideo-uy&dias=3
-GET /v1/divisas?base=EUR&monedas=USD,UYU&mercado=internacional
+GET /v1/divisas?base=USD&tipo=oficial&mercado=oficial-cuba
 GET /v1/bolita?tirada=noche
 GET /v1/horoscopo?signo=cancer
 GET /v1/efemerides?dia=22&mes=7

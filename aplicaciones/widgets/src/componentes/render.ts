@@ -46,7 +46,7 @@ export function listar(tipo: TipoWidget, respuesta: Respuesta, ahoraMs: number):
     if (tipo === 'hora') {
       fila.append(nodo('span', texto(dato['ciudad']) || texto(dato['nombre']) || texto(dato['zona']).replaceAll('_', ' ')), nodo('span', horaConDesplazamiento(ahoraMs, texto(dato['desplazamientoUtc'])), 'valor'));
     } else if (tipo === 'divisas') {
-      fila.append(nodo('span', `${texto(dato['base'])} → ${texto(dato['moneda'])}`), nodo('span', texto(dato['tasa']), 'valor'));
+      fila.append(nodo('span', `${texto(dato['base'])} → ${texto(dato['moneda'])}${dato['tipo'] ? ` (${texto(dato['tipo'])})` : ''}`), nodo('span', texto(dato['tasa']), 'valor'));
     } else {
       fila.append(nodo('span', texto(dato['anio']), 'valor'), nodo('span', texto(dato['titulo'])));
     }

@@ -67,6 +67,11 @@ Revisión de las páginas oficiales y **decisión del propietario**: se usa la A
 
 Una tasa informal no tiene emisor oficial; cualquier fuente es un medio o un proyecto con sus propios derechos. Alternativa: tasa informal solo como enlace/titular, o con permiso escrito de elTOQUE.
 
+## Mercado por defecto y BCU (21/12/2026)
+
+- `/v1/divisas` sin `mercado` usa ahora `oficial-cuba` (contrato OpenAPI 0.7.0). `internacional` se conserva en el contrato y responde 503 `DATOS_NO_DISPONIBLES` («aún no tiene una fuente aprobada») mientras no haya fuente. En `oficial-cuba` `monedas` solo admite `CUP`; los widgets de divisas dejan de enviarlo y usan `base` (USD por defecto).
+- **Veredicto BCU: no se construye el colector `oficial-uruguay`.** Las condiciones de uso (https://www.bcu.gub.uy/Paginas/Condiciones-de-uso.aspx, leídas el 21/12/2026) permiten reproducir el material solo para uso personal, académico u organizacional, sin modificarlo, sin fines de lucro y citando la fuente, y dicen que «queda estrictamente prohibida la redistribución, recirculación, retrasmisión o comercialización» sin autorización expresa; cualquier otro uso requiere autorización escrita del Departamento de Comunicación Institucional. No mencionan las cotizaciones ni el acceso automatizado, y no se localizó una página oficial del servicio web con otros términos (la URL de Cotizaciones consultada devolvió 404). Una API pública que sirve las tasas, con previsión de servicio de pago, es redistribución y comercialización. Para desbloquearlo: solicitar autorización escrita al BCU. Sin migración ni código.
+
 ## Antes de aprobar (lo decide Yoenis)
 
 1. BCU: leer las condiciones de uso y confirmar que permiten redistribuir las
