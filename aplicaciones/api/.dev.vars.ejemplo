@@ -6,5 +6,5 @@ SECRETO_CLAVES=cambia-esto-por-un-valor-aleatorio-largo
 SECRETO_ADMIN=cambia-esto-por-64-caracteres-hex-aleatorios-npm-run-semilla-lo-genera
 # Secreto compartido API ↔ recolectores (el mismo valor en aplicaciones/recolectores/.dev.vars).
 SECRETO_INTERNO=cambia-esto-por-un-tercer-valor-aleatorio-largo
-# Secreto PROPIO de ZonaDeStrike para empujar datos a POST /ingesta/deportes (mínimo 40 caracteres; distinto del de /admin).
-SECRETO_INGESTA_DEPORTES=cambia-esto-por-64-caracteres-hex-aleatorios-solo-para-la-ingesta-de-deportes
+# Secreto PROPIO de ZonaDeStrike para empujar datos a POST /ingesta/beisbol-cubano/{parte}, firmado con HMAC (mínimo 40 caracteres; distinto del de /admin).
+SECRETO_INGESTA_ZONADESTRIKE=cambia-esto-por-64-caracteres-hex-aleatorios-solo-para-la-ingesta-de-zonadestrike

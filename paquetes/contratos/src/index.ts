@@ -11,6 +11,7 @@ export * from './servicios/noticias.ts';
 export * from './servicios/tiempo.ts';
 export * from './servicios/apagones.ts';
 export * from './servicios/marcadores.ts';
+export * from './servicios/beisbol-cubano.ts';
 export * from './servicios/horoscopo.ts';
 export * from './motor/ficha.ts';
 export * from './motor/fuentes.ts';

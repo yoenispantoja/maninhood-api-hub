@@ -105,6 +105,14 @@ export class Fuentes {
       ],
       nota: 'Datos de voluntarios y de terceros: pueden retrasarse; no son tiempo real ni resultados oficiales. Servicio en pruebas.',
     },
+    {
+      id: 'beisbol-cubano',
+      titulo: 'Béisbol cubano',
+      fuentes: [
+        { nombre: 'Federación Cubana de Béisbol (beisbolcubano.cu)', enlace: 'https://www.beisbolcubano.cu/', aporta: 'posiciones y estadísticas de la Serie Nacional de Béisbol, recopiladas por ZonaDeStrike' },
+      ],
+      nota: 'Las estadísticas las extrae ZonaDeStrike de la web de la federación y las envía al hub; las condiciones de uso de la federación están pendientes de revisión. Servicio en pruebas.',
+    },
     { id: 'horoscopo', titulo: 'Horóscopo', fuentes: [{ nombre: 'ManinHood', enlace: 'https://maninhood-api-hub.pages.dev/', aporta: 'textos propios, solo como entretenimiento' }] },
   ];
 }

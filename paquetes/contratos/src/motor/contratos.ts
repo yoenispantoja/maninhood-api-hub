@@ -11,6 +11,14 @@ import { esquemaConsultaTiempo, esquemaDatosTiempo } from '../servicios/tiempo.t
 import { esquemaConsultaApagones, esquemaDatosApagones } from '../servicios/apagones.ts';
 import { esquemaConsultaHoroscopo, esquemaDatosHoroscopo } from '../servicios/horoscopo.ts';
 import { esquemaConsultaMarcadores, esquemaDatosMarcadores } from '../servicios/marcadores.ts';
+import {
+  esquemaConsultaBeisbolCubano,
+  esquemaConsultaJugadoresBeisbol,
+  esquemaConsultaLideresBeisbol,
+  esquemaDatosBeisbolCubano,
+  esquemaDatosJugadoresBeisbol,
+  esquemaDatosLideresBeisbol,
+} from '../servicios/beisbol-cubano.ts';
 
 /**
  * Contratos implementados en código. Una ficha referencia uno por su id; sin
@@ -44,6 +52,15 @@ export const contratosServicio: Readonly<Record<string, ContratoServicio>> = {
   apagones: { consulta: esquemaConsultaApagones, datos: esquemaDatosApagones, errores422: ['FECHA_NO_ADMITIDA'] },
   horoscopo: { consulta: esquemaConsultaHoroscopo, datos: esquemaDatosHoroscopo, errores422: ['FECHA_NO_ADMITIDA'] },
   marcadores: { consulta: esquemaConsultaMarcadores, datos: esquemaDatosMarcadores, errores422: ['FECHA_NO_ADMITIDA'] },
+  'beisbol-cubano': {
+    consulta: esquemaConsultaBeisbolCubano,
+    datos: esquemaDatosBeisbolCubano,
+    errores422: [],
+    subrecursos: {
+      lideres: { resumen: 'Líderes de la temporada por estadística', consulta: esquemaConsultaLideresBeisbol, datos: esquemaDatosLideresBeisbol, errores422: [] },
+      jugadores: { resumen: 'Estadísticas de bateo, pitcheo y fildeo por jugador', consulta: esquemaConsultaJugadoresBeisbol, datos: esquemaDatosJugadoresBeisbol, errores422: [] },
+    },
+  },
 };
 
 /** Filtros que un contrato ofrece (sus parámetros menos los comunes). */

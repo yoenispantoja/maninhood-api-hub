@@ -19,7 +19,7 @@ const devVars = ruta('.dev.vars');
 if (!existsSync(devVars)) writeFileSync(devVars, '');
 const leerVar = (nombre: string) => new RegExp(`^${nombre}=(.+)$`, 'm').exec(readFileSync(devVars, 'utf8'))?.[1]?.trim();
 let adminNuevo = false;
-for (const nombre of ['SECRETO_CLAVES', 'SECRETO_ADMIN', 'SECRETO_INTERNO', 'SECRETO_INGESTA_DEPORTES']) {
+for (const nombre of ['SECRETO_CLAVES', 'SECRETO_ADMIN', 'SECRETO_INTERNO', 'SECRETO_INGESTA_ZONADESTRIKE']) {
   if (leerVar(nombre)) continue;
   appendFileSync(devVars, `${nombre}=${randomBytes(32).toString('hex')}\n`);
   if (nombre === 'SECRETO_ADMIN') adminNuevo = true;

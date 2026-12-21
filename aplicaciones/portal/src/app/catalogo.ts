@@ -35,6 +35,7 @@ export const catalogo: EntradaCatalogo[] = [
   { slug: 'tiempo', nombre: 'Tiempo', categoria: 'Clima', descripcion: 'Pronóstico de las próximas 24 o 48 horas para un catálogo de ciudades.', estado: 'disponible' },
   { slug: 'apagones', nombre: 'Apagones', categoria: 'Actualidad', descripcion: 'Situación eléctrica de Cuba: parte nacional del SEN, estado de la red e incidencias recientes.', estado: 'disponible' },
   { slug: 'marcadores', nombre: 'Marcadores', categoria: 'Entretenimiento', descripcion: 'Partidos y resultados de fútbol europeo, NBA, MLB y NFL, incluidos los que se juegan ahora. Un marcador desconocido es null, nunca 0-0.', estado: 'proximamente' },
+  { slug: 'beisbol-cubano', nombre: 'Béisbol cubano', categoria: 'Entretenimiento', descripcion: 'Posiciones y estadísticas de la Serie Nacional: líderes, bateo, pitcheo y fildeo por jugador. Un dato no publicado es null, nunca 0.', estado: 'proximamente' },
   { slug: 'horoscopo', nombre: 'Horóscopo', categoria: 'Entretenimiento', descripcion: 'Texto diario por signo, de redacción propia y etiquetado como entretenimiento: no es una predicción.', estado: 'disponible' },
 ];
 

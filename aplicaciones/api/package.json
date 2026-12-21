@@ -12,7 +12,8 @@
     "semilla": "node scripts/semilla-local.ts",
     "datos:sincronizar": "node scripts/sincronizar-datos.ts",
     "semilla:staging": "node scripts/semilla-staging.ts",
-    "geo:cargar-kv": "node scripts/cargar-geo-kv.ts"
+    "geo:cargar-kv": "node scripts/cargar-geo-kv.ts",
+    "beisbol:cargar-local": "node scripts/cargar-beisbol-local.ts"
   },
   "dependencies": {
     "@maninhood/contratos": "*",

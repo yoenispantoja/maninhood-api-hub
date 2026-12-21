@@ -106,4 +106,6 @@ export const segmentoRetirablePorFuente: Readonly<Record<string, { servicio: str
   // Marcadores: una sola instantánea con todas las competiciones; retirar una fuente la borra y el colector la rehace con las que sigan aprobadas.
   'openligadb-marcadores': { servicio: 'marcadores', segmentos: ['partidos'] },
   'balldontlie-marcadores': { servicio: 'marcadores', segmentos: ['partidos'] },
+  // Béisbol cubano: cuatro instantáneas (posiciones y tres grupos de estadísticas).
+  'zonadestrike-beisbol': { servicio: 'beisbol-cubano', segmentos: ['posiciones', 'bateo', 'pitcheo', 'fildeo'] },
 };

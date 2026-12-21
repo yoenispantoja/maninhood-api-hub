@@ -16,4 +16,10 @@ export default tseslint.config(
       '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
     },
   },
+  {
+    // Scripts de línea de comandos (y el que ZonaDeStrike copia a su flujo): pueden escribir en consola y usan globales de Node.
+    files: ['**/scripts/**', 'documentacion/**/*.mjs'],
+    languageOptions: { globals: { console: 'readonly', process: 'readonly', fetch: 'readonly', AbortSignal: 'readonly', setTimeout: 'readonly' } },
+    rules: { 'no-console': 'off' },
+  },
 );
