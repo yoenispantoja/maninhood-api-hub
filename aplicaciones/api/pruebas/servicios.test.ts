@@ -428,16 +428,113 @@ describe('/v1/divisas', () => {
     });
   });
 
-  it('sin mercado usa oficial-cuba y devuelve las tasas del BCC sin rechazarse', async () => {
+  it('sin mercado y sin informal disponible devuelve el oficial con un aviso, no un error', async () => {
+    const { env } = await import('cloudflare:workers');
+    await env.DATOS_KV.delete('datos:1:divisas:informal-cuba');
     const r = await pedir('/v1/divisas', { clave });
     expect(r.status).toBe(200);
-    const cuerpo = await r.json<{ datos: { mercado: string }[] }>();
+    const cuerpo = await r.json<{ datos: { mercado: string }[]; metadatos: { advertencias?: string[] } }>();
     expect(cuerpo.datos).toHaveLength(37); // 12×3 + CHF solo trae la tasa oficial en el fixture
     expect(cuerpo.datos.every((d) => d.mercado === 'oficial-cuba')).toBe(true);
+    expect(cuerpo.metadatos.advertencias?.join(' ')).toContain('informal-cuba no está disponible');
     expect((await pedir('/v1/divisas?base=USD&tipo=publica', { clave })).status).toBe(200);
   });
 
-  it('mercado no disponible en la beta → 400', async () => {
+  it('un mercado que no existe → 400', async () => {
     expect((await pedir('/v1/divisas?mercado=informal', { clave })).status).toBe(400);
+  });
+
+  describe('mercado informal-cuba (CiberCuba)', () => {
+    type Informal = { datos: { base: string; moneda: string; tasa: number; fecha: string; tipo: string; mercado: string }[]; metadatos: { fuentes: { nombre: string; enlace: string }[]; advertencias?: string[]; desactualizado: boolean } };
+    const guardar = async (horasAtras: number) => {
+      const { env } = await import('cloudflare:workers');
+      const actualizada = new Date(Date.now() - horasAtras * 3_600_000);
+      await env.DATOS_KV.put(
+        'datos:1:divisas:informal-cuba',
+        JSON.stringify({
+          version: 1, servicio: 'divisas', segmento: 'informal-cuba', versionDatos: 'divisas-prueba-informal', fechaActualizacion: actualizada.toISOString(),
+          fechaCaducidad: new Date(actualizada.getTime() + 24 * 3_600_000).toISOString(), fechaLimite: new Date(actualizada.getTime() + 120 * 3_600_000).toISOString(), esFixture: false,
+          fuentes: [{ nombre: 'CiberCuba · tasa de cambio', enlace: 'https://www.cibercuba.com/tags/cambio-moneda', atribucion: 'CiberCuba' }],
+          datos: { fecha: actualizada.toISOString().slice(0, 10), tasas: { USD: 968, EUR: 1011, MLC: 567 } },
+        }),
+      );
+    };
+
+    it('con mercado=informal-cuba devuelve USD, EUR y MLC en CUP con su fecha, el tipo informal, el crédito y el aviso de que no es oficial', async () => {
+      await guardar(1);
+      const r = await pedir('/v1/divisas?mercado=informal-cuba', { clave });
+      expect(r.status).toBe(200);
+      const cuerpo = await r.json<Informal>();
+      expect(cuerpo.datos.map((d) => [d.base, d.moneda, d.tasa, d.tipo, d.mercado])).toEqual([
+        ['USD', 'CUP', 968, 'informal', 'informal-cuba'], ['EUR', 'CUP', 1011, 'informal', 'informal-cuba'], ['MLC', 'CUP', 567, 'informal', 'informal-cuba'],
+      ]);
+      expect(cuerpo.datos[0]?.fecha).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(cuerpo.metadatos.fuentes[0]).toMatchObject({ nombre: 'CiberCuba · tasa de cambio', enlace: 'https://www.cibercuba.com/tags/cambio-moneda' });
+      expect(cuerpo.metadatos.advertencias?.join(' ')).toContain('no es una tasa oficial');
+      expect(cuerpo.metadatos.desactualizado).toBe(false);
+    });
+
+    it('MLC solo existe en este mercado; la base elige una moneda; las demás combinaciones → error', async () => {
+      await guardar(1);
+      const mlc = await (await pedir('/v1/divisas?mercado=informal-cuba&base=mlc', { clave })).json<Informal>();
+      expect(mlc.datos.map((d) => d.tasa)).toEqual([567]);
+      for (const ruta of ['/v1/divisas?mercado=informal-cuba&base=CAD', '/v1/divisas?mercado=oficial-cuba&base=MLC', '/v1/divisas?mercado=informal-cuba&monedas=USD']) {
+        expect((await pedir(ruta, { clave })).status).toBe(422);
+      }
+      expect((await pedir('/v1/divisas?mercado=oficial-cuba&tipo=informal', { clave })).status).toBe(400);
+      expect((await pedir('/v1/divisas?mercado=informal-cuba&tipo=oficial', { clave })).status).toBe(400);
+    });
+
+    it('con la fuente vigente caducada la respuesta se marca como desactualizada; pasado el límite deja de servirse', async () => {
+      await guardar(30);
+      const vieja = await (await pedir('/v1/divisas?mercado=informal-cuba', { clave })).json<Informal>();
+      expect(vieja.metadatos.desactualizado).toBe(true);
+      await guardar(130);
+      expect((await pedir('/v1/divisas?mercado=informal-cuba', { clave })).status).toBe(503);
+    });
+
+    it('sin parámetros devuelve juntas las tasas oficiales e informales, cada fila con su mercado y tipo, y los créditos de ambas fuentes', async () => {
+      await guardar(1);
+      const r = await pedir('/v1/divisas', { clave });
+      expect(r.status).toBe(200);
+      const cuerpo = await r.json<Informal>();
+      expect(cuerpo.datos).toHaveLength(37 + 3);
+      const de = (mercado: string) => cuerpo.datos.filter((d) => d.mercado === mercado);
+      expect([...new Set(cuerpo.datos.map((d) => d.mercado))].sort()).toEqual(['informal-cuba', 'oficial-cuba']);
+      expect(de('informal-cuba').every((d) => d.tipo === 'informal')).toBe(true);
+      expect(de('oficial-cuba').every((d) => d.tipo !== 'informal')).toBe(true);
+      expect(cuerpo.metadatos.fuentes.map((f) => f.nombre).sort()).toEqual(['Banco Central de Cuba', 'CiberCuba · tasa de cambio']);
+      expect(cuerpo.metadatos.advertencias?.join(' ')).toContain('no es una tasa oficial');
+      expect(cuerpo.metadatos.desactualizado).toBe(false);
+    });
+
+    it('base y tipo filtran en todos los mercados: base=USD trae las filas oficiales e informal; tipo=informal solo las informales', async () => {
+      await guardar(1);
+      const usd = await (await pedir('/v1/divisas?base=USD', { clave })).json<Informal>();
+      expect(usd.datos.map((d) => [d.mercado, d.tipo])).toEqual([['oficial-cuba', 'oficial'], ['oficial-cuba', 'publica'], ['oficial-cuba', 'especial'], ['informal-cuba', 'informal']]);
+      const informal = await (await pedir('/v1/divisas?tipo=informal', { clave })).json<Informal>();
+      expect(informal.datos.every((d) => d.mercado === 'informal-cuba')).toBe(true);
+      const mlc = await (await pedir('/v1/divisas?base=MLC', { clave })).json<Informal>();
+      expect(mlc.datos.map((d) => d.mercado)).toEqual(['informal-cuba']);
+      expect((await pedir('/v1/divisas?base=CAD&tipo=informal', { clave })).status).toBe(422);
+      expect(usd.datos.some((d) => d.mercado === 'internacional')).toBe(false); // el internacional solo responde si se pide expresamente
+    });
+
+    it('la frescura es de cada mercado: un informal caducado no marca como desactualizado al oficial y lo dice con su fecha', async () => {
+      await guardar(30);
+      const cuerpo = await (await pedir('/v1/divisas', { clave })).json<Informal>();
+      expect(cuerpo.metadatos.desactualizado).toBe(false);
+      expect(cuerpo.metadatos.advertencias?.join(' ')).toMatch(/informal-cuba: datos desactualizados; última actualización de la fuente \d{4}-/);
+      expect(cuerpo.datos).toHaveLength(40);
+    });
+
+    it('cambia el ETag cuando cambia cualquier mercado', async () => {
+      await guardar(1);
+      const a = (await pedir('/v1/divisas', { clave })).headers.get('ETag');
+      const { env } = await import('cloudflare:workers');
+      const previa = JSON.parse((await env.DATOS_KV.get('datos:1:divisas:informal-cuba')) as string);
+      await env.DATOS_KV.put('datos:1:divisas:informal-cuba', JSON.stringify({ ...previa, versionDatos: 'otra', datos: { ...previa.datos, tasas: { ...previa.datos.tasas, USD: 970 } } }));
+      expect((await pedir('/v1/divisas', { clave })).headers.get('ETag')).not.toBe(a);
+    });
   });
 });

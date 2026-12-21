@@ -6,8 +6,8 @@ falta verificar condiciones de uso y redistribución. Hasta entonces el recolect
 adaptador simulado (`divisas-simulado`) con tasas sintéticas marcadas como fixture, que
 solo se publican en `MODO=local`.
 
-La API presenta los tipos como informativos y oficiales de cada banco, nunca como
-cotización operativa ni como precio de mercado informal.
+La API presenta los tipos como informativos, nunca como cotización operativa. Los oficiales son
+los de cada banco; el mercado informal-cuba es una referencia publicada por un medio, no oficial.
 
 ## BCU — Banco Central del Uruguay (cubre UYU)
 
@@ -36,7 +36,7 @@ Las tasas del mercado informal (p. ej. elTOQUE) no son del BCC y quedan fuera.
 
 ## BCC y tasa informal CUP (19/12/2026)
 
-Revisión de las páginas oficiales y **decisión del propietario**: se usa la API pública del BCC aunque sus términos piden autorización (ver «Decisión de Yoenis»). La tasa informal sigue sin colector.
+Revisión de las páginas oficiales y **decisión del propietario**: se usa la API pública del BCC aunque sus términos piden autorización (ver «Decisión de Yoenis»). La tasa informal se añadió el 21/12/2026 (ver «Mercado informal-cuba»).
 
 ### BCC (tasas oficiales)
 
@@ -63,7 +63,7 @@ Revisión de las páginas oficiales y **decisión del propietario**: se usa la A
 |---|---|---|
 | elTOQUE | Tiene una «API oficial de tasas informales» (`tasas.eltoque.com/docs`) pero el texto accesible no incluye términos, token ni límites; sus condiciones editoriales prohíben el uso automatizado (ya `no_recomendada`); Chismecitos retiró las tasas por esas condiciones. Obtener token es crear una cuenta | No usar hasta leer términos y con permiso escrito (decisión de Yoenis) |
 | Periódico Cubano (la fuente de Chismecitos) | HTML de un medio privado; devolvió 403 a la consulta y no hay términos legibles ni API. Raspar su tabla repite el caso de CiberCuba | Descartada |
-| CiberCuba (respaldo de Chismecitos) | Su aviso legal prohíbe extraer o reutilizar contenido (ver apagones.md) | Descartada |
+| CiberCuba (respaldo de Chismecitos) | Su aviso legal prohíbe extraer o reutilizar contenido (ver apagones.md) | Descartada el 19/12; **aprobada el 21/12/2026 por decisión de Yoenis** (ver más abajo) |
 
 Una tasa informal no tiene emisor oficial; cualquier fuente es un medio o un proyecto con sus propios derechos. Alternativa: tasa informal solo como enlace/titular, o con permiso escrito de elTOQUE.
 
@@ -71,6 +71,18 @@ Una tasa informal no tiene emisor oficial; cualquier fuente es un medio o un pro
 
 - `/v1/divisas` sin `mercado` usa ahora `oficial-cuba` (contrato OpenAPI 0.7.0). `internacional` se conserva en el contrato y responde 503 `DATOS_NO_DISPONIBLES` («aún no tiene una fuente aprobada») mientras no haya fuente. En `oficial-cuba` `monedas` solo admite `CUP`; los widgets de divisas dejan de enviarlo y usan `base` (USD por defecto).
 - **Veredicto BCU: no se construye el colector `oficial-uruguay`.** Las condiciones de uso (https://www.bcu.gub.uy/Paginas/Condiciones-de-uso.aspx, leídas el 21/12/2026) permiten reproducir el material solo para uso personal, académico u organizacional, sin modificarlo, sin fines de lucro y citando la fuente, y dicen que «queda estrictamente prohibida la redistribución, recirculación, retrasmisión o comercialización» sin autorización expresa; cualquier otro uso requiere autorización escrita del Departamento de Comunicación Institucional. No mencionan las cotizaciones ni el acceso automatizado, y no se localizó una página oficial del servicio web con otros términos (la URL de Cotizaciones consultada devolvió 404). Una API pública que sirve las tasas, con previsión de servicio de pago, es redistribución y comercialización. Para desbloquearlo: solicitar autorización escrita al BCU. Sin migración ni código.
+
+## Mercado informal-cuba (21/12/2026)
+
+**Decisión de Yoenis (21/12/2026):** incluir las tasas informales en `/v1/divisas`, tomadas como en Chismecitos, **mientras CiberCuba responde a la solicitud de permiso**. Mismas condiciones que apagones: solo gratuito, crédito y enlace a CiberCuba en cada respuesta, y retirable al momento si lo piden.
+
+- Fuente `cibercuba-cambio-informal` (migración `0046`, `aprobado`, con evento de auditoría): https://www.cibercuba.com/tags/cambio-moneda, bloque `div.tasa` (encabezado con día y hora de Cuba, más tres filas USD, EUR y MLC en CUP). Comprobado el 21/12/2026: 200, unos 186 KB, `robots.txt` no bloquea. Ese día: «Lunes, 21 Diciembre, 2026 - 04:00», USD 968, EUR 1011, MLC 567.
+- **No se usa Periódico Cubano** (responde 403 con un reto de Cloudflare: no se elude) ni elTOQUE (sus condiciones prohíben el uso automatizado).
+- Es una **referencia informal publicada por un medio de comunicación, no una tasa oficial**: cada respuesta lo advierte en `metadatos.advertencias` y las filas llevan `mercado: informal-cuba` y `tipo: informal`. MLC no es un código ISO 4217: solo se admite en este mercado.
+- **Sin `mercado`, `/v1/divisas` devuelve juntas todas las tasas del día** de oficial-cuba e informal-cuba (no internacional, que solo responde, con 503, si se pide). `mercado`, `base` y `tipo` filtran en ambos. Si un mercado no tiene instantánea (fuente pausada o sin lectura válida) se devuelven los demás con un aviso. La frescura es por mercado: `desactualizado` solo es verdadero si lo están todos, y un aviso nombra el mercado desactualizado y su fecha. Cada mercado cuesta una lectura de KV; la cuota sigue siendo 1 unidad y el ETag cambia si cambia cualquiera.
+- Colector (mismo `divisas-cuba.ts`, segmento `informal-cuba`, módulo `divisas-informal.ts`): una lectura condicional como mucho cada 6 h (**2 a 4 lecturas al día**, más 1 de `robots.txt` cada 24 h), recorte con `indexOf` del bloque `div.tasa` y lectura lineal (sin analizar los 186 KB). Comprobaciones: EUR/USD entre 0,7 y 1,6; MLC/USD entre 0,25 y 1,5; 0 < tasa ≤ 1e6; fecha no futura. Si fallan o la página cambia se conserva el último valor válido y se registra una incidencia. Vigencia 24 h, límite 5 días (pasado el límite deja de servirse).
+- **Retirada independiente:** rechazar o pausar la fuente desde /admin borra `datos:1:divisas:informal-cuba` (la API pública solo lee KV) y el mercado deja de servirse al instante (503 si se pide, aviso si se pide todo); el mercado oficial no se toca. Lo comprueba una prueba.
+- Pendiente: solicitar permiso formal a CiberCuba.
 
 ## Antes de aprobar (lo decide Yoenis)
 

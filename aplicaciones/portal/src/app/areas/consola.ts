@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CabeceraPagina } from '../compartido/cabecera-pagina';
-import { consultaEjemplo } from '../compartido/ejemplos';
+import { consultaEjemplo, variantesDeConsulta } from '../compartido/ejemplos';
 import { AYUDA_LOCAL, URL_API } from '../nucleo/configuracion';
 import { ServicioClavePortal } from '../nucleo/clave-portal';
 import { ServicioContrato } from '../nucleo/contrato';
@@ -49,6 +49,14 @@ interface Resultado {
           <label for="api" class="etiqueta">URL de la API</label>
           <input id="api" class="campo font-mono" [value]="urlApi()" (input)="urlApi.set($any($event.target).value)" />
         </div>
+        @if (variantes().length) {
+          <div class="md:col-span-2 flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Consultas de ejemplo">
+            <span class="text-mh-text-muted">Prueba:</span>
+            @for (v of variantes(); track v.texto) {
+              <button type="button" class="boton !py-1" (click)="consulta.set(v.consulta)">{{ v.texto }}</button>
+            }
+          </div>
+        }
         <div class="md:col-span-2 flex flex-wrap items-center gap-3">
           <button type="submit" class="boton-principal" [disabled]="!clave().trim() || enviando()">{{ enviando() ? 'Enviando…' : 'Enviar' }}</button>
           <code class="text-xs text-mh-text-muted break-all">GET {{ urlCompleta() }}</code>
@@ -89,6 +97,7 @@ export class Consola {
   protected readonly enviando = signal(false);
   protected readonly resultado = signal<Resultado | null>(null);
   protected readonly aviso = signal('');
+  protected readonly variantes = computed(() => variantesDeConsulta(this.slug()));
   protected readonly urlCompleta = computed(() => `${this.urlApi()}/v1/${this.slug()}${this.consulta() ? `?${this.consulta()}` : ''}`);
 
   constructor() {

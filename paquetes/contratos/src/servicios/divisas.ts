@@ -3,8 +3,11 @@ import { esquemaInstantanea, listaCsv } from '../comunes.ts';
 
 /**
  * /v1/divisas: tipos de cambio de referencia. Mercados: «oficial-cuba» (por defecto;
- * tasas del Banco Central de Cuba frente al CUP) e «internacional» (referencia EUR, sin
- * fuente aprobada: 503 hasta que la haya). El mercado informal sigue sin fuente permitida.
+ * tasas del Banco Central de Cuba frente al CUP), «informal-cuba» (referencia informal que
+ * publica CiberCuba: USD, EUR y MLC en CUP; NO es una tasa oficial) e «internacional»
+ * (referencia EUR, sin fuente aprobada: 503 si se pide). Sin `mercado` la respuesta reúne todas
+ * las tasas del día de los mercados de Cuba con fuente activa; cada fila lleva su `mercado` y
+ * su `tipo`, así que lo oficial y lo informal nunca se confunden.
  */
 
 // Monedas de los tipos de referencia del BCE (lista de 2026, sin BGN tras el euro
@@ -15,9 +18,13 @@ export const monedasInternacionales = [
 ] as const;
 /** Las 13 monedas que publica el BCC (cada una vale tantos CUP por unidad). */
 export const monedasBcc = ['USD', 'EUR', 'CAD', 'RUB', 'MXN', 'CNY', 'GBP', 'JPY', 'CHF', 'AUD', 'SEK', 'NOK', 'DKK'] as const;
-export const mercadosDivisas = ['internacional', 'oficial-cuba'] as const;
+export const mercadosDivisas = ['internacional', 'oficial-cuba', 'informal-cuba'] as const;
+/** Monedas del mercado informal. MLC no es un código ISO 4217: se admite solo aquí. */
+export const monedasInformales = ['USD', 'EUR', 'MLC'] as const;
 /** Nombres de las tres tasas tal como las publica el BCC (oficial, pública y especial). */
 export const tiposTasaCuba = ['oficial', 'publica', 'especial'] as const;
+/** Todos los tipos de tasa que puede llevar una fila; «informal» es exclusivo de informal-cuba. */
+export const tiposTasaDivisas = [...tiposTasaCuba, 'informal'] as const;
 export const camposDivisas = ['base', 'moneda', 'tasa', 'fecha', 'mercado', 'tipo'] as const;
 
 const codigoIso = z
@@ -26,7 +33,7 @@ const codigoIso = z
   .transform((v) => v.toUpperCase());
 
 export const esquemaConsultaDivisas = z.strictObject({
-  base: codigoIso.optional().meta({ description: 'Moneda base ISO 4217. En oficial-cuba, moneda extranjera (por defecto las 13 del BCC); en internacional, por defecto EUR.', example: 'USD' }),
+  base: codigoIso.optional().meta({ description: 'Moneda base ISO 4217 (en informal-cuba también MLC). En los mercados de Cuba, moneda extranjera (por defecto todas las que publique cada mercado); en internacional, por defecto EUR. Sin mercado filtra en ambos mercados de Cuba.', example: 'USD' }),
   monedas: z
     .string()
     .max(80)
@@ -34,10 +41,10 @@ export const esquemaConsultaDivisas = z.strictObject({
     .pipe(z.array(z.string().regex(/^[A-Z]{3}$/)).min(1).max(10))
     .optional()
     .meta({ description: 'Monedas destino ISO 4217 separadas por comas (máximo 10). En oficial-cuba solo se admite CUP. Por defecto todas.', example: 'USD,MXN' }),
-  mercado: z.enum(mercadosDivisas).default('oficial-cuba').meta({
-    description: 'Mercado: oficial-cuba (por defecto) o internacional (sin fuente aprobada: responde 503 DATOS_NO_DISPONIBLES). En oficial-cuba, base es la moneda extranjera (por defecto las 13 del BCC) y el resultado son CUP por unidad.',
+  mercado: z.enum(mercadosDivisas).optional().meta({
+    description: 'Mercado: oficial-cuba, informal-cuba (referencia informal publicada por CiberCuba, no oficial; base USD, EUR o MLC) o internacional (sin fuente aprobada: responde 503 DATOS_NO_DISPONIBLES). Sin mercado se devuelven juntas todas las tasas de oficial-cuba e informal-cuba (no internacional); cada fila indica su mercado y su tipo. En los mercados de Cuba, base es la moneda extranjera y el resultado son CUP por unidad.',
   }),
-  tipo: z.enum(tiposTasaCuba).optional().meta({ description: 'Solo oficial-cuba: oficial, publica o especial (por defecto las tres).' }),
+  tipo: z.enum(tiposTasaDivisas).optional().meta({ description: 'oficial, publica o especial (oficial-cuba) o informal (informal-cuba); por defecto todos los de los mercados consultados.' }),
   campos: listaCsv(camposDivisas, camposDivisas.length)
     .optional()
     .meta({ description: `Campos a devolver: ${camposDivisas.join(', ')}. Siempre se incluye moneda.` }),
@@ -49,8 +56,8 @@ export const esquemaTasa = z.object({
   tasa: z.number().positive(),
   fecha: z.iso.date(),
   mercado: z.enum(mercadosDivisas),
-  /** Solo en oficial-cuba. */
-  tipo: z.enum(tiposTasaCuba).optional(),
+  /** En oficial-cuba: oficial, publica o especial; en informal-cuba: informal. */
+  tipo: z.enum(tiposTasaDivisas).optional(),
 });
 export const esquemaDatosDivisas = z.array(esquemaTasa.partial().required({ moneda: true }));
 
@@ -75,3 +82,25 @@ export const esquemaInstantaneaDivisasCuba = esquemaInstantanea(
   }),
 );
 export type InstantaneaDivisasCuba = z.infer<typeof esquemaInstantaneaDivisasCuba>;
+
+/**
+ * Instantánea de informal-cuba: CUP por unidad de USD, EUR y MLC según la página de CiberCuba.
+ * `fecha` es la que declara la fuente (día de Cuba); la hora exacta va en fechaActualizacion.
+ */
+const tasaInformal = z.number().positive().max(1_000_000);
+export const esquemaInstantaneaDivisasInformal = esquemaInstantanea(
+  'divisas',
+  z.object({
+    fecha: z.iso.date(),
+    tasas: z.partialRecord(z.enum(monedasInformales), tasaInformal),
+  }),
+);
+export type InstantaneaDivisasInformal = z.infer<typeof esquemaInstantaneaDivisasInformal>;
+
+/**
+ * Fuentes cuya retirada (rechazar o pausar desde /admin) debe dejar de servir su segmento
+ * AL INSTANTE: la API pública solo lee KV, así que la administración borra la instantánea.
+ */
+export const segmentoRetirablePorFuente: Readonly<Record<string, { servicio: string; segmento: string }>> = {
+  'cibercuba-cambio-informal': { servicio: 'divisas', segmento: 'informal-cuba' },
+};

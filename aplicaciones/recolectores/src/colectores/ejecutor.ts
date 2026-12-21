@@ -119,6 +119,7 @@ export async function ejecutarColector(
   };
   let llamadas = 0;
   const avisos: string[] = [];
+  const incidencias: string[] = [];
 
   const comprobarRobots = async (fuente: FuenteColector, url: URL) => {
     const caducado = !fuente.robotsComprobadoEn || ahora.getTime() - Date.parse(fuente.robotsComprobadoEn) > VIGENCIA_ROBOTS_MS;
@@ -211,6 +212,7 @@ export async function ejecutarColector(
     leer,
     anterior: (segmento) => env.DATOS_KV.get(`datos:1:${colector.servicio}:${segmento}`, 'json'),
     avisar: (t) => void avisos.push(t),
+    incidencia: (t) => void incidencias.push(t),
     descartarLectura: (fuente, clave) => {
       const original = lecturasOriginales.get(fuente.id)?.[clave];
       fuente.lecturas = Object.fromEntries(Object.entries(fuente.lecturas).filter(([k]) => k !== clave));
@@ -306,6 +308,7 @@ export async function ejecutarColector(
   if (idEjecucion) {
     await cerrarEjecucion(db, idEjecucion, { fin: cierre, resultado: resumen.resultado, llamadas, escrituras: resumen.escrituras, ...(error && { error }) });
     if (error) await registrarIncidencia(db, colector.servicio, `Recolección fallida, se conserva el último válido. ${error}`, ahora);
+    for (const texto of incidencias) await registrarIncidencia(db, colector.servicio, texto, ahora);
   }
   return resumen;
 }

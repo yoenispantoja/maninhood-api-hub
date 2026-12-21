@@ -1,14 +1,18 @@
-import { esquemaInstantaneaDivisasCuba, monedasBcc, type InstantaneaDivisasCuba } from '@maninhood/contratos';
+import { esquemaInstantaneaDivisasCuba, esquemaInstantaneaDivisasInformal, monedasBcc, type InstantaneaDivisasCuba } from '@maninhood/contratos';
 import { z } from 'zod';
 import { ErrorRed } from '../red.js';
+import { ID_FUENTE_INFORMAL, recopilarInformal } from './divisas-informal.js';
 import { cubaAUtc, fechaCuba } from './cuba.js';
-import { ErrorDatos, type Colector, type ContextoColector, type SalidaInstantanea } from './tipos.js';
+import { ErrorDatos, type Colector, type ContextoColector, type FuenteColector, type SalidaInstantanea } from './tipos.js';
 
 /**
  * Colector de /v1/divisas (mercado oficial-cuba): API pública del Banco Central de
  * Cuba, endpoint `historico` de un solo día y una moneda por petición (la forma que
  * ya usa el cliente PHP del propietario). Una lectura por moneda y día: 13 llamadas
  * en cuanto el BCC publica la tasa de hoy y ninguna más hasta el día siguiente.
+ *
+ * El mismo colector atiende el mercado informal-cuba (CiberCuba, ver divisas-informal.ts): cada
+ * mercado se lee solo si su fuente está aprobada y el fallo de uno no impide publicar el otro.
  *
  * Aprobada por Yoenis bajo su responsabilidad: los términos del BCC piden
  * autorización para reproducir (ver documentacion/fuentes/divisas.md).
@@ -32,9 +36,7 @@ export function convertirBcc(bruto: unknown, fecha: string): NonNullable<TasasCu
   return { ...(tasaOficial != null && { oficial: tasaOficial }), ...(tasaPublica != null && { publica: tasaPublica }), ...(tasaEspecial != null && { especial: tasaEspecial }) };
 }
 
-async function recopilar(contexto: ContextoColector): Promise<SalidaInstantanea[]> {
-  const fuente = contexto.fuentes.find((f) => f.rol === 'principal');
-  if (!fuente) throw new ErrorDatos('La fuente del BCC no está disponible.');
+async function recopilarOficial(contexto: ContextoColector, fuente: FuenteColector): Promise<SalidaInstantanea[]> {
   const fecha = fechaCuba(contexto.ahora);
   const previo = esquemaInstantaneaDivisasCuba.safeParse(await contexto.anterior('oficial-cuba'));
   // Solo se reutiliza lo ya leído HOY (pasadas parciales); una tasa de otro día nunca se presenta con la fecha de hoy.
@@ -90,13 +92,43 @@ async function recopilar(contexto: ContextoColector): Promise<SalidaInstantanea[
   return [{ segmento: 'oficial-cuba', datos: { fecha, tasas }, fechaActualizacion: inicioDia.toISOString(), fuentesUsadas: [fuente.id] }];
 }
 
+const esFalloDeFuente = (e: unknown): e is Error => e instanceof ErrorDatos || e instanceof ErrorRed || (e instanceof Error && e.name === 'ErrorRobots');
+
+/** Cada mercado con fuente aprobada se lee por separado: si uno falla, el otro se publica y la incidencia queda registrada. */
+async function recopilar(contexto: ContextoColector): Promise<SalidaInstantanea[]> {
+  const oficial = contexto.fuentes.find((f) => f.id === 'bcc-api-tasas');
+  const informal = contexto.fuentes.find((f) => f.id === ID_FUENTE_INFORMAL);
+  if (!oficial && !informal) throw new ErrorDatos('Ninguna fuente de divisas está disponible.');
+  const salidas: SalidaInstantanea[] = [];
+  const fallos: Error[] = [];
+  const intentar = async (nombre: string, tarea: () => Promise<SalidaInstantanea[]>) => {
+    try {
+      salidas.push(...(await tarea()));
+    } catch (error) {
+      if (!esFalloDeFuente(error)) throw error;
+      fallos.push(error);
+      contexto.incidencia(`Divisas ${nombre}: ${error.message}`);
+    }
+  };
+  if (oficial) await intentar('oficial-cuba', () => recopilarOficial(contexto, oficial));
+  if (informal) await intentar('informal-cuba', async () => {
+    const salida = await recopilarInformal(contexto, informal);
+    return salida ? [salida] : [];
+  });
+  // Si nada se pudo publicar y hubo un fallo, la ejecución falla (y registra su incidencia); si algo se publicó, el fallo queda como aviso.
+  if (salidas.length === 0 && fallos.length > 0) throw fallos[0];
+  for (const fallo of fallos) contexto.avisar(fallo.message);
+  return salidas;
+}
+
 export const colectorDivisasCuba: Colector = {
   servicio: 'divisas',
-  // Una tasa nueva al día: se intenta cada 6 h hasta que el BCC publique la de hoy.
+  // El BCC publica una tasa al día y CiberCuba se lee de 2 a 4 veces (mínimo 6 h entre lecturas): se intenta cada 6 h.
   actualizacionMinutos: 360,
   vigenciaSegundos: 36 * 3600,
   antiguedadMaximaSegundos: 5 * 86_400,
   respaldo: false,
-  esquemaInstantanea: esquemaInstantaneaDivisasCuba,
+  // Cada mercado publica su propio segmento: el ejecutor valida la salida con el esquema que le corresponde.
+  esquemaInstantanea: z.union([esquemaInstantaneaDivisasCuba, esquemaInstantaneaDivisasInformal]),
   recopilar,
 };

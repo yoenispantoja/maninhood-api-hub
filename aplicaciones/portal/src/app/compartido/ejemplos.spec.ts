@@ -32,6 +32,7 @@ describe('ejemplos de código', () => {
     expect(Object.keys(consultas)).toEqual(expect.arrayContaining(['hora', 'divisas', 'efemerides', 'noticias', 'tiempo', 'apagones', 'paises', 'ciudades', 'codigos-postales']));
     expect(Object.values(consultas).join('&')).not.toContain('fuente=jit');
     expect(consultas['codigos-postales']).toBe('pais=ES&codigo=28');
+    expect(consultas['divisas']).toBe(''); // sin parámetros: todas las tasas del día de todos los mercados
   });
 
   it('sin obligatorios usa un solo filtro con ejemplo, nunca todos a la vez', () => {

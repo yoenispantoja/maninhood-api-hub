@@ -53,7 +53,7 @@ const aprobar = () => env.REGISTRO_D1.exec("UPDATE fuentes_servicio SET estado =
 
 beforeEach(async () => {
   await env.DATOS_KV.delete(CLAVE);
-  await env.REGISTRO_D1.exec("DELETE FROM ejecuciones; DELETE FROM ejecuciones_fuente; DELETE FROM incidencias; UPDATE fuentes_servicio SET estado = 'pendiente', es_ejemplo = 0, lecturas_json = '{}', robots = 'sin_comprobar', robots_comprobado_en = NULL WHERE id = 'bcc-api-tasas'");
+  await env.REGISTRO_D1.exec("DELETE FROM ejecuciones; DELETE FROM ejecuciones_fuente; DELETE FROM incidencias; UPDATE fuentes_servicio SET estado = 'pendiente', es_ejemplo = 0, lecturas_json = '{}', robots = 'sin_comprobar', robots_comprobado_en = NULL WHERE id IN ('bcc-api-tasas', 'cibercuba-cambio-informal')");
 });
 
 describe('divisas oficial-cuba: ejecutor → KV', () => {

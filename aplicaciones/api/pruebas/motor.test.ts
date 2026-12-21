@@ -380,3 +380,29 @@ describe('/admin/v1: fuentes y reglas', () => {
     expect((await admin(`/reglas/${creada.datos.id}`, { metodo: 'DELETE' })).status).toBe(404);
   });
 });
+
+// Va al final: publica divisas y deja instantáneas en KV, y las pruebas anteriores parten de «divisas» sin publicar.
+describe('retirada de la fuente informal de divisas', () => {
+  it('rechazar la fuente deja de servir informal-cuba al instante y el mercado oficial sigue funcionando', async () => {
+    const ahora = new Date();
+    const futuro = new Date(ahora.getTime() + 36 * 3_600_000).toISOString();
+    const instantanea = (segmento: string, datos: unknown, fuente: string) =>
+      JSON.stringify({ version: 1, servicio: 'divisas', segmento, versionDatos: `v-${segmento}`, fechaActualizacion: ahora.toISOString(), fechaCaducidad: futuro, fechaLimite: futuro, esFixture: false, fuentes: [{ nombre: fuente, enlace: 'https://www.bc.gob.cu/', atribucion: fuente }], datos });
+    await env.DATOS_KV.put('datos:1:divisas:informal-cuba', instantanea('informal-cuba', { fecha: ahora.toISOString().slice(0, 10), tasas: { USD: 968 } }, 'CiberCuba'));
+    await env.DATOS_KV.put('datos:1:divisas:oficial-cuba', instantanea('oficial-cuba', { fecha: ahora.toISOString().slice(0, 10), tasas: { USD: { oficial: 24 } } }, 'Banco Central de Cuba'));
+    await ciclo('divisas', 'publicado');
+    expect((await pedir('/v1/divisas?mercado=informal-cuba', { clave, aplicacion: app })).status).toBe(200);
+
+    const r = await admin('/fuentes-servicio/cibercuba-cambio-informal/estado', { metodo: 'POST', cuerpo: { estado: 'rechazado', motivo: 'Lo pide CiberCuba' } });
+    expect(r.status).toBe(200);
+    const informal = await pedir('/v1/divisas?mercado=informal-cuba', { clave, aplicacion: app });
+    expect(informal.status).toBe(503);
+    expect(await env.DATOS_KV.get('datos:1:divisas:informal-cuba')).toBeNull();
+    const oficial = await pedir('/v1/divisas?base=USD', { clave, aplicacion: app });
+    expect(oficial.status).toBe(200);
+    const cuerpo = await oficial.json<{ datos: { tipo: string }[]; metadatos: { advertencias?: string[] } }>();
+    expect(cuerpo.datos.length).toBeGreaterThan(0);
+    expect(cuerpo.datos.every((d) => d.tipo !== 'informal')).toBe(true);
+    expect(cuerpo.metadatos.advertencias?.join(' ')).toContain('informal-cuba no está disponible');
+  });
+});

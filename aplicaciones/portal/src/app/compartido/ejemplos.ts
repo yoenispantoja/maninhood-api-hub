@@ -12,7 +12,7 @@ const PARAMETROS_DE_FORMA = new Set(['campos', 'cantidad', 'pagina']);
 export function consultasDeHoy(hoy: Date = new Date()): Record<string, string> {
   return {
     hora: 'zonas=America/Havana,Europe/Madrid',
-    divisas: 'base=USD',
+    divisas: '',
     efemerides: `dia=${hoy.getDate()}&mes=${hoy.getMonth() + 1}&cantidad=5`,
     noticias: 'cantidad=5',
     tiempo: 'ciudadId=la-habana-cu',
@@ -21,6 +21,17 @@ export function consultasDeHoy(hoy: Date = new Date()): Record<string, string> {
     ciudades: 'pais=CU&q=Habana',
     'codigos-postales': 'pais=ES&codigo=28',
   };
+}
+
+/** Variantes que merecen un botón en la consola (p. ej. los mercados de divisas). */
+export function variantesDeConsulta(slug: string): { texto: string; consulta: string }[] {
+  return slug === 'divisas'
+    ? [
+        { texto: 'Todas las tasas del día', consulta: '' },
+        { texto: 'Solo oficiales (BCC)', consulta: 'mercado=oficial-cuba' },
+        { texto: 'Solo informales (CiberCuba)', consulta: 'mercado=informal-cuba' },
+      ]
+    : [];
 }
 
 /**

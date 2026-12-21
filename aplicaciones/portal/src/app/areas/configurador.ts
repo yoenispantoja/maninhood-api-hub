@@ -10,7 +10,8 @@ type Tipo = 'hora' | 'divisas' | 'efemerides';
 const filtrosPorTipo: Record<Tipo, { nombre: string; etiqueta: string; defecto: string; ayuda: string }[]> = {
   hora: [{ nombre: 'zonas', etiqueta: 'Zonas IANA', defecto: 'America/Havana,Europe/Madrid', ayuda: 'Hasta 4, separadas por comas.' }],
   divisas: [
-    { nombre: 'base', etiqueta: 'Moneda extranjera', defecto: 'USD', ayuda: 'Una de las 13 que publica el BCC (código ISO 4217); el resultado son CUP por unidad.' },
+    { nombre: 'base', etiqueta: 'Moneda extranjera', defecto: 'USD', ayuda: 'Una de las 13 que publica el BCC (ISO 4217) o MLC en el mercado informal; el resultado son CUP por unidad.' },
+    { nombre: 'mercado', etiqueta: 'Mercado (vacío = todos)', defecto: '', ayuda: 'oficial-cuba (BCC), informal-cuba (referencia de CiberCuba, no oficial) o vacío para ambos; cada fila indica su tipo.' },
   ],
   efemerides: [
     { nombre: 'dia', etiqueta: 'Día', defecto: String(new Date().getDate()), ayuda: '1–31.' },
@@ -110,7 +111,10 @@ export class Configurador {
   protected readonly atributos = computed(() => {
     const v = this.valores();
     const resultado: [string, string][] = [['tipo', this.tipoActual()]];
-    for (const f of this.filtros()) resultado.push([f.nombre, v[f.nombre] ?? f.defecto]);
+    for (const f of this.filtros()) {
+      const valor = v[f.nombre] ?? f.defecto;
+      if (valor !== '') resultado.push([f.nombre, valor]);
+    }
     for (const nombre of ['tema', 'distribucion', 'color']) if (v[nombre]) resultado.push([nombre, v[nombre]]);
     return resultado;
   });

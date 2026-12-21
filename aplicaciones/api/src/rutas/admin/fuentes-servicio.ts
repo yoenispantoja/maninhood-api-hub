@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { esquemaDatosFuenteServicio, esquemaFuenteServicio, estadosFuenteNoticias, patronIdFuenteServicio, patronIdServicio, type FuenteServicio } from '@maninhood/contratos';
+import { segmentoRetirablePorFuente, esquemaDatosFuenteServicio, esquemaFuenteServicio, estadosFuenteNoticias, patronIdFuenteServicio, patronIdServicio, type FuenteServicio } from '@maninhood/contratos';
 import { sentenciaAuditoria } from '../../admin/auditoria.js';
 import { ENFRIAMIENTO_EJECUTAR_S, ENFRIAMIENTO_PROBAR_S, enfriamiento } from '../../admin/enfriamiento.js';
 import { errorAdmin, leerCuerpo, okAdmin } from '../../admin/respuestas.js';
@@ -96,6 +96,9 @@ rutaAdminFuentesServicio.post('/fuentes-servicio/:id/estado', async (c) => {
     db.prepare('UPDATE fuentes_servicio SET estado = ?, actualizado_en = ? WHERE id = ?').bind(estado, ahora.toISOString(), actual.id),
     sentenciaAuditoria(db, { actor: c.var.actor, tipo: 'fuente-servicio.estado', objeto: actual.id, detalles: { desde: actual.estado, hasta: estado, motivo }, fecha: ahora }),
   ]);
+  // La API pública solo lee KV: retirar una fuente con segmento propio borra su instantánea para que deje de servirse al instante.
+  const segmento = segmentoRetirablePorFuente[actual.id];
+  if (estado !== 'aprobado' && segmento) await c.env.DATOS_KV.delete(`datos:1:${segmento.servicio}:${segmento.segmento}`);
   return okAdmin(c, await obtener(db, actual.id));
 });
 

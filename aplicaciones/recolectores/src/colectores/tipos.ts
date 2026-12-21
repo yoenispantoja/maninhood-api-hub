@@ -52,6 +52,8 @@ export interface ContextoColector {
   /** Instantánea publicada actualmente (último valor bueno), sin validar. */
   anterior(segmento: string): Promise<unknown>;
   avisar(texto: string): void;
+  /** Deja una incidencia visible en la administración sin abortar lo ya recopilado (p. ej. una fuente de dos falló). */
+  incidencia(texto: string): void;
   /** Olvida el estado condicional de una lectura cuyo contenido se rechazó (la siguiente será completa). */
   descartarLectura(fuente: FuenteColector, clave: string): void;
 }

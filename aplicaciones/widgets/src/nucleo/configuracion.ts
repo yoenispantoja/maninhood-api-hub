@@ -24,7 +24,7 @@ interface DefinicionTipo {
 export const tipos: Record<TipoWidget, DefinicionTipo> = {
   // La hora se calcula en local tras una consulta; solo se resincroniza por cambios de horario.
   hora: { ruta: '/v1/hora', titulo: 'Hora mundial', filtros: { zonas: /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}(,[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}){0,49}$/, ciudad: /^[\p{L}\p{M}0-9 .'-]{2,60}$/u, pais: /^[A-Za-z]{2}$/ }, intervaloPorDefecto: 3600, intervaloMinimo: 3600 },
-  divisas: { ruta: '/v1/divisas', titulo: 'Tipos de cambio', filtros: { base: /^[A-Za-z]{3}$/ }, intervaloPorDefecto: 3600, intervaloMinimo: 3600 },
+  divisas: { ruta: '/v1/divisas', titulo: 'Tipos de cambio', filtros: { base: /^[A-Za-z]{3}$/, mercado: /^(oficial-cuba|informal-cuba)$/ }, intervaloPorDefecto: 3600, intervaloMinimo: 3600 },
   efemerides: { ruta: '/v1/efemerides', titulo: 'Efemérides', filtros: { dia: /^([1-9]|[12]\d|3[01])$/, mes: /^([1-9]|1[0-2])$/, categoria: /^(historia|ciencia|cultura|deporte)$/, cantidad: /^[1-5]$/ }, intervaloPorDefecto: 86_400, intervaloMinimo: 86_400 },
 };
 
