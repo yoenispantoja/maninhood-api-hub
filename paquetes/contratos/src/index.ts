@@ -10,6 +10,7 @@ export * from './servicios/divisas.ts';
 export * from './servicios/noticias.ts';
 export * from './servicios/tiempo.ts';
 export * from './servicios/apagones.ts';
+export * from './servicios/deportes.ts';
 export * from './motor/ficha.ts';
 export * from './motor/fuentes.ts';
 export * from './motor/fuentes-servicio.ts';

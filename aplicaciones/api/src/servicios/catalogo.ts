@@ -1,6 +1,7 @@
 import { servicioApagones } from './apagones.js';
 import { servicioCiudades } from './ciudades.js';
 import { servicioCodigosPostales } from './codigos-postales.js';
+import { servicioDeportes } from './deportes.js';
 import { servicioDivisas } from './divisas.js';
 import { servicioEfemerides } from './efemerides.js';
 import { servicioHora } from './hora.js';
@@ -15,5 +16,5 @@ import type { DefinicionServicio } from './tipos.js';
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- cada servicio tiene su propio tipo de consulta */
 export const implementaciones: ReadonlyMap<string, DefinicionServicio<any>> = new Map<string, DefinicionServicio<any>>(
-  [servicioHora, servicioEfemerides, servicioDivisas, servicioNoticias, servicioTiempo, servicioPaises, servicioCiudades, servicioCodigosPostales, servicioApagones].map((s) => [s.contrato, s]),
+  [servicioHora, servicioEfemerides, servicioDivisas, servicioNoticias, servicioTiempo, servicioPaises, servicioCiudades, servicioCodigosPostales, servicioApagones, servicioDeportes].map((s) => [s.contrato, s]),
 );

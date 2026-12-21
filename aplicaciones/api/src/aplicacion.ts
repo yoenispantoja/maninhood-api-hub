@@ -5,6 +5,7 @@ import { rutaAdmin } from './rutas/admin/index.js';
 import { rutaCatalogo } from './rutas/catalogo.js';
 import { rutaDatos } from './rutas/datos.js';
 import { rutaEstado } from './rutas/estado.js';
+import { rutaIngesta } from './rutas/ingesta.js';
 import type { Entorno, FabricaDependencias } from './tipos.js';
 
 /** Construye la app con una fábrica de dependencias inyectable (pruebas de fallos). */
@@ -29,6 +30,8 @@ export function crearApp(fabrica: FabricaDependencias) {
   app.route('/v1', rutaDatos);
   // Administración: fuera de /v1, sin cuotas públicas, con su propio secreto y CORS.
   app.route('/admin/v1', rutaAdmin);
+  // Ingesta de socios que empujan datos: secreto propio por socio, fuera de claves y cuotas públicas.
+  app.route('/ingesta', rutaIngesta);
 
   app.notFound((c) => responderError(c, 404, 'RECURSO_NO_ENCONTRADO', 'El recurso solicitado no existe.'));
 

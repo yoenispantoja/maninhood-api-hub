@@ -101,6 +101,8 @@ export type InstantaneaDivisasInformal = z.infer<typeof esquemaInstantaneaDivisa
  * Fuentes cuya retirada (rechazar o pausar desde /admin) debe dejar de servir su segmento
  * AL INSTANTE: la API pública solo lee KV, así que la administración borra la instantánea.
  */
-export const segmentoRetirablePorFuente: Readonly<Record<string, { servicio: string; segmento: string }>> = {
-  'cibercuba-cambio-informal': { servicio: 'divisas', segmento: 'informal-cuba' },
+export const segmentoRetirablePorFuente: Readonly<Record<string, { servicio: string; segmentos: readonly string[] }>> = {
+  'cibercuba-cambio-informal': { servicio: 'divisas', segmentos: ['informal-cuba'] },
+  // Deportes: un segmento por competición (ver servicios/deportes.ts).
+  'zonadestrike-deportes': { servicio: 'deportes', segmentos: ['snb', 'copa-mundial-2026'] },
 };

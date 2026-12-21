@@ -98,7 +98,7 @@ rutaAdminFuentesServicio.post('/fuentes-servicio/:id/estado', async (c) => {
   ]);
   // La API pública solo lee KV: retirar una fuente con segmento propio borra su instantánea para que deje de servirse al instante.
   const segmento = segmentoRetirablePorFuente[actual.id];
-  if (estado !== 'aprobado' && segmento) await c.env.DATOS_KV.delete(`datos:1:${segmento.servicio}:${segmento.segmento}`);
+  if (estado !== 'aprobado' && segmento) await Promise.all(segmento.segmentos.map((s) => c.env.DATOS_KV.delete(`datos:1:${segmento.servicio}:${s}`)));
   return okAdmin(c, await obtener(db, actual.id));
 });
 
