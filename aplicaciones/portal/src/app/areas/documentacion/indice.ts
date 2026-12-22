@@ -5,77 +5,89 @@ import { CabeceraPagina } from '../../compartido/cabecera-pagina';
 import { EstadoServicio } from '../../compartido/estado-servicio';
 import { ServicioContrato } from '../../nucleo/contrato';
 import { ENTORNO, URL_API } from '../../nucleo/configuracion';
+import { Aviso } from '../../compartido/aviso';
+import { BandaPromo } from '../../compartido/promo';
+import { Burbuja } from '../../compartido/burbuja';
+import { EspacioAnuncio } from '../../compartido/espacio-anuncio';
+import { Icono, iconoDeServicio } from '../../compartido/icono';
+import { LateralDocumentacion } from './lateral';
+import { MenuDocumentacion } from './menu';
 
 @Component({
   selector: 'mh-indice-documentacion',
-  imports: [RouterLink, BloqueCodigo, EstadoServicio, CabeceraPagina],
+  imports: [RouterLink, BloqueCodigo, EstadoServicio, CabeceraPagina, Aviso, BandaPromo, Burbuja, EspacioAnuncio, Icono, LateralDocumentacion, MenuDocumentacion],
   template: `
-    <mh-cabecera-pagina sobretitulo="Desarrolladores" titulo="Documentación">Una API REST, una estructura de respuesta y la misma forma de autenticarte en todos los servicios.</mh-cabecera-pagina>
-    <div class="contenedor grid gap-10 py-10 lg:grid-cols-[16rem_1fr]">
-      <nav aria-label="Documentación" class="lg:sticky lg:top-24 lg:self-start">
-        <ul class="space-y-2 rounded-mh-lg border border-mh-border-subtle bg-mh-surface p-5 text-sm">
-          <li><a href="/documentacion#introduccion">Introducción</a></li>
-          <li><a href="/documentacion#autenticacion">Autenticación</a></li>
-          <li><a href="/documentacion#inicio-rapido">Inicio rápido</a></li>
-          <li><a href="/documentacion#respuestas">Respuestas</a></li>
-          <li><a href="/documentacion#cuotas">Cuotas</a></li>
-          <li><a href="/documentacion#errores">Errores</a></li>
-          <li class="pt-3 text-xs font-semibold uppercase tracking-wider text-mh-text-muted">Servicios</li>
-          @for (o of contrato.operaciones(); track o.slug) {
-            <li><a [routerLink]="['/documentacion', o.slug]">{{ o.summary }}</a></li>
-          }
-          <li class="pt-3"><a routerLink="/documentacion/referencia">Referencia OpenAPI</a></li>
-          <li><a href="/openapi.json" download>Descargar openapi.json</a></li>
+    <mh-cabecera-pagina sobretitulo="Desarrolladores" titulo="Documentación" icono="libro">Una sola forma de pedir datos y una sola forma de recibirlos. Si aprendes un servicio, ya sabes usarlos todos.</mh-cabecera-pagina>
+    <div class="contenedor grid gap-8 py-8 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)_19rem]">
+      <mh-menu-documentacion />
+
+      <article class="prosa min-w-0">
+        <h2 id="introduccion" class="titulo-doc !mt-0"><mh-icono nombre="libro" [tamano]="22" />Introducción</h2>
+        <p>Pides con <code>GET</code> a una ruta que empieza por <code>/v1</code> y recibes JSON con tres piezas: <code>exito</code>, <code>datos</code> y <code>metadatos</code>. Todo en español y en camelCase; las fechas en ISO 8601 (UTC) y las monedas en ISO 4217.</p>
+        <mh-burbuja class="mb-4">Contrato versión {{ contrato.version() || '…' }}. {{ esStaging ? 'Estás en el entorno de pruebas (sin garantías): los ejemplos apuntan a' : 'Aún no hay un entorno público: los ejemplos apuntan a la API local' }} <code class="break-all">{{ urlApi }}</code>.</mh-burbuja>
+
+        <h2 id="autenticacion" class="titulo-doc"><mh-icono nombre="llave" [tamano]="22" />Autenticación</h2>
+        <p>Envía tu clave en la cabecera <code>X-API-Key</code>. Hay dos tipos, cada una para su sitio:</p>
+        <ul class="mb-4 grid gap-4 sm:grid-cols-2">
+          <li class="tarjeta !p-5"><span class="mb-2 inline-flex items-center gap-2 font-semibold"><mh-icono nombre="escudo" [tamano]="18" class="text-mh-primary" />Privada</span><p class="!mb-0 text-sm"><code>mhhub_live_…</code> · Solo en tu servidor. No funciona desde el navegador (no recibe CORS).</p></li>
+          <li class="tarjeta !p-5"><span class="mb-2 inline-flex items-center gap-2 font-semibold"><mh-icono nombre="globo" [tamano]="18" class="text-mh-primary" />Pública</span><p class="!mb-0 text-sm"><code>mhhub_pub_…</code> · Para widgets y frontend. Solo responde a los orígenes exactos que registres y tiene menos cuota.</p></li>
         </ul>
-      </nav>
+        <mh-aviso tipo="aviso" titulo="Nunca pongas la clave en la URL">Las URL quedan en historiales y registros. Si una clave privada se filtra, pide que la revoquen.</mh-aviso>
 
-      <article class="prosa min-w-0 max-w-[75ch]">
-        <h2 id="introduccion" class="!mt-0">Introducción</h2>
-        <p>Todas las rutas de datos cuelgan de <code>/v1</code>, usan <code>GET</code> y devuelven JSON UTF-8 con la misma estructura: <code>exito</code>, <code>datos</code> y <code>metadatos</code>. Propiedades y parámetros están en español y en camelCase; fechas en ISO 8601 (UTC) y monedas en ISO 4217.</p>
-        <p>Contrato versión {{ contrato.version() || '…' }}. {{ esStaging ? 'Entorno de pruebas (staging, sin garantías): los ejemplos apuntan a' : 'Aún no hay un entorno público: los ejemplos apuntan a la API local' }} (<code>{{ urlApi }}</code>).</p>
-
-        <h2 id="autenticacion">Autenticación</h2>
-        <p>Envía tu clave en la cabecera <code>X-API-Key</code>, nunca en la URL. Hay dos tipos:</p>
-        <ul class="mb-4 list-disc space-y-2 pl-5 text-mh-text-muted">
-          <li><strong class="text-mh-text">Privada</strong> (<code>mhhub_live_…</code>): solo en tu servidor. No funciona desde navegador (no recibe CORS).</li>
-          <li><strong class="text-mh-text">Pública</strong> (<code>mhhub_pub_…</code>): para widgets y frontend. Solo responde a los orígenes exactos que registres y tiene cuota menor.</li>
-        </ul>
-
-        <h2 id="inicio-rapido">Inicio rápido</h2>
+        <h2 id="inicio-rapido" class="titulo-doc"><mh-icono nombre="cohete" [tamano]="22" />Inicio rápido</h2>
+        <p>Guarda tu clave en la variable <code>MH_CLAVE_API</code> y pide la hora de dos ciudades:</p>
         <mh-bloque-codigo titulo="Terminal" [codigo]="inicioRapido" />
+        <mh-aviso tipo="consejo" titulo="¿Prefieres no usar la terminal?">La <a routerLink="/consola">consola del portal</a> lanza las mismas peticiones desde el navegador.</mh-aviso>
 
-        <h2 id="respuestas">Respuestas y caché</h2>
-        <p><code>metadatos.fuentes</code>, <code>fechaActualizacion</code> y <code>fechaCaducidad</code> siempre están presentes. Si los datos superan su vigencia pero aún se pueden servir, <code>desactualizado</code> vale <code>true</code> y se añade una advertencia. Usa <code>If-None-Match</code> con el <code>ETag</code> recibido: obtendrás <code>304</code> sin cuerpo si nada cambió (consume la misma cuota).</p>
+        <h2 id="respuestas" class="titulo-doc"><mh-icono nombre="llaves" [tamano]="22" />Respuestas y caché</h2>
+        <p>Cada respuesta dice de dónde salen los datos (<code>metadatos.fuentes</code>), cuándo se actualizaron (<code>fechaActualizacion</code>) y hasta cuándo valen (<code>fechaCaducidad</code>). Si ya pasó su vigencia pero todavía se pueden servir, <code>desactualizado</code> vale <code>true</code> y llega una advertencia.</p>
+        <mh-aviso tipo="consejo" titulo="Ahorra ancho de banda con ETag">Envía <code>If-None-Match</code> con el <code>ETag</code> recibido: si nada cambió obtienes <code>304</code> sin cuerpo (consume la misma cuota).</mh-aviso>
 
-        <h2 id="cuotas">Cuotas</h2>
-        <p>Cada respuesta incluye <code>X-Cuota-Limite</code>, <code>X-Cuota-Restante</code> y <code>X-Cuota-Reinicio</code>. La beta propone 200 unidades diarias por aplicación, 10 peticiones por minuto y 100 unidades para claves públicas; son valores provisionales que se ajustarán al medir. Al superar un límite recibirás <code>429</code> con <code>Retry-After</code>.</p>
+        <h2 id="cuotas" class="titulo-doc"><mh-icono nombre="medidor" [tamano]="22" />Cuotas</h2>
+        <p>Las cabeceras <code>X-Cuota-Limite</code>, <code>X-Cuota-Restante</code> y <code>X-Cuota-Reinicio</code> te dicen cuánto te queda. La beta propone estos límites, provisionales hasta medir el consumo real:</p>
+        <ul class="mb-4 grid gap-3 sm:grid-cols-3">
+          @for (c of cuotas; track c[1]) {
+            <li class="rounded-mh-md border border-mh-border-subtle bg-mh-surface-muted p-4 text-center"><span class="block font-[family-name:var(--mh-font-display)] text-3xl font-extrabold text-mh-link">{{ c[0] }}</span><span class="text-xs text-mh-text-muted">{{ c[1] }}</span></li>
+          }
+        </ul>
+        <p>Al superar un límite recibes <code>429</code> con la cabecera <code>Retry-After</code>.</p>
 
-        <h2 id="errores">Errores</h2>
+        <h2 id="errores" class="titulo-doc"><mh-icono nombre="advertencia" [tamano]="22" />Errores</h2>
+        <p>Los errores usan la misma estructura, con un <code>codigo</code> estable para tu programa y un <code>mensaje</code> para personas.</p>
         <div class="relative overflow-x-auto">
           <table class="tabla mb-6">
             <thead><tr><th scope="col">HTTP</th><th scope="col">Códigos</th></tr></thead>
             <tbody>
               @for (e of errores; track e[0]) {
-                <tr><td>{{ e[0] }}</td><td><code>{{ e[1] }}</code></td></tr>
+                <tr><td>{{ e[0] }}</td><td><code class="break-all">{{ e[1] }}</code></td></tr>
               }
             </tbody>
           </table>
         </div>
         <mh-bloque-codigo titulo="Ejemplo de error" [codigo]="ejemploError" />
 
-        <h2>Servicios</h2>
+        <h2 class="titulo-doc"><mh-icono nombre="modulos" [tamano]="22" />Servicios</h2>
         @if (contrato.error()) {
           <p role="alert">No se pudo cargar el contrato. Recarga la página.</p>
         }
-        <ul class="divide-y divide-mh-border border-y border-mh-border">
+        <ul class="grid gap-3 sm:grid-cols-2">
           @for (o of contrato.operaciones(); track o.slug) {
-            <li class="flex flex-wrap items-center justify-between gap-3 py-3">
-              <a [routerLink]="['/documentacion', o.slug]"><code>GET {{ o.ruta }}</code> · {{ o.summary }}</a>
-              <mh-estado-servicio [estado]="o.estado" />
+            <li class="tarjeta flex items-start gap-3 !p-4">
+              <span class="grid size-10 shrink-0 place-items-center rounded-mh-md bg-mh-surface-raised text-mh-primary"><mh-icono [nombre]="iconoDe(o.slug)" [tamano]="20" /></span>
+              <div class="min-w-0">
+                <a class="font-semibold after:absolute after:inset-0 after:content-['']" [routerLink]="['/documentacion', o.slug]">{{ o.summary }}</a>
+                <p class="!mb-2 break-all font-mono text-xs">GET {{ o.ruta }}</p>
+                <mh-estado-servicio [estado]="o.estado" />
+              </div>
             </li>
           }
         </ul>
+
+        <mh-promo class="mt-10" tipo="clave" />
+        <mh-espacio-anuncio class="mt-8" hueco="docs-inferior" />
       </article>
+
+      <mh-lateral-documentacion />
     </div>
   `,
 })
@@ -89,6 +101,7 @@ export class IndiceDocumentacion {
   "error": { "codigo": "CUOTA_AGOTADA", "mensaje": "Has alcanzado el límite de consumo. Inténtalo más tarde." },
   "metadatos": { "servicio": "hora", "version": "1", "idPeticion": "ejemplo" }
 }`;
+  protected readonly cuotas = [['200', 'unidades al día por aplicación'], ['10', 'peticiones por minuto'], ['100', 'unidades al día con clave pública']];
   protected readonly errores = [
     ['400', 'PARAMETRO_NO_VALIDO, CONSULTA_EXCESIVA'],
     ['401', 'CLAVE_NO_VALIDA'],
@@ -99,6 +112,10 @@ export class IndiceDocumentacion {
     ['503', 'DATOS_NO_DISPONIBLES, SERVICIO_SUSPENDIDO, CONTROL_NO_DISPONIBLE'],
     ['500', 'ERROR_INTERNO'],
   ];
+
+  protected iconoDe(slug: string) {
+    return iconoDeServicio[slug.split('/')[0] ?? slug] ?? 'modulos';
+  }
 
   constructor() {
     this.contrato.cargar();
