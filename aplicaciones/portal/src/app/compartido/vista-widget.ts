@@ -14,7 +14,7 @@ import { widgetDe } from './galeria';
   host: { class: 'block min-w-0' },
   template: `
     <!-- Alto mínimo: el widget llega después de pintar la página y no debe empujarla. -->
-    <div #caja [style.min-height.px]="distribucion() === 'cintillo' ? 64 : 90"></div>
+    <div #caja [style.min-height.px]="distribucion() === 'cintillo' ? 42 : 90"></div>
     @if (!clave.clave() && clave.lista()) {
       <p class="text-sm text-mh-text-muted" role="status">Vista no disponible: el portal no tiene clave pública configurada.</p>
     }

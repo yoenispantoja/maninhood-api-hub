@@ -45,15 +45,27 @@ function efemeride(anio: string, descripcion: string, enlace: string): (HTMLElem
   return [nodo('span', anio, 'valor'), ' — ', enlaceSeguro(descripcion, enlace)];
 }
 
+export const lugarDe = (dato: Record<string, unknown>) => texto(dato['ciudad']) || texto(dato['nombre']) || texto(dato['zona']).replaceAll('_', ' ');
+
+/** El tic actualiza solo estos textos (`data-desplazamiento`): repintar todo reiniciaría el cintillo y quitaría el foco. */
+export function reloj(desplazamiento: string, ahoraMs: number): HTMLSpanElement {
+  const hora = nodo('span', horaConDesplazamiento(ahoraMs, desplazamiento), 'valor');
+  hora.dataset['desplazamiento'] = desplazamiento;
+  return hora;
+}
+
+export const parDeDivisas = (dato: Record<string, unknown>) =>
+  `${texto(dato['base'])} → ${texto(dato['moneda'])}${dato['tipo'] ? ` (${NOMBRES_TASA[texto(dato['tipo'])] ?? texto(dato['tipo'])})` : ''}`;
+
 /** Lista de elementos según el tipo. Para la hora, `ahoraMs` permite el tic local. */
 export function listar(tipo: TipoWidget, respuesta: Respuesta, ahoraMs: number): HTMLUListElement {
   const lista = nodo('ul');
   for (const dato of respuesta.datos) {
     const fila = nodo('li');
     if (tipo === 'hora') {
-      fila.append(nodo('span', texto(dato['ciudad']) || texto(dato['nombre']) || texto(dato['zona']).replaceAll('_', ' ')), nodo('span', horaConDesplazamiento(ahoraMs, texto(dato['desplazamientoUtc'])), 'valor'));
+      fila.append(nodo('span', lugarDe(dato)), reloj(texto(dato['desplazamientoUtc']), ahoraMs));
     } else if (tipo === 'divisas') {
-      fila.append(nodo('span', `${texto(dato['base'])} → ${texto(dato['moneda'])}${dato['tipo'] ? ` (${NOMBRES_TASA[texto(dato['tipo'])] ?? texto(dato['tipo'])})` : ''}`), nodo('span', texto(dato['tasa']), 'valor'));
+      fila.append(nodo('span', parDeDivisas(dato)), nodo('span', texto(dato['tasa']), 'valor'));
     } else {
       fila.append(...efemeride(texto(dato['anio']), texto(dato['descripcion']) || texto(dato['titulo']), texto(dato['enlace'])));
     }

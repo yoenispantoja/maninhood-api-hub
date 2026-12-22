@@ -27,7 +27,7 @@ import { PanelWidget } from './galeria/panel';
           <mh-icono nombre="buscar" [tamano]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-mh-text-muted" />
           <input type="search" class="campo !rounded-full !pl-9" placeholder="Buscar widget…" [value]="estado().q" (input)="cambiar({ q: $any($event.target).value })" />
         </label>
-        <div role="group" aria-label="Categoría" class="order-last flex w-full min-w-0 gap-1.5 overflow-x-auto py-1 min-[1700px]:order-none min-[1700px]:w-auto min-[1700px]:flex-1">
+        <div role="group" aria-label="Categoría" class="order-last flex w-full min-w-0 flex-wrap gap-1.5 py-1">
           @for (c of categorias(); track c) {
             <button type="button" class="chip" [attr.aria-pressed]="estado().categoria === c" (click)="cambiar({ categoria: c })">{{ c || 'Todos' }}</button>
           }
@@ -47,7 +47,7 @@ import { PanelWidget } from './galeria/panel';
 
     <div class="contenedor py-8">
       <p class="mb-4 text-sm text-mh-text-muted" role="status">{{ visibles().length }} de {{ fichas().length }} widgets</p>
-      <ul class="grid auto-rows-[1px] grid-cols-1 items-start gap-x-5" [class]="columnas()">
+      <ul class="grid grid-flow-row-dense auto-rows-[1px] items-start gap-x-5" [class]="columnas()">
         @for (f of visibles(); track f.tipo) {
           <li mhMosaico class="row-span-[320] min-w-0">
             <article class="group cursor-pointer rounded-mh-lg border border-mh-border-subtle bg-mh-surface-muted p-3 transition duration-300 hover:border-mh-primary hover:shadow-xl hover:shadow-mh-deep/10 motion-reduce:transition-none" (click)="pulsado($event, f.tipo)">
@@ -99,7 +99,7 @@ import { PanelWidget } from './galeria/panel';
       </div>
     </section>
 
-    <mh-panel-widget [tipo]="estado().widget" [vista]="estado().vista" [tema]="estado().tema" (cerrado)="estado().widget && cambiar({ widget: null })" />
+    <mh-panel-widget [tipo]="abierto()" [vista]="estado().vista" [tema]="estado().tema" (cerrado)="abierto() && cambiar({ widget: null })" />
   `,
 })
 export class Widgets {
@@ -118,8 +118,10 @@ export class Widgets {
   protected readonly fichas = computed(() => fichasPublicadas(this.catalogo.entradas()));
   protected readonly visibles = computed(() => filtrar(this.fichas(), this.estado().q, this.estado().categoria));
   protected readonly categorias = computed(() => ['', ...new Set(this.fichas().flatMap((f) => f.categorias))]);
-  /** El cintillo es horizontal: menos columnas y más anchas. */
-  protected readonly columnas = computed(() => (this.estado().vista === 'cintillo' ? 'lg:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'));
+  /** Un enlace a un widget sin publicar no abre su panel. */
+  protected readonly abierto = computed(() => this.fichas().find((f) => f.tipo === this.estado().widget)?.tipo ?? null);
+  /** El cintillo ocupa la fila entera; el resto, tantas columnas como quepan. */
+  protected readonly columnas = computed(() => (this.estado().vista === 'cintillo' ? 'grid-cols-1' : 'grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))]'));
 
   protected readonly pasos = [
     { titulo: 'Pega el script', texto: 'Una sola vez: enseña al navegador qué es <mh-hub-widget>.' },

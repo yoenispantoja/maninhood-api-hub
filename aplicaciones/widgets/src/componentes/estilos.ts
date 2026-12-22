@@ -23,10 +23,6 @@ li:first-child { border-top: 0; }
 .compacto { padding: 8px 12px; }
 .compacto li { padding: 3px 0; }
 .compacto.efemerides li { padding: 2px 0; line-height: 1.35; border: 0; }
-.cintillo ul { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-.cintillo li { border: 0; padding: 0; gap: 6px; }
-.cintillo.efemerides ul { display: block; }
-.cintillo.efemerides li { padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 footer { margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; color: var(--secundario); font-size: 11px; }
 footer a { color: inherit; text-decoration: none; }
 footer a:hover, footer a:focus-visible { text-decoration: underline; }
@@ -73,17 +69,28 @@ ol { list-style: none; margin: 0; padding: 0; }
 .compacto .grados strong { font-size: 18px; }
 .compacto .dato.principal strong { font-size: 24px; }
 .compacto .simbolo, .compacto .bandera { width: 32px; height: 32px; font-size: 19px; }
-.cintillo .extra { display: none; }
-.cintillo .cuerpo { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
-.cintillo .icono { width: 22px; height: 22px; }
-.cintillo .grados strong, .cintillo .dato.principal strong, .cintillo .dato strong, .cintillo .codigo { font-size: 14px; line-height: inherit; display: inline; }
-.cintillo .detalle { flex-direction: row; flex: 0 1 auto; flex-wrap: wrap; align-items: baseline; gap: 6px; }
-.cintillo .dias .rotulo { display: none; }
-.cintillo .cifras { display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.cintillo .rotulo { display: inline; margin-right: 5px; }
-.cintillo .simbolo, .cintillo .bandera { width: 26px; height: 26px; font-size: 15px; }
-.cintillo .parrafo { flex-basis: 100%; }
-.cintillo .titulares { display: flex; flex-direction: column; gap: 2px; }
-.cintillo .titulares li { flex-direction: row; gap: 8px; white-space: nowrap; min-width: 0; }
-.cintillo .titulares a, .cintillo .titulares li > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.caja { min-width: 0; overflow-wrap: break-word; }
+li > * { min-width: 0; }
+.cintillo { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; white-space: nowrap; }
+.cintillo h2 { margin: 0; flex: 0 1 auto; max-width: 28%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cintillo > .estado { overflow: hidden; text-overflow: ellipsis; }
+.cintillo footer { margin: 0 0 0 auto; flex: none; flex-wrap: nowrap; align-items: center; }
+.cintillo .aviso { font-size: 0; }
+.cintillo .aviso::before { content: '⚠'; font-size: 13px; }
+.cinta { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 8px 0; }
+.pista { display: flex; width: max-content; }
+.cinta ul { display: flex; align-items: center; }
+.cinta li { display: flex; flex: none; align-items: center; justify-content: flex-start; gap: 6px; border: 0; padding: 0; }
+.cinta li::after { content: '•'; padding: 0 8px; color: var(--secundario); }
+.pista:not(.anda) li:last-child::after { content: none; }
+.cinta a { color: inherit; font-weight: 600; text-decoration: none; }
+.cinta a:hover, .cinta a:focus-visible { text-decoration: underline; }
+.cinta .icono { width: 20px; height: 20px; }
+.anda { animation: desplazar var(--mh-duracion, 30s) linear infinite; }
+.cinta:hover .anda, .cinta:active .anda { animation-play-state: paused; }
+.cinta:focus-within .anda { animation: none; }
+/* En un móvil el título se comería la línea: la región conserva su nombre accesible. */
+@media (max-width: 520px) { .cintillo h2 { display: none; } .cintillo { gap: 8px; padding: 0 10px; } }
+@keyframes desplazar { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .anda { animation: none; } .cinta { scrollbar-width: thin; } }
 `;

@@ -289,3 +289,73 @@ describe('widgets de cada servicio', () => {
     expect(texto(el)).toContain('Sin resultados');
   });
 });
+
+const titularFicticio = { id: 'a', titulo: MALO, enlace: 'javascript:alert(1)', deporte: 'beisbol', fuente: { nombre: 'Fuente Ficticia' }, fechaPublicacion: '2026-12-21T10:00:00Z' };
+
+describe('cintillo', () => {
+  const titulares = [{ ...titularFicticio, enlace: 'https://ejemplo.test/a' }, { ...titularFicticio, id: 'b', titulo: 'Segundo' }];
+
+  it('es una sola fila de piezas, con la fuente dentro de su pieza', async () => {
+    vi.setSystemTime(new Date('2026-12-21T10:31:00Z'));
+    const { el } = await pintado({ tipo: 'noticias', distribucion: 'cintillo' }, titulares);
+    const piezas = el.shadowRoot?.querySelectorAll('.cintillo > .cinta > .pista > ul > li') ?? [];
+    expect(piezas).toHaveLength(2);
+    expect(piezas[0]?.textContent).toContain('Fuente Ficticia · hace 31 min');
+    expect(el.shadowRoot?.querySelector('img')).toBeNull();
+    expect(el.shadowRoot?.querySelector('a[href^="javascript"]')).toBeNull();
+    expect(el.shadowRoot?.querySelector('style')?.textContent).toContain('prefers-reduced-motion');
+  });
+
+  it.each([
+    [false, 2],
+    [true, 1],
+  ])('si no cabe se desplaza (menos movimiento: %s)', async (reducido, listas) => {
+    let medir: () => void = () => {};
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) { medir = cb; }
+      observe() {}
+      disconnect() {}
+    });
+    vi.stubGlobal('matchMedia', () => ({ matches: reducido }));
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
+    const { el } = await pintado({ tipo: 'noticias', distribucion: 'cintillo' }, titulares);
+    medir();
+    medir();
+    const copias = el.shadowRoot?.querySelectorAll('.pista > ul') ?? [];
+    expect(copias).toHaveLength(listas);
+    if (listas === 2) {
+      expect(copias[1]?.getAttribute('aria-hidden')).toBe('true');
+      expect([...(copias[1]?.querySelectorAll('a') ?? [])].every((a) => a.tabIndex === -1)).toBe(true);
+    }
+    vi.unstubAllGlobals();
+  });
+
+  it('el reloj avanza sin rehacer el cintillo', async () => {
+    vi.setSystemTime(new Date('2026-12-21T10:00:00Z'));
+    const { el } = await pintado({ tipo: 'hora', distribucion: 'cintillo' }, [{ zona: 'Europe/Madrid', desplazamientoUtc: '+01:00' }]);
+    const hora = el.shadowRoot?.querySelector('[data-desplazamiento]');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(el.shadowRoot?.querySelector('[data-desplazamiento]')).toBe(hora);
+    expect(hora?.textContent).toBe('11:00:05');
+  });
+});
+
+describe('tiempo: cada ventana con su día', () => {
+  const ventana = (dia: number, desde: string, hasta: string) => ({ ciudadId: 'la-habana-cu', ciudad: 'La Habana', pais: 'Cuba', dia, desde, hasta, minima: 22, maxima: 30, simbolo: 'lightrain', descripcion: 'Lluvia por momentos', unidades: 'metricas' });
+  const datos = [ventana(1, '2026-12-22T08:00:00Z', '2026-12-23T08:00:00Z'), ventana(2, '2026-12-23T08:00:00Z', '2026-12-24T08:00:00Z')];
+
+  it.each(['tarjeta', 'compacto', 'cintillo'])('%s rotula Hoy y Mañana aunque el pronóstico coincida', async (distribucion) => {
+    vi.setSystemTime(new Date('2026-12-22T15:00:00Z'));
+    const { el } = await pintado({ tipo: 'tiempo', distribucion }, datos);
+    expect(texto(el)).toContain('Hoy · mar');
+    expect(texto(el)).toContain('Mañana · mié');
+  });
+
+  it('omite la ventana ya terminada y no la llama Hoy', async () => {
+    vi.setSystemTime(new Date('2026-12-23T15:00:00Z'));
+    const { el } = await pintado({ tipo: 'tiempo' }, datos);
+    expect(el.shadowRoot?.querySelectorAll('.dias li')).toHaveLength(1);
+    expect(texto(el)).toContain('Hoy · mié');
+  });
+});

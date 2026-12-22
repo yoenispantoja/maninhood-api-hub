@@ -1,8 +1,9 @@
 import { consultar, type Respuesta } from '../nucleo/cliente.js';
 import { ErrorConfiguracion, leerConfiguracion, tipos, type Configuracion } from '../nucleo/configuracion.js';
 import { estilos } from './estilos.js';
+import { cintillo } from './render-cintillo.js';
 import { cuerpoWidget } from './render-servicios.js';
-import { enlaceSeguro, nodo } from './render.js';
+import { enlaceSeguro, horaConDesplazamiento, nodo } from './render.js';
 
 const PAGINA_FUENTES = 'https://maninhood-api-hub.pages.dev/fuentes';
 
@@ -20,6 +21,7 @@ export class MhHubWidget extends HTMLElement {
   private configuracion: Configuracion | null = null;
   private respuesta: Respuesta | null = null;
   private observador: IntersectionObserver | null = null;
+  private medidor: ResizeObserver | null = null;
   private temporizador: ReturnType<typeof setTimeout> | undefined;
   private tic: ReturnType<typeof setInterval> | undefined;
   private visible = false;
@@ -75,6 +77,7 @@ export class MhHubWidget extends HTMLElement {
     this.detenido = true;
     this.observador?.disconnect();
     this.observador = null;
+    this.medidor?.disconnect();
     document.removeEventListener('visibilitychange', this.alCambiarVisibilidad);
     this.pausar();
   }
@@ -88,8 +91,13 @@ export class MhHubWidget extends HTMLElement {
     const espera = Math.max(0, this.proximaConsulta - Date.now());
     this.programar(espera);
     if (this.configuracion?.tipo === 'hora' && this.respuesta && !this.tic) {
-      this.tic = setInterval(() => this.pintar(), 1000);
+      this.tic = setInterval(() => this.ticReloj(), 1000);
     }
+  }
+
+  private ticReloj(): void {
+    const ahora = Date.now();
+    for (const hora of this.raiz.querySelectorAll<HTMLElement>('[data-desplazamiento]')) hora.textContent = horaConDesplazamiento(ahora, hora.dataset['desplazamiento'] ?? '');
   }
 
   private pausar(): void {
@@ -147,6 +155,7 @@ export class MhHubWidget extends HTMLElement {
     const p = nodo('p', mensaje, 'estado');
     p.setAttribute('role', 'status');
     caja.append(p);
+    this.medidor?.disconnect();
     this.raiz.replaceChildren(nodo('style', estilos), caja);
   }
 
@@ -155,14 +164,44 @@ export class MhHubWidget extends HTMLElement {
     const r = this.respuesta;
     if (!c || !r) return;
     const caja = this.caja();
-    caja.append(cuerpoWidget(c.tipo, r, Date.now()));
+    const tira = c.distribucion === 'cintillo' && r.datos.length > 0 ? cintillo(c.tipo, r, Date.now()) : null;
+    caja.append(tira ?? cuerpoWidget(c.tipo, r, Date.now()));
     const pie = nodo('footer');
     // Solo se avisa de lo que cambia cómo leer el dato: que esté atrasado o que no se haya podido renovar.
     const aviso = this.avisoActual || (r.metadatos.desactualizado ? 'Datos pendientes de actualizar.' : '');
-    if (aviso) pie.append(nodo('span', aviso, 'aviso'));
+    if (aviso) {
+      const nota = nodo('span', aviso, 'aviso');
+      nota.title = aviso; // en el cintillo solo se ve un símbolo
+      pie.append(nota);
+    }
     // Las licencias exigen atribución: un único enlace, que no se puede ocultar, lleva a la página con todas las fuentes.
     pie.append(enlaceSeguro('Fuentes', `${PAGINA_FUENTES}#${c.tipo}`));
     caja.append(pie);
+    this.medidor?.disconnect();
     this.raiz.replaceChildren(nodo('style', estilos), caja);
+    if (tira) this.animar(tira);
+  }
+
+  /** El cintillo solo se mueve si no cabe y el visitante no pidió menos movimiento; si no, es una fila desplazable. */
+  private animar(cinta: HTMLElement): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    const pista = cinta.firstElementChild as HTMLElement;
+    const lista = pista.firstElementChild as HTMLElement;
+    this.medidor = new ResizeObserver(() => {
+      const desborda = lista.scrollWidth > cinta.clientWidth + 1;
+      cinta.tabIndex = desborda ? 0 : -1;
+      const anda = desborda && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (anda === pista.classList.contains('anda')) return;
+      pista.classList.toggle('anda', anda);
+      if (!anda) return pista.replaceChildren(lista);
+      // La copia cierra el bucle sin salto; se oculta a lectores y al teclado.
+      const copia = lista.cloneNode(true) as HTMLElement;
+      copia.setAttribute('aria-hidden', 'true');
+      for (const enlace of copia.querySelectorAll('a')) enlace.tabIndex = -1;
+      pista.style.setProperty('--mh-duracion', `${Math.round(lista.scrollWidth / 45)}s`);
+      pista.append(copia);
+    });
+    this.medidor.observe(cinta);
+    this.medidor.observe(lista);
   }
 }

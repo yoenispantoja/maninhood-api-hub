@@ -10,9 +10,9 @@ import { enlaceSeguro, listar, nodo } from './render.js';
 
 type Dato = Record<string, unknown>;
 
-const texto = (valor: unknown) => (typeof valor === 'string' || typeof valor === 'number' ? String(valor) : '');
-const objeto = (valor: unknown): Dato => (valor && typeof valor === 'object' && !Array.isArray(valor) ? (valor as Dato) : {});
-const miles = (valor: unknown) => (typeof valor === 'number' ? new Intl.NumberFormat('es-ES', { useGrouping: 'always' }).format(valor) : '');
+export const texto = (valor: unknown) => (typeof valor === 'string' || typeof valor === 'number' ? String(valor) : '');
+export const objeto = (valor: unknown): Dato => (valor && typeof valor === 'object' && !Array.isArray(valor) ? (valor as Dato) : {});
+export const miles = (valor: unknown) => (typeof valor === 'number' ? new Intl.NumberFormat('es-ES', { useGrouping: 'always' }).format(valor) : '');
 
 function caja(clase: string, ...hijos: (Node | string | null)[]): HTMLDivElement {
   const div = nodo('div', undefined, clase);
@@ -23,13 +23,44 @@ function caja(clase: string, ...hijos: (Node | string | null)[]): HTMLDivElement
 /** Cifra destacada con su rótulo. */
 const cifra = (rotulo: string, valor: string, clase = 'dato') => caja(clase, nodo('span', rotulo, 'rotulo'), nodo('strong', valor || 'sin dato'));
 
-function tiempo(datos: Dato[]): Node {
+const ZONAS: Record<string, string> = {
+  'miami-us': 'America/New_York',
+  'tampa-us': 'America/New_York',
+  'madrid-es': 'Europe/Madrid',
+  'barcelona-es': 'Europe/Madrid',
+  'montevideo-uy': 'America/Montevideo',
+  'ciudad-de-mexico-mx': 'America/Mexico_City',
+};
+const MEDIO_DIA_MS = 12 * 3_600_000;
+
+/**
+ * La API da ventanas de 24 h desde la última lectura, no días naturales: cada una se rotula con el día
+ * (en la zona de la ciudad) en el que cae su punto medio, así dos ventanas nunca comparten rótulo.
+ * Las que ya terminaron se omiten mientras quede alguna vigente.
+ */
+export function diasDelTiempo(datos: Dato[], ahora: number): { rotulo: string; desde: string; dato: Dato }[] {
+  const vigentes = datos.filter((d) => !(Date.parse(texto(d['hasta'])) <= ahora));
+  return (vigentes.length > 0 ? vigentes : datos).map((d) => {
+    const id = texto(d['ciudadId']);
+    const zona = ZONAS[id] ?? (id.endsWith('-cu') ? 'America/Havana' : 'UTC');
+    const inicio = Date.parse(texto(d['desde']));
+    if (!Number.isFinite(inicio)) return { rotulo: 'Hoy', desde: '', dato: d };
+    const fecha = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone: zona }).format(ms);
+    const medio = inicio + MEDIO_DIA_MS;
+    const partes = new Intl.DateTimeFormat('es-ES', { timeZone: zona, weekday: 'short', day: 'numeric' }).formatToParts(medio);
+    const corto = ['weekday', 'day'].map((t) => partes.find((p) => p.type === t)?.value ?? '').join(' ');
+    const relativo = fecha(medio) === fecha(ahora) ? 'Hoy' : fecha(medio) === fecha(ahora + 2 * MEDIO_DIA_MS) ? 'Mañana' : '';
+    const hora = new Intl.DateTimeFormat('es-ES', { timeZone: zona, hour: '2-digit', minute: '2-digit' }).format(inicio);
+    return { rotulo: relativo ? `${relativo} · ${corto}` : corto, desde: `24 h desde las ${hora}`, dato: d };
+  });
+}
+
+function tiempo(datos: Dato[], ahora: number): Node {
   const primero = datos[0] ?? {};
   const imperial = primero['unidades'] === 'imperiales';
   const lista = nodo('ul', undefined, 'dias');
-  for (const d of datos) {
+  for (const { rotulo, desde, dato: d } of diasDelTiempo(datos, ahora)) {
     const fila = nodo('li');
-    const rotulo = d['dia'] === 2 ? 'Siguientes 24 h' : 'Próximas 24 h';
     if (d['minima'] === undefined) {
       fila.append(nodo('span', rotulo, 'rotulo'), nodo('span', 'Sin pronóstico vigente', 'secundario'));
     } else {
@@ -37,7 +68,8 @@ function tiempo(datos: Dato[]): Node {
       grados.setAttribute('role', 'img');
       grados.setAttribute('aria-label', `Máxima ${texto(d['maxima'])} y mínima ${texto(d['minima'])} grados ${imperial ? 'Fahrenheit' : 'centígrados'}`);
       const lluvia = typeof d['lluvia'] === 'number' ? `Lluvia: ${d['lluvia'].toLocaleString('es-ES')} ${imperial ? 'in' : 'mm'}` : '';
-      fila.append(iconoTiempo(texto(d['simbolo'])), caja('detalle', nodo('span', rotulo, 'rotulo'), nodo('span', texto(d['descripcion'])), nodo('span', lluvia, 'secundario extra')), grados);
+      const detalle = [lluvia, desde].filter(Boolean).join(' · ');
+      fila.append(iconoTiempo(texto(d['simbolo'])), caja('detalle', nodo('span', rotulo, 'rotulo'), nodo('span', texto(d['descripcion'])), nodo('span', detalle, 'secundario extra')), grados);
     }
     lista.append(fila);
   }
@@ -45,7 +77,7 @@ function tiempo(datos: Dato[]): Node {
 }
 
 /** «hace 3 h»: más útil que una fecha completa en un titular reciente. */
-function antiguedad(fecha: string, ahora: number): string {
+export function antiguedad(fecha: string, ahora: number): string {
   const minutos = Math.round((ahora - Date.parse(fecha)) / 60_000);
   if (!Number.isFinite(minutos)) return '';
   if (minutos < 60) return `hace ${Math.max(minutos, 1)} min`;
@@ -53,18 +85,20 @@ function antiguedad(fecha: string, ahora: number): string {
   return `hace ${Math.round(minutos / 1440)} d`;
 }
 
+export const metaDeNoticia = (d: Dato, ahora: number) =>
+  [texto(objeto(d['fuente'])['nombre']), antiguedad(texto(d['fechaPublicacion']), ahora)].filter(Boolean).join(' · ');
+
 function noticias(datos: Dato[], ahora: number): Node {
   const lista = nodo('ul', undefined, 'titulares');
   for (const d of datos) {
     const fila = nodo('li');
-    const meta = [texto(objeto(d['fuente'])['nombre']), antiguedad(texto(d['fechaPublicacion']), ahora)].filter(Boolean).join(' · ');
-    fila.append(enlaceSeguro(texto(d['titulo']), texto(d['enlace'])), nodo('span', meta, 'secundario'));
+    fila.append(enlaceSeguro(texto(d['titulo']), texto(d['enlace'])), nodo('span', metaDeNoticia(d, ahora), 'secundario'));
     lista.append(fila);
   }
   return lista;
 }
 
-const RED: Record<string, [string, string]> = {
+export const RED: Record<string, [string, string]> = {
   interconectado: ['Red interconectada', 'bien'],
   recuperacion: ['Red en recuperación', 'medio'],
   caida_total: ['Caída total de la red', 'mal'],
