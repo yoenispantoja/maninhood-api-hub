@@ -101,9 +101,11 @@ export const tipos: Record<TipoWidget, DefinicionTipo> = {
     intervaloMinimo: 900,
   },
   'beisbol-cubano': {
-    ruta: '/v1/beisbol-cubano',
-    titulo: 'Serie Nacional de Béisbol',
-    filtros: { grupo: /^[A-Za-z]( ?[A-Za-z0-9]){0,19}$/, equipo: /^(PRI|ART|IND|MAY|MTZ|IJV|CFG|VCL|SSP|CAV|CMG|LTU|HOL|GRA|SCU|GTM)$/ },
+    // Líderes y no tabla: con la Serie Nacional terminada, la federación ya no publica posiciones.
+    ruta: '/v1/beisbol-cubano/lideres',
+    titulo: 'Líderes de la Serie Nacional',
+    filtros: { categoria: /^(bateo|pitcheo|fildeo)$/, estadistica: /^[a-z0-9]{1,4}$/, equipo: /^(PRI|ART|IND|MAY|MTZ|IJV|CFG|VCL|SSP|CAV|CMG|LTU|HOL|GRA|SCU|GTM)$/, cantidad: CANTIDAD },
+    porDefecto: () => ({ cantidad: '5' }),
     intervaloPorDefecto: HORA * 6,
     intervaloMinimo: HORA,
   },

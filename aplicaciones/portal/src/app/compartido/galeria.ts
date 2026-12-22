@@ -122,9 +122,9 @@ export const WIDGETS: WidgetGaleria[] = [
     ],
   },
   {
-    tipo: 'beisbol-cubano', titulo: 'Béisbol cubano', icono: 'trofeo', resumen: 'Tabla de posiciones de la Serie Nacional.',
+    tipo: 'beisbol-cubano', titulo: 'Béisbol cubano', icono: 'trofeo', resumen: 'Líderes de la Serie Nacional en bateo, pitcheo y fildeo.',
     atributos: {},
-    opciones: [{ nombre: 'grupo', etiqueta: 'Grupo' }],
+    opciones: [{ nombre: 'categoria', etiqueta: 'Categoría', valores: lista(['bateo', 'Bateo'], ['pitcheo', 'Pitcheo'], ['fildeo', 'Fildeo']) }],
   },
   {
     tipo: 'noticias-deportes', titulo: 'Noticias deportivas', icono: 'periodico', resumen: 'Titulares por deporte, con su fuente y enlace.',

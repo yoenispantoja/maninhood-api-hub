@@ -248,25 +248,24 @@ function marcadores(datos: Dato[]): Node {
 /** Promedio como se escribe en béisbol (.667); null si la fuente no lo publica. */
 export const promedio = (valor: unknown) => (typeof valor === 'number' ? valor.toFixed(3).replace(/^0/, '') : '');
 
+/** Líderes: lugar, jugador con su equipo y el valor (promedios con tres decimales, conteos tal cual). */
 function beisbolCubano(datos: Dato[]): Node {
-  return caja(
-    'cuerpo',
-    ...agrupar(datos, (d) => texto(d['grupo'])).map(([grupo, equipos]) => {
-      const lista = nodo('ol', undefined, 'tabla');
-      for (const d of equipos) {
-        const fila = nodo('li');
-        fila.append(
-          nodo('span', texto(d['posicion']), 'secundario'),
-          nodo('span', texto(d['equipoNombre']) || texto(d['equipo'])),
-          nodo('span', [texto(d['jg']), texto(d['jp'])].every(Boolean) ? `${texto(d['jg'])}-${texto(d['jp'])}` : '', 'valor'),
-          nodo('span', promedio(d['pro']), 'secundario'),
-          nodo('span', texto(d['dif']), 'secundario extra'),
-        );
-        lista.append(fila);
-      }
-      return caja('grupo', nodo('p', grupo, 'rotulo'), lista);
-    }),
-  );
+  const lista = nodo('ol', undefined, 'tabla');
+  for (const d of datos) {
+    const fila = nodo('li');
+    fila.append(
+      nodo('span', texto(d['lugar']), 'secundario'),
+      nodo('span', texto(d['nombre'])),
+      nodo('span', texto(d['equipo']), 'secundario'),
+      nodo('span', valorLider(d['valor']), 'valor'),
+    );
+    lista.append(fila);
+  }
+  return caja('cuerpo', lista);
+}
+
+function valorLider(v: unknown): string {
+  return typeof v === 'number' && !Number.isInteger(v) ? promedio(v) : texto(v);
 }
 
 const RENDER: Partial<Record<TipoWidget, (datos: Dato[], ahora: number) => Node>> = {

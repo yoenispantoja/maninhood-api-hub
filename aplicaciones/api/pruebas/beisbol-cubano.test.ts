@@ -195,8 +195,7 @@ describe('GET /v1/beisbol-cubano', () => {
     for (const [parte, datos] of [['posiciones', POSICIONES], ['bateo', BATEO], ['pitcheo', PITCHEO]] as const) expect((await enviar(parte, envio(datos))).status).toBe(200);
   };
 
-  it('nace en pruebas: 404 en público; sin datos publicados, 503', async () => {
-    expect((await get('')).status).toBe(404);
+  it('publicado desde 0057; sin datos publicados, 503', async () => {
     await activarServicio('beisbol-cubano');
     expect((await get('')).status).toBe(503);
     expect((await get('/jugadores')).status).toBe(503);

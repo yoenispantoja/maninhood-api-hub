@@ -58,10 +58,10 @@ const PIEZAS: Record<TipoWidget, (datos: Dato[], ahora: number) => Pieza[]> = {
     }),
   'beisbol-cubano': (datos) =>
     datos.map((d) => [
-      nodo('span', `${texto(d['grupo'])} ${texto(d['posicion'])}.`, 'secundario'),
-      texto(d['equipoNombre']) || texto(d['equipo']),
-      valor([texto(d['jg']), texto(d['jp'])].every(Boolean) ? `${texto(d['jg'])}-${texto(d['jp'])}` : ''),
-      nodo('span', promedio(d['pro']), 'secundario'),
+      nodo('span', `${texto(d['lugar'])}.`, 'secundario'),
+      texto(d['nombre']),
+      nodo('span', texto(d['equipo']), 'secundario'),
+      valor(typeof d['valor'] === 'number' && !Number.isInteger(d['valor']) ? promedio(d['valor']) : texto(d['valor'])),
     ]),
 };
 

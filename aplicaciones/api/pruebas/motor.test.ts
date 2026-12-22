@@ -167,7 +167,7 @@ describe('ciclo de vida desde la administración', () => {
     expect(porId['frases']).toBeUndefined(); // oculto
 
     const doc = await (await pedir('/openapi.json', { aplicacion: app })).json<{ paths: Record<string, unknown> }>();
-    expect(Object.keys(doc.paths).sort()).toEqual(['/estado', '/v1/ciudades', '/v1/codigos-postales', '/v1/efemerides', '/v1/hora', '/v1/hora/zonas', '/v1/horoscopo', '/v1/marcadores', '/v1/noticias-deportes', '/v1/paises']);
+    expect(Object.keys(doc.paths).sort()).toEqual(['/estado', '/v1/beisbol-cubano', '/v1/beisbol-cubano/jugadores', '/v1/beisbol-cubano/lideres', '/v1/ciudades', '/v1/codigos-postales', '/v1/efemerides', '/v1/hora', '/v1/hora/zonas', '/v1/horoscopo', '/v1/marcadores', '/v1/noticias-deportes', '/v1/paises']);
     expect(await env.DATOS_KV.get(CLAVE_MANIFIESTO)).not.toBeNull();
   });
 });

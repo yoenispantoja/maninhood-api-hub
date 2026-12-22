@@ -262,7 +262,7 @@ describe('widgets de cada servicio', () => {
   ])('%s %o pide solo parámetros permitidos', async (tipo, atributos, esperado) => {
     vi.setSystemTime(new Date(2026, 11, 21, 12));
     const { url, parametros } = await pintado({ tipo, ...atributos }, []);
-    expect(url.pathname).toBe(`/v1/${tipo}`);
+    expect(url.pathname).toBe(tipo === 'beisbol-cubano' ? '/v1/beisbol-cubano/lideres' : `/v1/${tipo}`);
     expect(parametros).toEqual(esperado);
   });
 
@@ -369,19 +369,19 @@ describe('widgets deportivos', () => {
     ['marcadores', {}, { cantidad: '8' }],
     ['marcadores', { deporte: 'beisbol', competicion: 'mlb', estado: 'en_juego', cantidad: '3' }, { deporte: 'beisbol', competicion: 'mlb', estado: 'en_juego', cantidad: '3' }],
     ['marcadores', { deporte: 'ajedrez', competicion: '../x', cantidad: '99' }, { cantidad: '8' }],
-    ['beisbol-cubano', { grupo: 'A', equipo: 'IND' }, { grupo: 'A', equipo: 'IND' }],
-    ['beisbol-cubano', { grupo: '<b>', equipo: 'XXX', cantidad: '5' }, {}],
+    ['beisbol-cubano', { categoria: 'pitcheo', estadistica: 'so', equipo: 'IND' }, { categoria: 'pitcheo', estadistica: 'so', equipo: 'IND', cantidad: '5' }],
+    ['beisbol-cubano', { categoria: '<b>', equipo: 'XXX', cantidad: '5' }, { cantidad: '5' }],
     ['noticias-deportes', { deporte: 'boxeo' }, { deporte: 'boxeo', cantidad: '5' }],
     ['noticias-deportes', { deporte: 'curling', fuente: '"x' }, { cantidad: '5' }],
   ])('%s %o pide solo parámetros permitidos', async (tipo, atributos, esperado) => {
     const { url, parametros } = await pintado({ tipo, ...atributos }, []);
-    expect(url.pathname).toBe(`/v1/${tipo}`);
+    expect(url.pathname).toBe(tipo === 'beisbol-cubano' ? '/v1/beisbol-cubano/lideres' : `/v1/${tipo}`);
     expect(parametros).toEqual(esperado);
   });
 
   const casos: [string, unknown[], string[]][] = [
     ['marcadores', [partido({ estado: 'en_juego', local: { nombre: MALO } }), partido({ competicion: 'nba', estado: 'programado', marcador: null })], ['Bundesliga', 'NBA', '2 – 1', 'En juego', 'vs']],
-    ['beisbol-cubano', [{ grupo: 'Grupo A', posicion: 1, equipo: 'IND', equipoNombre: MALO, jg: 10, jp: 5, pro: 0.667, dif: '-' }], ['Grupo A', '10-5', '.667']],
+    ['beisbol-cubano', [{ lugar: 1, nombre: MALO, equipo: 'GRA', valor: 0.438 }, { lugar: 2, nombre: 'Otro', equipo: 'SCU', valor: 12 }], ['GRA', '.438', '12']],
     ['noticias-deportes', [titularFicticio], ['Béisbol', 'Fuente Ficticia']],
   ];
 

@@ -90,6 +90,1434 @@
         }
       }
     },
+    "/v1/beisbol-cubano": {
+      "get": {
+        "operationId": "obtenerBeisbolCubano",
+        "x-estado": "disponible",
+        "summary": "Béisbol cubano",
+        "description": "Posiciones y estadísticas de la Serie Nacional de Béisbol: tabla por grupo, líderes por estadística y bateo, pitcheo y fildeo por jugador. Los datos proceden de la web de la Federación Cubana de Béisbol, extraída por ZonaDeStrike; solo nombre, equipo, posición y estadísticas. Un dato no publicado es null, nunca 0.",
+        "tags": [
+          "Entretenimiento"
+        ],
+        "security": [
+          {
+            "claveApi": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "grupo",
+            "in": "query",
+            "required": false,
+            "description": "Grupo de la tabla (por ejemplo «A» o «Grupo B»); sin acentos ni mayúsculas.",
+            "schema": {
+              "example": "A",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20
+            }
+          },
+          {
+            "name": "equipo",
+            "in": "query",
+            "required": false,
+            "description": "Código de equipo (PRI, ART, IND, MAY, MTZ, IJV, CFG, VCL, SSP, CAV, CMG, LTU, HOL, GRA, SCU, GTM).",
+            "schema": {
+              "example": "IND",
+              "type": "string",
+              "enum": [
+                "PRI",
+                "ART",
+                "IND",
+                "MAY",
+                "MTZ",
+                "IJV",
+                "CFG",
+                "VCL",
+                "SSP",
+                "CAV",
+                "CMG",
+                "LTU",
+                "HOL",
+                "GRA",
+                "SCU",
+                "GTM"
+              ]
+            }
+          },
+          {
+            "name": "campos",
+            "in": "query",
+            "required": false,
+            "description": "Campos a devolver: grupo, posicion, equipo, equipoNombre, jg, jp, jj, pro, ultimos10, racha, dif.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Datos y metadatos de fuente y frescura.",
+            "headers": {
+              "X-Cuota-Limite": {
+                "description": "Unidades diarias de la aplicación.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Cuota-Restante": {
+                "description": "Unidades restantes hoy (UTC).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Cuota-Reinicio": {
+                "description": "Momento del reinicio (segundos Unix, UTC).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Id-Peticion": {
+                "description": "Identificador para soporte.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Versión de la respuesta para peticiones condicionales.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exito": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "datos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "grupo": {
+                            "type": "string"
+                          },
+                          "posicion": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "equipo": {
+                            "type": "string"
+                          },
+                          "equipoNombre": {
+                            "type": "string"
+                          },
+                          "jg": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "jp": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "jj": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "pro": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "ultimos10": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "jg": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "jp": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "jg",
+                                  "jp"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "racha": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "dif": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "equipo"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "metadatos": {
+                      "type": "object",
+                      "properties": {
+                        "servicio": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string",
+                          "const": "1"
+                        },
+                        "fuentes": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "nombre": {
+                                "type": "string"
+                              },
+                              "enlace": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "atribucion": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "nombre",
+                              "enlace",
+                              "atribucion"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "fechaActualizacion": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "fechaCaducidad": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "desactualizado": {
+                          "type": "boolean"
+                        },
+                        "versionDatos": {
+                          "type": "string"
+                        },
+                        "advertencias": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "cobertura": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "nombre": {
+                                "type": "string"
+                              },
+                              "estado": {
+                                "type": "string",
+                                "enum": [
+                                  "al_dia",
+                                  "desactualizada",
+                                  "sin_datos"
+                                ]
+                              },
+                              "actualizadoEn": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "fuente": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "nombre",
+                              "estado",
+                              "actualizadoEn",
+                              "fuente"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "paginacion": {
+                          "type": "object",
+                          "properties": {
+                            "pagina": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "cantidad": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "hayMas": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "pagina",
+                            "cantidad",
+                            "hayMas"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "servicio",
+                        "version",
+                        "fuentes",
+                        "fechaActualizacion",
+                        "fechaCaducidad",
+                        "desactualizado",
+                        "versionDatos"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "exito",
+                    "datos",
+                    "metadatos"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Sin cambios respecto al ETag enviado. Consume cuota.",
+            "headers": {
+              "X-Cuota-Limite": {
+                "description": "Unidades diarias de la aplicación.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Cuota-Restante": {
+                "description": "Unidades restantes hoy (UTC).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Cuota-Reinicio": {
+                "description": "Momento del reinicio (segundos Unix, UTC).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Id-Peticion": {
+                "description": "Identificador para soporte.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Versión de la respuesta para peticiones condicionales.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro desconocido, repetido o con formato no válido. Códigos: PARAMETRO_NO_VALIDO, CONSULTA_EXCESIVA.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clave ausente, inválida, revocada o caducada. Códigos: CLAVE_NO_VALIDA.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La clave no tiene permiso para este servicio u origen. Códigos: SERVICIO_NO_AUTORIZADO, ORIGEN_NO_AUTORIZADO.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Límite alcanzado; ver Retry-After. Códigos: LIMITE_TEMPORAL, CUOTA_AGOTADA, LIMITE_GLOBAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Datos o control no disponibles. Nunca se sirven datos sin control de cuota. Códigos: DATOS_NO_DISPONIBLES, SERVICIO_SUSPENDIDO, CONTROL_NO_DISPONIBLE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/beisbol-cubano/lideres": {
+      "get": {
+        "operationId": "obtenerBeisbolCubanoLideres",
+        "x-estado": "disponible",
+        "summary": "Líderes de la temporada por estadística",
+        "description": "Líderes de la temporada por estadística de «Béisbol cubano». Comparte clave, cuota y ciclo de vida con /v1/beisbol-cubano.",
+        "tags": [
+          "Entretenimiento"
+        ],
+        "security": [
+          {
+            "claveApi": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "description": "Grupo de estadísticas: bateo, pitcheo o fildeo. Por defecto bateo.",
+            "schema": {
+              "default": "bateo",
+              "example": "bateo",
+              "type": "string",
+              "enum": [
+                "bateo",
+                "pitcheo",
+                "fildeo"
+              ]
+            }
+          },
+          {
+            "name": "estadistica",
+            "in": "query",
+            "required": false,
+            "description": "Estadística (debe existir en la categoría): cb, vb, c, h, ave, obp, dobles, triples, hr, tb, slu, ops, bb, bi, so, br, cr, jl, jg, jp, pro, js, outs, cp, cl, pcl, whip, h9, so9, bb9, jj, ji, po, a, e, tl, fr, dp, pb, posiciones. Por defecto: ave en bateo y fildeo, pcl en pitcheo.",
+            "schema": {
+              "example": "hr",
+              "type": "string",
+              "enum": [
+                "cb",
+                "vb",
+                "c",
+                "h",
+                "ave",
+                "obp",
+                "dobles",
+                "triples",
+                "hr",
+                "tb",
+                "slu",
+                "ops",
+                "bb",
+                "bi",
+                "so",
+                "br",
+                "cr",
+                "jl",
+                "jg",
+                "jp",
+                "pro",
+                "js",
+                "outs",
+                "cp",
+                "cl",
+                "pcl",
+                "whip",
+                "h9",
+                "so9",
+                "bb9",
+                "jj",
+                "ji",
+                "po",
+                "a",
+                "e",
+                "tl",
+                "fr",
+                "dp",
+                "pb",
+                "posiciones"
+              ]
+            }
+          },
+          {
+            "name": "equipo",
+            "in": "query",
+            "required": false,
+            "description": "Solo jugadores de este equipo.",
+            "schema": {
+              "example": "IND",
+              "type": "string",
+              "enum": [
+                "PRI",
+                "ART",
+                "IND",
+                "MAY",
+                "MTZ",
+                "IJV",
+                "CFG",
+                "VCL",
+                "SSP",
+                "CAV",
+                "CMG",
+                "LTU",
+                "HOL",
+                "GRA",
+                "SCU",
+                "GTM"
+              ]
+            }
+          },
+          {
+            "name": "calificados",
+            "in": "query",
+            "required": false,
+            "description": "Las tasas (promedios, WHIP…) exigen un mínimo de participación; con «false» se listan todos. Por defecto true. Los conteos nunca lo exigen.",
+            "schema": {
+              "example": "true",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "cantidad",
+            "in": "query",
+            "required": false,
+            "description": "Líderes a devolver (1–25, por defecto 10). Los empates comparten lugar y se incluyen todos los empatados en el último.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,3}$"
+            }
+          },
+          {
+            "name": "campos",
+            "in": "query",
+            "required": false,
+            "description": "Campos a devolver: lugar, id, nombre, equipo, posicion, valor, calificado. Siempre se incluyen id y valor.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Datos y metadatos de fuente y frescura.",
+            "headers": {
+              "X-Cuota-Limite": {
+                "description": "Unidades diarias de la aplicación.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Cuota-Restante": {
+                "description": "Unidades restantes hoy (UTC).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Cuota-Reinicio": {
+                "description": "Momento del reinicio (segundos Unix, UTC).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Id-Peticion": {
+                "description": "Identificador para soporte.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Versión de la respuesta para peticiones condicionales.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exito": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "datos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "lugar": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "equipo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "posicion": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "valor": {
+                            "type": "number"
+                          },
+                          "calificado": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "lugar",
+                          "id",
+                          "nombre",
+                          "equipo",
+                          "posicion",
+                          "valor",
+                          "calificado"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "metadatos": {
+                      "type": "object",
+                      "properties": {
+                        "servicio": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string",
+                          "const": "1"
+                        },
+                        "fuentes": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "nombre": {
+                                "type": "string"
+                              },
+                              "enlace": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "atribucion": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "nombre",
+                              "enlace",
+                              "atribucion"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "fechaActualizacion": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "fechaCaducidad": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "desactualizado": {
+                          "type": "boolean"
+                        },
+                        "versionDatos": {
+                          "type": "string"
+                        },
+                        "advertencias": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "cobertura": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "nombre": {
+                                "type": "string"
+                              },
+                              "estado": {
+                                "type": "string",
+                                "enum": [
+                                  "al_dia",
+                                  "desactualizada",
+                                  "sin_datos"
+                                ]
+                              },
+                              "actualizadoEn": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "fuente": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "nombre",
+                              "estado",
+                              "actualizadoEn",
+                              "fuente"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "paginacion": {
+                          "type": "object",
+                          "properties": {
+                            "pagina": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "cantidad": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "hayMas": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "pagina",
+                            "cantidad",
+                            "hayMas"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "servicio",
+                        "version",
+                        "fuentes",
+                        "fechaActualizacion",
+                        "fechaCaducidad",
+                        "desactualizado",
+                        "versionDatos"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "exito",
+                    "datos",
+                    "metadatos"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Sin cambios respecto al ETag enviado. Consume cuota.",
+            "headers": {
+              "X-Cuota-Limite": {
+                "description": "Unidades diarias de la aplicación.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Cuota-Restante": {
+                "description": "Unidades restantes hoy (UTC).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Cuota-Reinicio": {
+                "description": "Momento del reinicio (segundos Unix, UTC).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Id-Peticion": {
+                "description": "Identificador para soporte.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Versión de la respuesta para peticiones condicionales.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro desconocido, repetido o con formato no válido. Códigos: PARAMETRO_NO_VALIDO, CONSULTA_EXCESIVA.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clave ausente, inválida, revocada o caducada. Códigos: CLAVE_NO_VALIDA.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La clave no tiene permiso para este servicio u origen. Códigos: SERVICIO_NO_AUTORIZADO, ORIGEN_NO_AUTORIZADO.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Límite alcanzado; ver Retry-After. Códigos: LIMITE_TEMPORAL, CUOTA_AGOTADA, LIMITE_GLOBAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Datos o control no disponibles. Nunca se sirven datos sin control de cuota. Códigos: DATOS_NO_DISPONIBLES, SERVICIO_SUSPENDIDO, CONTROL_NO_DISPONIBLE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/beisbol-cubano/jugadores": {
+      "get": {
+        "operationId": "obtenerBeisbolCubanoJugadores",
+        "x-estado": "disponible",
+        "summary": "Estadísticas de bateo, pitcheo y fildeo por jugador",
+        "description": "Estadísticas de bateo, pitcheo y fildeo por jugador de «Béisbol cubano». Comparte clave, cuota y ciclo de vida con /v1/beisbol-cubano.",
+        "tags": [
+          "Entretenimiento"
+        ],
+        "security": [
+          {
+            "claveApi": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "grupo",
+            "in": "query",
+            "required": false,
+            "description": "Grupo de estadísticas: bateo, pitcheo o fildeo. Por defecto bateo.",
+            "schema": {
+              "default": "bateo",
+              "example": "pitcheo",
+              "type": "string",
+              "enum": [
+                "bateo",
+                "pitcheo",
+                "fildeo"
+              ]
+            }
+          },
+          {
+            "name": "equipo",
+            "in": "query",
+            "required": false,
+            "description": "Código de equipo.",
+            "schema": {
+              "example": "VCL",
+              "type": "string",
+              "enum": [
+                "PRI",
+                "ART",
+                "IND",
+                "MAY",
+                "MTZ",
+                "IJV",
+                "CFG",
+                "VCL",
+                "SSP",
+                "CAV",
+                "CMG",
+                "LTU",
+                "HOL",
+                "GRA",
+                "SCU",
+                "GTM"
+              ]
+            }
+          },
+          {
+            "name": "posicion",
+            "in": "query",
+            "required": false,
+            "description": "Posición en el roster: P, C, IF u OF.",
+            "schema": {
+              "example": "P",
+              "type": "string",
+              "enum": [
+                "P",
+                "C",
+                "IF",
+                "OF"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Texto contenido en el nombre (sin acentos ni mayúsculas).",
+            "schema": {
+              "example": "pereda",
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 40
+            }
+          },
+          {
+            "name": "orden",
+            "in": "query",
+            "required": false,
+            "description": "Estadística por la que ordenar (debe existir en el grupo); sin ella, por nombre.",
+            "schema": {
+              "example": "hr",
+              "type": "string",
+              "enum": [
+                "cb",
+                "vb",
+                "c",
+                "h",
+                "ave",
+                "obp",
+                "dobles",
+                "triples",
+                "hr",
+                "tb",
+                "slu",
+                "ops",
+                "bb",
+                "bi",
+                "so",
+                "br",
+                "cr",
+                "jl",
+                "jg",
+                "jp",
+                "pro",
+                "js",
+                "outs",
+                "cp",
+                "cl",
+                "pcl",
+                "whip",
+                "h9",
+                "so9",
+                "bb9",
+                "jj",
+                "ji",
+                "po",
+                "a",
+                "e",
+                "tl",
+                "fr",
+                "dp",
+                "pb",
+                "posiciones"
+              ]
+            }
+          },
+          {
+            "name": "sentido",
+            "in": "query",
+            "required": false,
+            "description": "Sentido del orden. Por defecto desc con `orden` y asc por nombre.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "cantidad",
+            "in": "query",
+            "required": false,
+            "description": "Elementos por página (1–50, por defecto 20).",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,3}$"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "description": "Página (1–10).",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,3}$"
+            }
+          },
+          {
+            "name": "campos",
+            "in": "query",
+            "required": false,
+            "description": "Campos a devolver: id, nombre, equipo, equipoNombre, posicion, grupo, estadisticas. Siempre se incluye id.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Datos y metadatos de fuente y frescura.",
+            "headers": {
+              "X-Cuota-Limite": {
+                "description": "Unidades diarias de la aplicación.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Cuota-Restante": {
+                "description": "Unidades restantes hoy (UTC).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Cuota-Reinicio": {
+                "description": "Momento del reinicio (segundos Unix, UTC).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Id-Peticion": {
+                "description": "Identificador para soporte.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Versión de la respuesta para peticiones condicionales.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "exito": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "datos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "equipo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "equipoNombre": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "posicion": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "grupo": {
+                            "type": "string",
+                            "enum": [
+                              "bateo",
+                              "pitcheo",
+                              "fildeo"
+                            ]
+                          },
+                          "estadisticas": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": [
+                                "number",
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "metadatos": {
+                      "type": "object",
+                      "properties": {
+                        "servicio": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string",
+                          "const": "1"
+                        },
+                        "fuentes": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "nombre": {
+                                "type": "string"
+                              },
+                              "enlace": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "atribucion": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "nombre",
+                              "enlace",
+                              "atribucion"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "fechaActualizacion": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "fechaCaducidad": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "desactualizado": {
+                          "type": "boolean"
+                        },
+                        "versionDatos": {
+                          "type": "string"
+                        },
+                        "advertencias": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "cobertura": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "nombre": {
+                                "type": "string"
+                              },
+                              "estado": {
+                                "type": "string",
+                                "enum": [
+                                  "al_dia",
+                                  "desactualizada",
+                                  "sin_datos"
+                                ]
+                              },
+                              "actualizadoEn": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "fuente": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "nombre",
+                              "estado",
+                              "actualizadoEn",
+                              "fuente"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "paginacion": {
+                          "type": "object",
+                          "properties": {
+                            "pagina": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "cantidad": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "hayMas": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "pagina",
+                            "cantidad",
+                            "hayMas"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "servicio",
+                        "version",
+                        "fuentes",
+                        "fechaActualizacion",
+                        "fechaCaducidad",
+                        "desactualizado",
+                        "versionDatos"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "exito",
+                    "datos",
+                    "metadatos"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Sin cambios respecto al ETag enviado. Consume cuota.",
+            "headers": {
+              "X-Cuota-Limite": {
+                "description": "Unidades diarias de la aplicación.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Cuota-Restante": {
+                "description": "Unidades restantes hoy (UTC).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Cuota-Reinicio": {
+                "description": "Momento del reinicio (segundos Unix, UTC).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "X-Id-Peticion": {
+                "description": "Identificador para soporte.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "Versión de la respuesta para peticiones condicionales.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetro desconocido, repetido o con formato no válido. Códigos: PARAMETRO_NO_VALIDO, CONSULTA_EXCESIVA.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clave ausente, inválida, revocada o caducada. Códigos: CLAVE_NO_VALIDA.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La clave no tiene permiso para este servicio u origen. Códigos: SERVICIO_NO_AUTORIZADO, ORIGEN_NO_AUTORIZADO.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Límite alcanzado; ver Retry-After. Códigos: LIMITE_TEMPORAL, CUOTA_AGOTADA, LIMITE_GLOBAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Datos o control no disponibles. Nunca se sirven datos sin control de cuota. Códigos: DATOS_NO_DISPONIBLES, SERVICIO_SUSPENDIDO, CONTROL_NO_DISPONIBLE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/ciudades": {
       "get": {
         "operationId": "obtenerCiudades",
