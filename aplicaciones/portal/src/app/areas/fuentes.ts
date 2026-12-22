@@ -27,6 +27,7 @@ const GEONAMES = 'https://www.geonames.org/';
     <div class="contenedor grid gap-5 py-12 md:grid-cols-2">
       @for (s of publicados; track s.id) {
         <section class="tarjeta scroll-mt-24" [id]="s.id" [attr.aria-labelledby]="'fuente-' + s.id">
+          @for (a of s.anclas ?? []; track a) { <span class="block scroll-mt-24" [id]="a"></span> }
           <h2 [id]="'fuente-' + s.id" class="text-lg font-semibold">{{ s.titulo }}</h2>
           <ul class="mt-3 grid gap-3">
             @for (f of s.fuentes; track f.nombre) {
@@ -43,7 +44,7 @@ const GEONAMES = 'https://www.geonames.org/';
   `,
 })
 export class Fuentes {
-  private readonly servicios: { id: string; titulo: string; fuentes: Fuente[]; nota?: string; enPruebas?: boolean }[] = [
+  private readonly servicios: { id: string; titulo: string; fuentes: Fuente[]; nota?: string; enPruebas?: boolean; anclas?: string[] }[] = [
     {
       id: 'divisas',
       titulo: 'Tipos de cambio',
@@ -98,6 +99,7 @@ export class Fuentes {
     {
       id: 'paises',
       titulo: 'Países, ciudades y códigos postales',
+      anclas: ['ciudades', 'codigos-postales'],
       fuentes: [
         { nombre: 'GeoNames', enlace: GEONAMES, aporta: 'datos de países, ciudades y códigos postales', licencia: CC_BY },
         { nombre: 'Unicode CLDR', enlace: 'https://cldr.unicode.org/', aporta: 'nombres en español', licencia: { nombre: 'Licencia Unicode v3', enlace: 'https://www.unicode.org/license.txt' } },

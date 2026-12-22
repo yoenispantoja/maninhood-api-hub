@@ -7,26 +7,11 @@
 declare const URL_API: string;
 export const urlApi = (): string => URL_API;
 
-export type TipoWidget = 'hora' | 'divisas' | 'efemerides';
+import { tipos, type TipoWidget } from './tipos.js';
+
+export { tipos, type TipoWidget };
 export type Tema = 'claro' | 'oscuro' | 'automatico';
 export type Distribucion = 'tarjeta' | 'compacto' | 'cintillo';
-
-interface DefinicionTipo {
-  ruta: string;
-  titulo: string;
-  /** Filtros permitidos como atributos, con su validación. */
-  filtros: Record<string, RegExp>;
-  /** Intervalo por defecto y mínimo entre consultas (segundos). */
-  intervaloPorDefecto: number;
-  intervaloMinimo: number;
-}
-
-export const tipos: Record<TipoWidget, DefinicionTipo> = {
-  // La hora se calcula en local tras una consulta; solo se resincroniza por cambios de horario.
-  hora: { ruta: '/v1/hora', titulo: 'Hora mundial', filtros: { zonas: /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}(,[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}){0,49}$/, ciudad: /^[\p{L}\p{M}0-9 .'-]{2,60}$/u, pais: /^[A-Za-z]{2}$/ }, intervaloPorDefecto: 3600, intervaloMinimo: 3600 },
-  divisas: { ruta: '/v1/divisas', titulo: 'Tipos de cambio', filtros: { base: /^[A-Za-z]{3}$/, mercado: /^(oficial-cuba|informal-cuba)$/ }, intervaloPorDefecto: 3600, intervaloMinimo: 3600 },
-  efemerides: { ruta: '/v1/efemerides', titulo: 'Efemérides', filtros: { dia: /^([1-9]|[12]\d|3[01])$/, mes: /^([1-9]|1[0-2])$/, categoria: /^(historia|ciencia|cultura|deporte)$/, 'tipo-efemeride': /^(destacadas|acontecimientos|nacimientos|fallecimientos|cuba)$/, cantidad: /^([1-9]|10)$/ }, intervaloPorDefecto: 86_400, intervaloMinimo: 86_400 },
-};
 
 export interface Configuracion {
   tipo: TipoWidget;
@@ -73,21 +58,17 @@ export function leerConfiguracion(elemento: Element): Configuracion {
   const ancho = atributo('ancho');
   const segundos = Number(atributo('actualizacion'));
 
-  let filtros: Record<string, string> = {};
+  const filtros: Record<string, string> = {};
   for (const [nombre, patron] of Object.entries(definicion.filtros)) {
     const valor = atributo(nombre);
-    if (valor !== null && patron.test(valor)) filtros[nombre] = valor;
+    if (valor !== null && patron.test(valor)) filtros[definicion.parametros?.[nombre] ?? nombre] = valor;
   }
-  // Las efemérides necesitan día y mes: sin ellos se muestran las de hoy (fecha del navegador).
+  for (const [nombre, valor] of Object.entries(definicion.porDefecto?.(distribucion ?? 'tarjeta') ?? {})) filtros[nombre] ??= valor;
+  // Las efemérides necesitan día y mes: sin ambos se muestran las de hoy (fecha del navegador).
   if (tipo === 'efemerides' && (!filtros['dia'] || !filtros['mes'])) {
     const hoy = new Date();
     filtros['dia'] = String(hoy.getDate());
     filtros['mes'] = String(hoy.getMonth() + 1);
-  }
-  if (tipo === 'efemerides') {
-    // En HTML «tipo» ya elige el widget: la lista va en «tipo-efemeride» y viaja como «tipo» a la API.
-    const { 'tipo-efemeride': lista, ...resto } = filtros;
-    filtros = { ...resto, ...(lista && { tipo: lista }), cantidad: resto['cantidad'] ?? (distribucion === 'cintillo' ? '3' : '5') };
   }
 
   return {

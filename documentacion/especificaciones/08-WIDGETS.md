@@ -30,6 +30,25 @@ No clave privada en HTML. La pública se manda X-API-Key; nunca como query strin
 - Atribución de fuente obligatoria cuando licencia lo exige; pie discreto con un único enlace «Fuentes» a `/fuentes#{tipo}` del portal, donde se acreditan todas (decisión de Yoenis, 21/12/2026: el listado completo dentro del widget lo estropeaba). No permitir ocultar atribución requerida. Texto personalizado no debe alterar significado/fuente.
 - Sin HTML libre, scripts, URLs de imágenes arbitrarias ni style injection. Render seguro y sanitizado, CSS encapsulado. Pausa de animaciones/reduced-motion; cintillo con pausa/control y estados accesibles.
 
+## Tipos publicados
+
+Todos los servicios publicados tienen widget. Cada atributo se valida contra una lista permitida; un valor no válido se ignora y se usa el valor por defecto.
+
+| tipo | Muestra | Atributos (por defecto) | Consulta mínima |
+|---|---|---|---|
+| hora | Reloj por zona | zonas, ciudad, pais | 1 h |
+| divisas | Tipos de cambio en CUP | base, mercado | 1 h |
+| efemerides | Una línea por hecho | tipo-efemeride, dia, mes, categoria, cantidad | 24 h |
+| tiempo | Icono, máxima, mínima y lluvia | ciudad-id (la-habana-cu), dias (2), unidades | 1 h |
+| noticias | Titulares con medio y antigüedad | categoria, fuente, cantidad (5) | 1 h |
+| apagones | Afectación, disponibilidad, demanda y red | ninguno | 1 h |
+| horoscopo | Signo del día, con aviso de entretenimiento | signo (el de temporada) | 6 h |
+| paises | Ficha de un país | codigo (CU) | 24 h |
+| ciudades | Ciudades más pobladas de un país | pais (CU), cantidad (5) | 24 h |
+| codigos-postales | Lugar y región de un código | pais (ES), codigo (28004) | 24 h |
+
+`ciudad-id` viaja como `ciudadId` a la API. Los servicios ocultos (marcadores, béisbol cubano, noticias de deportes) aún no tienen widget.
+
 ## Configurador
 
 Seleccionar tipo → asignar clave pública de app/autorización de dominio → filtros → estilo (vista previa con fixtures si anónimo, datos reales únicamente con clave) → generar snippet → copiar. Validar HTML escapando valores; mostrar versión, cobertura, política de refresco y límites. No emitir una clave real para visitantes anónimos. Ofrecer tamaño compacto, oscuro/claro, colores adaptables y previsualización desktop/móvil. En beta soportar solo servicios activos con documentación.

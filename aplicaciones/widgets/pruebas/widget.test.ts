@@ -225,3 +225,67 @@ describe('<mh-hub-widget>', () => {
     expect(texto(el)).toContain('no disponibles');
   });
 });
+
+const sobre = (datos: unknown[]) =>
+  respuestaJson({ datos, metadatos: { fuentes: [], fechaActualizacion: '', fechaCaducidad: new Date(Date.now() + 1e6).toISOString(), desactualizado: false } });
+
+async function pintado(atributos: Record<string, string>, datos: unknown[]) {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => sobre(datos));
+  const el = montar({ 'clave-publica': CLAVE, ...atributos });
+  mostrarTodos();
+  await vi.advanceTimersByTimeAsync(10);
+  const url = new URL(String(fetch.mock.calls[0]?.[0]));
+  return { el, url, parametros: Object.fromEntries(url.searchParams) };
+}
+
+const MALO = '<img src=x onerror="alert(1)">';
+
+describe('widgets de cada servicio', () => {
+  it.each<[string, Record<string, string>, Record<string, string>]>([
+    ['tiempo', {}, { ciudadId: 'la-habana-cu', dias: '2' }],
+    ['tiempo', { 'ciudad-id': 'madrid-es', dias: '1', unidades: 'imperiales' }, { ciudadId: 'madrid-es', dias: '1', unidades: 'imperiales' }],
+    ['tiempo', { 'ciudad-id': '../x', dias: '9' }, { ciudadId: 'la-habana-cu', dias: '2' }],
+    ['noticias', {}, { cantidad: '5' }],
+    ['noticias', { categoria: 'deportes', cantidad: '8', distribucion: 'cintillo' }, { categoria: 'deportes', cantidad: '8' }],
+    ['noticias', { categoria: 'inventada', cantidad: '900' }, { cantidad: '5' }],
+    ['apagones', { fecha: 'x' }, {}],
+    ['horoscopo', { signo: 'leo' }, { signo: 'leo' }],
+    ['horoscopo', { signo: 'gato' }, { signo: 'sagitario' }],
+    ['paises', {}, { codigo: 'CU' }],
+    ['paises', { codigo: 'es' }, { codigo: 'es' }],
+    ['paises', { codigo: 'ESP' }, { codigo: 'CU' }],
+    ['ciudades', {}, { pais: 'CU', cantidad: '5' }],
+    ['ciudades', { pais: 'ES', cantidad: '3' }, { pais: 'ES', cantidad: '3' }],
+    ['codigos-postales', {}, { pais: 'ES', codigo: '28004', cantidad: '5' }],
+    ['codigos-postales', { pais: 'US', codigo: '33101' }, { pais: 'US', codigo: '33101', cantidad: '5' }],
+    ['codigos-postales', { pais: 'CU', codigo: '?q=1' }, { pais: 'ES', codigo: '28004', cantidad: '5' }],
+  ])('%s %o pide solo parámetros permitidos', async (tipo, atributos, esperado) => {
+    vi.setSystemTime(new Date(2026, 11, 21, 12));
+    const { url, parametros } = await pintado({ tipo, ...atributos }, []);
+    expect(url.pathname).toBe(`/v1/${tipo}`);
+    expect(parametros).toEqual(esperado);
+  });
+
+  it.each<[string, unknown[], string[]]>([
+    ['tiempo', [{ ciudadId: 'la-habana-cu', ciudad: MALO, pais: 'Cuba', dia: 1, minima: 18, maxima: 27, lluvia: 0.9, simbolo: 'lightrain', descripcion: 'Lluvia por momentos', unidades: 'metricas' }], ['18°', '27°', '0,9 mm', 'Lluvia por momentos']],
+    ['noticias', [{ id: 'a', titulo: MALO, enlace: 'javascript:alert(1)', fuente: { nombre: 'Fuente Ficticia' }, fechaPublicacion: '2026-12-21T10:00:00Z' }], ['Fuente Ficticia']],
+    ['apagones', [{ parte: { fecha: '2026-12-19', disponibilidadMw: 1045, demandaMw: 2750, afectacionPrevistaMw: 1735 }, red: { estado: 'interconectado' }, centrales: [{ central: MALO, unidad: 1 }] }], ['1735 MW', '1045 MW', '2750 MW', 'interconectada', '1 unidad', '19/12/2026']],
+    ['horoscopo', [{ signo: 'leo', nombre: 'Leo', simbolo: '♌', texto: MALO, animo: 'Ligereza' }], ['Leo', 'Ligereza', 'no es una predicción']],
+    ['paises', [{ codigo: 'CU', nombre: MALO, capital: 'La Habana', poblacion: 10937203, moneda: 'CUP', prefijoTelefonico: '+53' }], ['La Habana', '10.937.203', 'CUP', '+53']],
+    ['ciudades', [{ id: 1, nombre: MALO, region: 'La Habana', poblacion: 2163824, esCapital: true }], ['2.163.824', 'Capital']],
+    ['codigos-postales', [{ codigo: '28004', lugar: MALO, region: 'Madrid', subregion: 'Madrid' }], ['28004', 'Madrid']],
+  ])('T17 %s muestra los datos como texto, sin HTML ni enlaces inseguros', async (tipo, datos, esperados) => {
+    const { el } = await pintado({ tipo }, datos);
+    expect(el.shadowRoot?.querySelector('img')).toBeNull();
+    expect(el.shadowRoot?.querySelector('a[href^="javascript"]')).toBeNull();
+    // Apagones no muestra nombres: solo cifras y estados.
+    if (tipo !== 'apagones') expect(texto(el)).toContain('<img src=x');
+    for (const t of esperados) expect(texto(el)).toContain(t);
+    expect(el.shadowRoot?.querySelector('footer a')?.getAttribute('href')).toBe(`https://maninhood-api-hub.pages.dev/fuentes#${tipo}`);
+  });
+
+  it('sin resultados lo dice, sin inventar nada', async () => {
+    const { el } = await pintado({ tipo: 'codigos-postales' }, []);
+    expect(texto(el)).toContain('Sin resultados');
+  });
+});

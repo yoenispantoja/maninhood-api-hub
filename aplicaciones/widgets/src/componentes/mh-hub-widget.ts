@@ -1,7 +1,8 @@
 import { consultar, type Respuesta } from '../nucleo/cliente.js';
 import { ErrorConfiguracion, leerConfiguracion, tipos, type Configuracion } from '../nucleo/configuracion.js';
 import { estilos } from './estilos.js';
-import { enlaceSeguro, listar, nodo } from './render.js';
+import { cuerpoWidget } from './render-servicios.js';
+import { enlaceSeguro, nodo } from './render.js';
 
 const PAGINA_FUENTES = 'https://maninhood-api-hub.pages.dev/fuentes';
 
@@ -154,7 +155,7 @@ export class MhHubWidget extends HTMLElement {
     const r = this.respuesta;
     if (!c || !r) return;
     const caja = this.caja();
-    caja.append(listar(c.tipo, r, Date.now()));
+    caja.append(cuerpoWidget(c.tipo, r, Date.now()));
     const pie = nodo('footer');
     // Solo se avisa de lo que cambia cómo leer el dato: que esté atrasado o que no se haya podido renovar.
     const aviso = this.avisoActual || (r.metadatos.desactualizado ? 'Datos pendientes de actualizar.' : '');
