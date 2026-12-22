@@ -70,9 +70,9 @@ beforeAll(async () => {
 });
 
 describe('/v1/marcadores', () => {
-  it('nace en pruebas: no existe para el público (404)', async () => {
-    expect((await pedir('/v1/marcadores', { clave, aplicacion: app })).status).toBe(404);
+  it('publicado desde 0055 (fuente aprobada por Yoenis el 22/12/2026)', async () => {
     await activarServicio('marcadores');
+    expect((await pedir('/v1/marcadores', { clave, aplicacion: app })).status).toBe(200);
   });
 
   it('sin parámetros: primero lo que se juega, luego lo de hoy y luego los últimos resultados; sin calendario futuro', async () => {

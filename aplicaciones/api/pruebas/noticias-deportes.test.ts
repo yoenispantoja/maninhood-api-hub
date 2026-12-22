@@ -55,9 +55,8 @@ beforeAll(async () => {
 });
 
 describe('/v1/noticias-deportes', () => {
-  it('nace en pruebas (404); luego sin edición responde 503', async () => {
+  it('publicado desde 0055; sin edición responde 503', async () => {
     await env.DATOS_KV.delete('datos:1:noticias:deportes');
-    expect((await consultar()).status).toBe(404);
     await activarServicio('noticias-deportes');
     expect((await consultar()).status).toBe(503);
   });

@@ -167,7 +167,7 @@ describe('ciclo de vida desde la administración', () => {
     expect(porId['frases']).toBeUndefined(); // oculto
 
     const doc = await (await pedir('/openapi.json', { aplicacion: app })).json<{ paths: Record<string, unknown> }>();
-    expect(Object.keys(doc.paths).sort()).toEqual(['/estado', '/v1/ciudades', '/v1/codigos-postales', '/v1/efemerides', '/v1/hora', '/v1/hora/zonas', '/v1/horoscopo', '/v1/paises']);
+    expect(Object.keys(doc.paths).sort()).toEqual(['/estado', '/v1/ciudades', '/v1/codigos-postales', '/v1/efemerides', '/v1/hora', '/v1/hora/zonas', '/v1/horoscopo', '/v1/marcadores', '/v1/noticias-deportes', '/v1/paises']);
     expect(await env.DATOS_KV.get(CLAVE_MANIFIESTO)).not.toBeNull();
   });
 });
@@ -273,10 +273,10 @@ describe('/admin/v1: fuentes y reglas', () => {
     notasTerminos: '',
   };
 
-  it('las candidatas sembradas están pendientes salvo Asere (0021) y las tres que aprobó Yoenis el 21/12/2026 (0047)', async () => {
+  it('las candidatas sembradas están pendientes salvo Asere (0021) , las tres que aprobó Yoenis el 21/12/2026 (0047) y JIT (0055)', async () => {
     const { datos } = await (await admin('/fuentes')).json<{ datos: { id: string; estado: string }[] }>();
     expect(datos.length).toBeGreaterThan(10);
-    expect(datos.filter((f) => f.estado !== 'pendiente').map((f) => [f.id, f.estado])).toEqual([['14ymedio', 'aprobado'], ['asere', 'aprobado'], ['cibercuba', 'aprobado'], ['periodico-cubano', 'aprobado']]);
+    expect(datos.filter((f) => f.estado !== 'pendiente').map((f) => [f.id, f.estado])).toEqual([['14ymedio', 'aprobado'], ['asere', 'aprobado'], ['cibercuba', 'aprobado'], ['jit', 'aprobado'], ['periodico-cubano', 'aprobado']]);
   });
 
   it('rechaza URLs peligrosas (IP, localhost, http, puerto) al registrar', async () => {
