@@ -12,10 +12,15 @@ import { TerminalVivo } from '../compartido/terminal-vivo';
 import { cargarWidgets } from '../compartido/cargar-widgets';
 import { VistaWidget } from '../compartido/vista-widget';
 import { ServicioCatalogo } from '../catalogo';
+import { Burbuja } from '../compartido/burbuja';
+import { Carrusel, type Diapositiva } from '../compartido/carrusel';
+import { EspacioAnuncio } from '../compartido/espacio-anuncio';
+import { fichasPublicadas, type Ficha } from '../compartido/galeria';
+import { BandaPromo } from '../compartido/promo';
 
 @Component({
   selector: 'mh-inicio',
-  imports: [RouterLink, Contador, EstadoServicio, FondoRed, Foto, IlustracionHub, IlustracionPaso, Icono, Revelar, Paralaje, TerminalVivo, VistaWidget],
+  imports: [RouterLink, Contador, EstadoServicio, FondoRed, Foto, IlustracionHub, IlustracionPaso, Icono, Revelar, Paralaje, TerminalVivo, VistaWidget, Burbuja, Carrusel, EspacioAnuncio, BandaPromo],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `
     <!-- Hero: fotografía en tono verde bajo una capa oscura, red de nodos e ilustración isométrica -->
@@ -43,7 +48,15 @@ import { ServicioCatalogo } from '../catalogo';
           </div>
         </div>
         <div class="min-w-0 lg:-mr-6" [mhParalaje]="0.05">
-          <mh-ilustracion-hub class="mx-auto max-w-[620px]" />
+          <div class="relative">
+            <mh-ilustracion-hub class="mx-auto max-w-[620px]" />
+            <!-- Acentos decorativos que se mueven a distinta velocidad al hacer scroll. -->
+            @for (a of acentos; track a.icono) {
+              <span aria-hidden="true" class="absolute hidden lg:block" [class]="a.posicion" [mhParalaje]="a.factor">
+                <span class="grid size-14 place-items-center rounded-2xl border border-mh-mint/30 bg-mh-deep-raised/80 text-mh-mint shadow-xl shadow-black/30 backdrop-blur"><mh-icono [nombre]="a.icono" [tamano]="26" /></span>
+              </span>
+            }
+          </div>
         </div>
       </div>
     </section>
@@ -79,7 +92,7 @@ import { ServicioCatalogo } from '../catalogo';
       <div class="mb-10 flex flex-wrap items-end justify-between gap-4" mhRevelar>
         <div>
           <p class="sobretitulo">Catálogo</p>
-          <h2 class="mt-3 text-3xl font-bold sm:text-4xl">Qué hay hoy y qué viene</h2>
+          <h2 class="mt-3 text-3xl font-bold sm:text-4xl">Qué hay hoy y qué viene <span aria-hidden="true">👀</span></h2>
         </div>
         <a routerLink="/servicios" class="inline-flex items-center gap-1.5 text-sm font-medium">Ver catálogo completo <mh-icono nombre="diagonal" [tamano]="16" /></a>
       </div>
@@ -103,6 +116,8 @@ import { ServicioCatalogo } from '../catalogo';
         }
       </ul>
     </section>
+
+    <div class="contenedor pb-12 empty:hidden"><mh-espacio-anuncio hueco="inicio-medio" /></div>
 
     <!-- Contrato común: tarjeta en vivo + principios -->
     <section class="bg-mh-surface-muted py-20">
@@ -171,8 +186,11 @@ import { ServicioCatalogo } from '../catalogo';
             </li>
           }
         </ol>
+        <mh-burbuja class="mx-auto mt-8 max-w-2xl" icono="idea">¿Solo quieres mostrar datos en tu web? Sáltate el código: con la clave pública, el paso 4 es pegar una etiqueta.</mh-burbuja>
       </div>
     </section>
+
+    <div class="contenedor pb-20"><mh-promo tipo="widget" /></div>
 
     <!-- Widgets en vivo (datos reales de la API, con la clave pública del portal) junto a una fotografía -->
     <section class="bg-mh-surface-muted py-20">
@@ -193,31 +211,29 @@ import { ServicioCatalogo } from '../catalogo';
             </div>
             <a routerLink="/widgets" class="inline-flex items-center gap-1.5 text-sm font-medium">Ver widgets <mh-icono nombre="diagonal" [tamano]="16" /></a>
           </div>
-          <div class="grid gap-5 sm:grid-cols-2">
-            @for (w of widgets; track w.tipo; let i = $index) {
-              <div [class]="i === 2 ? 'sm:col-span-2' : ''" [mhRevelar]="i * 100">
-                <mh-vista-widget [tipo]="w.tipo" />
+          <mh-carrusel etiqueta="Widgets en vivo" [elementos]="diapositivas()">
+            <ng-template let-d>
+              <div class="flex h-full flex-col gap-4 rounded-mh-lg border border-mh-border-subtle bg-mh-surface p-5">
+                <div class="flex items-center gap-3">
+                  <span class="grid size-11 shrink-0 place-items-center rounded-full bg-mh-deep text-mh-mint"><mh-icono [nombre]="d.icono" [tamano]="22" /></span>
+                  <div class="min-w-0">
+                    <h3 class="text-lg font-semibold">{{ d.titulo }}</h3>
+                    <p class="text-sm text-mh-text-muted">{{ d.resumen }}</p>
+                  </div>
+                </div>
+                <mh-vista-widget [tipo]="d.id" />
+                <a class="boton-principal mt-auto self-start" routerLink="/widgets" [queryParams]="{ widget: d.id }">Quiero este widget <mh-icono nombre="diagonal" [tamano]="16" /></a>
               </div>
-            }
-          </div>
+            </ng-template>
+          </mh-carrusel>
         </div>
       </div>
     </section>
 
+    <div class="contenedor pt-12 empty:hidden"><mh-espacio-anuncio hueco="inicio-final" /></div>
+
     <!-- Llamada final -->
-    <section class="contenedor mt-20">
-      <div class="superficie-profunda relative isolate overflow-hidden rounded-mh-lg bg-mh-deep px-8 py-16 text-center text-white md:px-16" mhRevelar>
-        <mh-fondo-red />
-        <div class="relative mx-auto max-w-2xl">
-          <h2 class="text-3xl font-bold !text-white sm:text-4xl">Empieza a construir con <span class="!text-mh-mint">datos fiables</span></h2>
-          <p class="mt-4 text-mh-deep-muted">La beta es privada y por invitación. Mientras tanto, la documentación y la consola de pruebas ya están disponibles.</p>
-          <div class="mt-8 flex flex-wrap justify-center gap-3">
-            <a routerLink="/acceso" class="boton-menta">Obtener clave API <mh-icono nombre="diagonal" [tamano]="16" /></a>
-            <a routerLink="/consola" class="boton-contorno">Probar en la consola <mh-icono nombre="diagonal" [tamano]="16" /></a>
-          </div>
-        </div>
-      </div>
-    </section>
+    <div class="contenedor mt-20"><mh-promo tipo="clave" mhRevelar /></div>
   `,
 })
 export class Inicio {
@@ -226,7 +242,14 @@ export class Inicio {
   protected readonly iconos = iconoDeServicio;
   protected readonly pausada = signal(false);
   protected readonly tecnologias = ['TypeScript', 'Angular', 'Hono', 'Zod', 'OpenAPI 3.1', 'Web Components', 'Cloudflare Workers', 'ETag · 304', 'JSON en español'];
-  protected readonly widgets = [{ tipo: 'hora' }, { tipo: 'divisas' }, { tipo: 'efemerides' }];
+  /** Widgets publicados según el catálogo: son las diapositivas del carrusel. */
+  private readonly fichas = computed(() => fichasPublicadas(this.catalogo.entradas()));
+  protected readonly diapositivas = computed<(Diapositiva & Ficha)[]>(() => this.fichas().map((f) => ({ ...f, id: f.tipo })));
+  protected readonly acentos = [
+    { icono: 'divisas' as const, factor: -0.12, posicion: 'left-0 top-6' },
+    { icono: 'nube' as const, factor: -0.22, posicion: 'right-6 top-0' },
+    { icono: 'periodico' as const, factor: -0.08, posicion: 'bottom-2 right-0' },
+  ];
 
   protected readonly principios = [
     { icono: 'escudo' as const, titulo: 'Sin llamadas a terceros', texto: 'Tus peticiones nunca disparan consultas a proveedores: se sirven instantáneas validadas o cálculos locales.', ruta: '' },
@@ -234,13 +257,16 @@ export class Inicio {
     { icono: 'modulos' as const, titulo: 'Widgets listos para incrustar', texto: 'Componentes web nativos con clave pública restringida a tus dominios. ', ruta: '/widgets' },
   ];
 
-  /** Solo datos verificables del proyecto: nada de cifras de uso. El peso del widget es el de public/widgets/v1.js (≈4,2 KiB gzip). */
-  protected readonly cifras = computed<{ valor: number; etiqueta: string; decimales?: number; sufijo?: string }[]>(() => [
-    { valor: this.servicios().length, etiqueta: 'Servicios en el catálogo' },
-    { valor: 3, etiqueta: 'Widgets listos para incrustar' },
-    { valor: 4.2, decimales: 1, sufijo: ' KiB', etiqueta: 'Peso del script de widgets (gzip)' },
-    { valor: 0, etiqueta: 'Llamadas a terceros por petición' },
-  ]);
+  /** Solo datos verificables: salen del catálogo, nada de cifras de uso. */
+  protected readonly cifras = computed<{ valor: number; etiqueta: string; decimales?: number; sufijo?: string }[]>(() => {
+    const publicados = this.servicios().filter((s) => s.estado === 'disponible');
+    return [
+      { valor: publicados.length, etiqueta: 'Servicios publicados' },
+      { valor: this.fichas().length, etiqueta: 'Widgets listos para incrustar' },
+      { valor: new Set(publicados.map((s) => s.categoria)).size, etiqueta: 'Categorías de datos' },
+      { valor: 0, etiqueta: 'Llamadas a terceros por petición' },
+    ];
+  });
 
   protected readonly pasos = [
     { n: 1 as const, titulo: 'Registra tu app', texto: 'Solicita acceso a la beta y da de alta tu aplicación con los dominios donde vivirá.' },

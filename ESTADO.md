@@ -152,3 +152,4 @@ Pendiente de Yoenis (anterior):
 2. ~~Carpeta `assets`~~: recibida el 18/12/2026; el kit está en `recursos/marca/` y ya está aplicado al portal y a los widgets.
 3. Condiciones de uso del BCU y canal oficial del BCC (o permiso escrito) para aprobar las fuentes.
 4. Apps OAuth de Google/GitHub y proveedor de correo gratuito para el registro clásico.
+| 22/12/2026 | Portal: pulido visual | Menú de documentación con iconos agrupado por categoría (plegable en móvil), textos más claros, recuadros y bocadillos; carrusel de widgets y promos en Inicio; catálogo en tarjetas con cifras reales; huecos publicitarios apagados (`documentacion/guias/anuncios.md`, sin scripts ni cuentas). Comandos: `npm run lint`, pruebas de los cinco workspaces, `ng build -c staging`, capturas con Playwright a 1440 y 390 (360 sin desbordes) | Verificado en local; sin desplegar | Revisión del propietario; decidir si se activa publicidad (requiere CMP, `ads.txt` y aprobación) |

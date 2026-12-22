@@ -1,5 +1,8 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { EspacioAnuncio } from '../compartido/espacio-anuncio';
+import { BandaPromo } from '../compartido/promo';
+import { AJUSTES_ANUNCIOS, estadoHueco } from '../nucleo/anuncios';
+import { Router } from '@angular/router';
 import { ServicioCatalogo } from '../catalogo';
 import { CabeceraPagina } from '../compartido/cabecera-pagina';
 import { TEMAS, VISTAS, aParametros, fichasPublicadas, filtrar, leerEstado, type EstadoGaleria } from '../compartido/galeria';
@@ -12,9 +15,9 @@ import { PanelWidget } from './galeria/panel';
 /** Galería: todos los widgets publicados, vivos, con filtros guardados en la URL. */
 @Component({
   selector: 'mh-widgets',
-  imports: [RouterLink, CabeceraPagina, Icono, Mosaico, VistaWidget, CasosUso, PanelWidget],
+  imports: [CabeceraPagina, Icono, Mosaico, VistaWidget, CasosUso, PanelWidget, EspacioAnuncio, BandaPromo],
   template: `
-    <mh-cabecera-pagina sobretitulo="Componentes web" titulo="Galería de widgets">
+    <mh-cabecera-pagina sobretitulo="Componentes web" titulo="Galería de widgets" icono="modulos">
       Cada tarjeta está <strong>viva</strong>, con datos reales de la API. Elige una vista y un tema, abre la que te guste, ajústala y copia una
       sola línea en tu sitio.
     </mh-cabecera-pagina>
@@ -61,6 +64,10 @@ import { PanelWidget } from './galeria/panel';
               <mh-vista-widget [tipo]="f.tipo" [tema]="estado().tema" [distribucion]="estado().vista" />
             </article>
           </li>
+          <!-- Entre filas del mosaico; sin anuncios ni marcador no existe la pieza. -->
+          @if ($index === 5 && conAnuncios) {
+            <li mhMosaico class="col-span-full row-span-[130] min-w-0"><mh-espacio-anuncio hueco="galeria-filas" /></li>
+          }
         } @empty {
           <li class="col-span-full row-span-[200] text-mh-text-muted">
             No hay widgets que coincidan. <button type="button" class="font-semibold text-mh-link underline" (click)="cambiar({ q: '', categoria: '' })">Quitar filtros</button>
@@ -91,13 +98,7 @@ import { PanelWidget } from './galeria/panel';
 
     <mh-casos-uso />
 
-    <section class="contenedor pb-16">
-      <div class="superficie-profunda rounded-mh-lg bg-mh-deep px-6 py-12 text-center text-white">
-        <h2 class="text-3xl font-bold !text-white">Ponlos en tu sitio</h2>
-        <p class="mx-auto mt-3 max-w-xl text-mh-deep-muted">Necesitas una clave pública limitada a tus dominios. La beta es privada y por invitación.</p>
-        <a routerLink="/acceso" class="boton-menta mt-7">Obtener clave API <mh-icono nombre="diagonal" [tamano]="16" /></a>
-      </div>
-    </section>
+    <div class="contenedor py-12"><mh-promo tipo="clave" /></div>
 
     <mh-panel-widget [tipo]="abierto()" [vista]="estado().vista" [tema]="estado().tema" (cerrado)="abierto() && cambiar({ widget: null })" />
   `,
@@ -114,6 +115,7 @@ export class Widgets {
   private readonly catalogo = inject(ServicioCatalogo);
   protected readonly vistas = VISTAS;
   protected readonly temas = TEMAS;
+  protected readonly conAnuncios = estadoHueco(inject(AJUSTES_ANUNCIOS)) !== 'oculto';
   protected readonly estado = computed(() => leerEstado({ q: this.q(), categoria: this.categoria(), vista: this.vista(), tema: this.tema(), widget: this.widget() }));
   protected readonly fichas = computed(() => fichasPublicadas(this.catalogo.entradas()));
   protected readonly visibles = computed(() => filtrar(this.fichas(), this.estado().q, this.estado().categoria));

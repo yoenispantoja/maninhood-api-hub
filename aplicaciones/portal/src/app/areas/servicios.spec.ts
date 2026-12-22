@@ -12,14 +12,14 @@ describe('catálogo de servicios', () => {
     const fixture = TestBed.createComponent(Servicios);
     await fixture.whenStable();
     const html = fixture.nativeElement as HTMLElement;
-    expect(html.querySelectorAll('tbody tr').length).toBeGreaterThan(3);
+    expect(html.querySelectorAll('[data-servicio]').length).toBeGreaterThan(3);
 
     const buscador = html.querySelector<HTMLInputElement>('#buscar');
     if (!buscador) throw new Error('falta el buscador');
     buscador.value = 'divisas';
     buscador.dispatchEvent(new Event('input'));
     await fixture.whenStable();
-    const filas = html.querySelectorAll('tbody tr');
+    const filas = html.querySelectorAll('[data-servicio]');
     expect(filas).toHaveLength(1);
     expect(filas[0]?.textContent).toContain('Disponible');
   });
