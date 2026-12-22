@@ -32,6 +32,10 @@ import {
   Sparkles,
   Sun,
   Terminal,
+  TriangleAlert,
+  Lightbulb,
+  Megaphone,
+  Hourglass,
   Trophy,
   X,
   Zap,
@@ -81,6 +85,16 @@ const iconos = {
   buscar: Search,
   marcador: MapPin,
   edificio: Building2,
+  advertencia: TriangleAlert,
+  idea: Lightbulb,
+  megafono: Megaphone,
+  espera: Hourglass,
+  // Lucide no trae pelota de béisbol: contorno y dos costuras, con el mismo trazo del conjunto.
+  beisbol: [
+    ['circle', { cx: '12', cy: '12', r: '10' }],
+    ['path', { d: 'M5.5 4.5c4 4 4 11 0 15' }],
+    ['path', { d: 'M18.5 4.5c-4 4-4 11 0 15' }],
+  ],
 } satisfies Record<string, IconNode>;
 
 /**
@@ -103,6 +117,13 @@ export const iconoDeServicio: Record<string, NombreIcono> = {
   tiempo: 'nube',
   noticias: 'periodico',
   deportes: 'trofeo',
+  marcadores: 'trofeo',
+  'beisbol-cubano': 'beisbol',
+  'noticias-deportes': 'megafono',
+  apagones: 'rayo',
+  paises: 'globo',
+  ciudades: 'edificio',
+  'codigos-postales': 'marcador',
   bolita: 'dado',
   horoscopo: 'estrella',
 };

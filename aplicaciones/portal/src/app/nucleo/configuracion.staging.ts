@@ -1,3 +1,5 @@
+import type { ConfiguracionAnuncios } from './anuncios';
+
 /**
  * Sustituye a `configuracion.ts` en el build de staging (fileReplacements de
  * angular.json). Solo contiene datos públicos: el portal es estático.
@@ -11,3 +13,9 @@ export const ENTORNO: 'local' | 'staging' = 'staging';
 export const CLAVE_PUBLICA_PORTAL: string | null = 'mhhub_pub_ELYjl_d4iAp2WlsxVlY95YMrDqA-LtFl';
 export const ARCHIVO_CLAVE_LOCAL: string | null = null;
 export const AYUDA_LOCAL: { semilla: string; api: string } | null = null;
+/** Publicidad (ver documentacion/guias/anuncios.md): apagada hasta tener editor y consentimiento. */
+export const ANUNCIOS: ConfiguracionAnuncios = {
+  anunciosActivos: false,
+  idEditor: null,
+  huecos: {},
+};

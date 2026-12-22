@@ -1,3 +1,5 @@
+import type { ConfiguracionAnuncios } from './anuncios';
+
 /**
  * Configuración del build LOCAL. Staging la sustituye por `configuracion.staging.ts`
  * (fileReplacements de angular.json): todo lo que solo tiene sentido en una máquina de
@@ -14,4 +16,10 @@ export const ARCHIVO_CLAVE_LOCAL: string | null = '/clave-publica.json';
 export const AYUDA_LOCAL: { semilla: string; api: string } | null = {
   semilla: 'En local, ejecuta npm run semilla: crea y guarda la clave pública del portal de desarrollo.',
   api: 'En local, ejecuta npm run dev.',
+};
+/** Publicidad (ver documentacion/guias/anuncios.md): apagada hasta tener editor y consentimiento. */
+export const ANUNCIOS: ConfiguracionAnuncios = {
+  anunciosActivos: false,
+  idEditor: null,
+  huecos: {},
 };

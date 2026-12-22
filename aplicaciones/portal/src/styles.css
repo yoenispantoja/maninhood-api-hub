@@ -123,6 +123,13 @@
   .prosa h2 {
     @apply mt-10 mb-3 text-xl font-semibold;
   }
+  /* Título de apartado con su icono. */
+  .titulo-doc {
+    @apply flex items-center gap-2.5;
+  }
+  .titulo-doc > mh-icono {
+    @apply text-mh-primary;
+  }
 
   /* Revelado al hacer scroll (directiva mhRevelar). */
   .revelar {
