@@ -102,8 +102,8 @@ export class DocumentacionServicio {
   protected readonly contrato = inject(ServicioContrato);
   protected readonly operacion = computed(() => this.contrato.operacion(this.servicio()));
   protected readonly icono = computed(() => iconoDeServicio[this.servicio()] ?? 'modulos');
-  /** Solo para servicios publicados que tienen widget. */
-  protected readonly widget = computed(() => (this.operacion() ? widgetDe(this.servicio()) : undefined));
+  /** Solo para servicios publicados que tienen widget; un subrecurso (beisbol-cubano/lideres) muestra el de su servicio. */
+  protected readonly widget = computed(() => (this.operacion() ? (widgetDe(this.servicio()) ?? widgetDe(this.servicio().split('/')[0] ?? '')) : undefined));
   protected readonly ejemplos = computed(() => {
     const o = this.operacion();
     return o ? fragmentos(o) : [];
