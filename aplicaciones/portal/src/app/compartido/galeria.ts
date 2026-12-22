@@ -1,4 +1,4 @@
-import { tipos, type TipoWidget } from '../../../../widgets/src/nucleo/tipos';
+import { ESTADISTICAS_BEISBOL, tipos, type TipoWidget } from '../../../../widgets/src/nucleo/tipos';
 import type { EntradaCatalogo } from '../catalogo';
 import { CIUDADES_TIEMPO } from './ciudades-tiempo';
 import type { NombreIcono } from './icono';
@@ -18,6 +18,8 @@ export interface Opcion {
 }
 
 export interface WidgetGaleria {
+  /** Identificador en la galería y en la URL; coincide con `tipo` salvo en las variantes. */
+  id: string;
   tipo: TipoWidget;
   titulo: string;
   icono: NombreIcono;
@@ -35,7 +37,22 @@ const PAISES = lista(
   ['VE', 'Venezuela'], ['DO', 'República Dominicana'], ['PA', 'Panamá'], ['CL', 'Chile'], ['PE', 'Perú'],
 );
 
-export const WIDGETS: WidgetGaleria[] = [
+/** Varias tarjetas del mismo tipo: cada una fija su categoría, así nunca se combina con una estadística ajena. */
+function beisbol(id: string, titulo: string, resumen: string, categoria: keyof typeof ESTADISTICAS_BEISBOL, estadistica: string): Definicion {
+  return {
+    ...(id !== 'beisbol-cubano' && { id }),
+    tipo: 'beisbol-cubano', titulo, icono: 'beisbol', resumen,
+    atributos: { categoria, estadistica },
+    opciones: [
+      { nombre: 'estadistica', etiqueta: 'Estadística', valores: Object.entries(ESTADISTICAS_BEISBOL[categoria]) },
+      { nombre: 'cantidad', etiqueta: 'Líderes', valores: [['', '5'], ...cantidades.filter(([v]) => v !== '5')] },
+    ],
+  };
+}
+
+type Definicion = Omit<WidgetGaleria, 'id'> & { id?: string };
+
+const DEFINICIONES: Definicion[] = [
   {
     tipo: 'divisas', titulo: 'Tipos de cambio', icono: 'divisas', resumen: 'Tasas en CUP: oficiales del Banco Central e informales.',
     atributos: { base: 'USD' },
@@ -121,11 +138,12 @@ export const WIDGETS: WidgetGaleria[] = [
       { nombre: 'cantidad', etiqueta: 'Partidos', valores: [['', '8'], ...cantidades.filter(([v]) => v !== '8')] },
     ],
   },
-  {
-    tipo: 'beisbol-cubano', titulo: 'Béisbol cubano', icono: 'trofeo', resumen: 'Líderes de la Serie Nacional en bateo, pitcheo y fildeo.',
-    atributos: {},
-    opciones: [{ nombre: 'categoria', etiqueta: 'Categoría', valores: lista(['bateo', 'Bateo'], ['pitcheo', 'Pitcheo'], ['fildeo', 'Fildeo']) }],
-  },
+  beisbol('beisbol-cubano', 'Béisbol: bateo (AVE)', 'Líderes en promedio de bateo de la Serie Nacional.', 'bateo', 'ave'),
+  beisbol('beisbol-jonrones', 'Béisbol: jonrones (HR)', 'Los jonroneros de la Serie Nacional.', 'bateo', 'hr'),
+  beisbol('beisbol-impulsadas', 'Béisbol: impulsadas (CI)', 'Quién impulsa más carreras en la Serie Nacional.', 'bateo', 'bi'),
+  beisbol('beisbol-efectividad', 'Béisbol: efectividad (PCL)', 'Pitcheo: menor promedio de carreras limpias.', 'pitcheo', 'pcl'),
+  beisbol('beisbol-ponches', 'Béisbol: ponches (SO)', 'Los lanzadores que más ponchan.', 'pitcheo', 'so'),
+  beisbol('beisbol-fildeo', 'Béisbol: fildeo (A)', 'Fildeo: líderes en asistencias.', 'fildeo', 'a'),
   {
     tipo: 'noticias-deportes', titulo: 'Noticias deportivas', icono: 'periodico', resumen: 'Titulares por deporte, con su fuente y enlace.',
     atributos: {},
@@ -136,7 +154,10 @@ export const WIDGETS: WidgetGaleria[] = [
   },
 ];
 
-export const widgetDe = (tipo: string): WidgetGaleria | undefined => WIDGETS.find((w) => w.tipo === tipo);
+export const WIDGETS: WidgetGaleria[] = DEFINICIONES.map((w) => ({ ...w, id: w.id ?? w.tipo }));
+
+/** Los enlaces antiguos (`widget=<tipo>`) siguen valiendo: la tarjeta principal usa el tipo como identificador. */
+export const widgetDe = (id: string): WidgetGaleria | undefined => WIDGETS.find((w) => w.id === id);
 
 export interface Ficha extends WidgetGaleria {
   categorias: string[];
@@ -172,7 +193,7 @@ export interface EstadoGaleria {
   vista: Vista;
   tema: TemaWidget;
   /** Widget abierto en el panel. */
-  widget: TipoWidget | null;
+  widget: string | null;
 }
 
 /** La URL la puede escribir cualquiera: todo lo que no esté en la lista vuelve a su valor por defecto. */
@@ -182,7 +203,7 @@ export function leerEstado(p: Partial<Record<keyof EstadoGaleria, string | undef
     categoria: (p.categoria ?? '').slice(0, 30),
     vista: VISTAS.find((v) => v === p.vista) ?? 'tarjeta',
     tema: TEMAS.find((t) => t === p.tema) ?? 'claro',
-    widget: widgetDe(p.widget ?? '')?.tipo ?? null,
+    widget: widgetDe(p.widget ?? '')?.id ?? null,
   };
 }
 

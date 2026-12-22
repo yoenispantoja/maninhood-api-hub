@@ -51,9 +51,9 @@ import { PanelWidget } from './galeria/panel';
     <div class="contenedor py-8">
       <p class="mb-4 text-sm text-mh-text-muted" role="status">{{ visibles().length }} de {{ fichas().length }} widgets</p>
       <ul class="grid grid-flow-row-dense auto-rows-[1px] items-start gap-x-5" [class]="columnas()">
-        @for (f of visibles(); track f.tipo) {
+        @for (f of visibles(); track f.id) {
           <li mhMosaico class="row-span-[320] min-w-0">
-            <article class="group cursor-pointer rounded-mh-lg border border-mh-border-subtle bg-mh-surface-muted p-3 transition duration-300 hover:border-mh-primary hover:shadow-xl hover:shadow-mh-deep/10 motion-reduce:transition-none" (click)="pulsado($event, f.tipo)">
+            <article class="group cursor-pointer rounded-mh-lg border border-mh-border-subtle bg-mh-surface-muted p-3 transition duration-300 hover:border-mh-primary hover:shadow-xl hover:shadow-mh-deep/10 motion-reduce:transition-none" (click)="pulsado($event, f.id)">
               <div class="mb-3 flex items-center gap-3 px-1">
                 <span class="grid size-9 shrink-0 place-items-center rounded-full bg-mh-deep text-mh-mint"><mh-icono [nombre]="f.icono" [tamano]="18" /></span>
                 <h2 class="min-w-0 flex-1 text-base font-bold">{{ f.titulo }}</h2>
@@ -61,12 +61,12 @@ import { PanelWidget } from './galeria/panel';
                   Copiar <mh-icono nombre="diagonal" [tamano]="13" />
                 </button>
               </div>
-              <mh-vista-widget [tipo]="f.tipo" [tema]="estado().tema" [distribucion]="estado().vista" />
+              <mh-vista-widget [tipo]="f.tipo" [tema]="estado().tema" [distribucion]="estado().vista" [atributos]="f.atributos" />
             </article>
           </li>
-          <!-- Entre filas del mosaico; sin anuncios ni marcador no existe la pieza. -->
+          <!-- Una pieza más del mosaico (a todo el ancho partiría las columnas y dejaría huecos); sin anuncios no existe. -->
           @if ($index === 5 && conAnuncios) {
-            <li mhMosaico class="col-span-full row-span-[130] min-w-0"><mh-espacio-anuncio hueco="galeria-filas" /></li>
+            <li mhMosaico class="row-span-[130] min-w-0"><mh-espacio-anuncio hueco="galeria-filas" /></li>
           }
         } @empty {
           <li class="col-span-full row-span-[200] text-mh-text-muted">
@@ -100,7 +100,7 @@ import { PanelWidget } from './galeria/panel';
 
     <div class="contenedor py-12"><mh-promo tipo="clave" /></div>
 
-    <mh-panel-widget [tipo]="abierto()" [vista]="estado().vista" [tema]="estado().tema" (cerrado)="abierto() && cambiar({ widget: null })" />
+    <mh-panel-widget [widgetId]="abierto()" [vista]="estado().vista" [tema]="estado().tema" (cerrado)="abierto() && cambiar({ widget: null })" />
   `,
 })
 export class Widgets {
@@ -121,7 +121,7 @@ export class Widgets {
   protected readonly visibles = computed(() => filtrar(this.fichas(), this.estado().q, this.estado().categoria));
   protected readonly categorias = computed(() => ['', ...new Set(this.fichas().flatMap((f) => f.categorias))]);
   /** Un enlace a un widget sin publicar no abre su panel. */
-  protected readonly abierto = computed(() => this.fichas().find((f) => f.tipo === this.estado().widget)?.tipo ?? null);
+  protected readonly abierto = computed(() => this.fichas().find((f) => f.id === this.estado().widget)?.id ?? null);
   /** El cintillo ocupa la fila entera; el resto, tantas columnas como quepan. */
   protected readonly columnas = computed(() => (this.estado().vista === 'cintillo' ? 'grid-cols-1' : 'grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))]'));
 
@@ -145,8 +145,8 @@ export class Widgets {
   }
 
   /** Toda la tarjeta abre el panel, salvo los enlaces que lleva dentro el widget. */
-  protected pulsado(evento: Event, tipo: EstadoGaleria['widget']): void {
+  protected pulsado(evento: Event, id: string): void {
     if (evento.composedPath().some((n) => n instanceof HTMLAnchorElement)) return;
-    this.cambiar({ widget: tipo });
+    this.cambiar({ widget: id });
   }
 }

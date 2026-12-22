@@ -19,12 +19,26 @@ describe('estado de la galería en la URL', () => {
   });
 });
 
+describe('variantes de un mismo tipo', () => {
+  it('cada una tiene su identificador en la URL y el enlace antiguo por tipo sigue valiendo', () => {
+    expect(leerEstado({ widget: 'beisbol-jonrones' }).widget).toBe('beisbol-jonrones');
+    expect(leerEstado({ widget: 'beisbol-cubano' }).widget).toBe('beisbol-cubano');
+  });
+
+  it('el código y la URL REST llevan los atributos de la variante', () => {
+    const [bloque] = codigo('html', widget('beisbol-efectividad'), ajustes(), '', 'https://api.prueba').bloques;
+    for (const t of ['tipo="beisbol-cubano"', 'categoria="pitcheo"', 'estadistica="pcl"']) expect(bloque?.codigo).toContain(t);
+    expect(urlDeApi(widget('beisbol-jonrones'), ajustes(), 'https://api.prueba')).toBe('https://api.prueba/v1/beisbol-cubano/lideres?categoria=bateo&estadistica=hr&cantidad=5');
+  });
+});
+
 describe('fichas y filtros', () => {
   const fichas = fichasPublicadas(catalogo);
 
   it('hay widget para cada servicio publicado y ninguno para los que están por llegar', () => {
-    expect(fichas.map((f) => f.tipo).sort()).toEqual(catalogo.filter((e) => e.estado !== 'proximamente').map((e) => e.slug).sort());
-    expect(Object.keys(tipos).sort()).toEqual(WIDGETS.map((w) => w.tipo).sort());
+    expect([...new Set(fichas.map((f) => f.tipo))].sort()).toEqual(catalogo.filter((e) => e.estado !== 'proximamente').map((e) => e.slug).sort());
+    expect(Object.keys(tipos).sort()).toEqual([...new Set(WIDGETS.map((w) => w.tipo))].sort());
+    expect(new Set(WIDGETS.map((w) => w.id)).size).toBe(WIDGETS.length);
   });
 
   it('los deportivos no aparecen hasta que el catálogo vivo los publique', () => {

@@ -394,6 +394,16 @@ describe('widgets deportivos', () => {
     expect(el.shadowRoot?.querySelectorAll('footer a')).toHaveLength(1);
   });
 
+  it.each([
+    [{}, 'Serie Nacional: promedio de bateo (AVE)'],
+    [{ categoria: 'pitcheo' }, 'Serie Nacional: efectividad (PCL)'],
+    [{ estadistica: 'hr' }, 'Serie Nacional: jonrones (HR)'],
+    [{ estadistica: 'cb' }, 'Líderes de la Serie Nacional'],
+  ])('béisbol: el título dice qué estadística se muestra (%o)', async (atributos: Record<string, string>, titulo) => {
+    const { el } = await pintado({ tipo: 'beisbol-cubano', ...atributos }, []);
+    expect(el.shadowRoot?.querySelector('h2')?.textContent).toBe(titulo);
+  });
+
   it('marcadores: resalta lo que se juega y nunca inventa un 0-0', async () => {
     const { el } = await pintado({ tipo: 'marcadores' }, [partido({ estado: 'en_juego' }), partido({ marcador: null, estado: 'sin_resultado' })]);
     expect(el.shadowRoot?.querySelectorAll('li.vivo')).toHaveLength(1);

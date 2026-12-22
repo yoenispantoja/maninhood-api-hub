@@ -145,8 +145,9 @@ export class MhHubWidget extends HTMLElement {
     const c = this.configuracion;
     const caja = nodo('div', undefined, `caja ${c?.tema ?? 'claro'} ${c?.distribucion ?? 'tarjeta'} ${c?.tipo ?? ''}`);
     caja.setAttribute('role', 'region');
-    caja.setAttribute('aria-label', c ? tipos[c.tipo].titulo : 'Widget de ManinHood API Hub');
-    if (c?.mostrarTitulo) caja.append(nodo('h2', tipos[c.tipo].titulo));
+    const titulo = c ? (tipos[c.tipo].tituloDe?.(c.filtros) ?? tipos[c.tipo].titulo) : 'Widget de ManinHood API Hub';
+    caja.setAttribute('aria-label', titulo);
+    if (c?.mostrarTitulo) caja.append(nodo('h2', titulo));
     return caja;
   }
 

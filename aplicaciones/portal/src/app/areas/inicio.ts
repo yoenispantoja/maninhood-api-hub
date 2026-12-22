@@ -244,7 +244,7 @@ export class Inicio {
   protected readonly tecnologias = ['TypeScript', 'Angular', 'Hono', 'Zod', 'OpenAPI 3.1', 'Web Components', 'Cloudflare Workers', 'ETag · 304', 'JSON en español'];
   /** Widgets publicados según el catálogo: son las diapositivas del carrusel. */
   private readonly fichas = computed(() => fichasPublicadas(this.catalogo.entradas()));
-  protected readonly diapositivas = computed<(Diapositiva & Ficha)[]>(() => this.fichas().map((f) => ({ ...f, id: f.tipo })));
+  protected readonly diapositivas = computed<(Diapositiva & Ficha)[]>(() => this.fichas().filter((f) => f.id === f.tipo));
   protected readonly acentos = [
     { icono: 'divisas' as const, factor: -0.12, posicion: 'left-0 top-6' },
     { icono: 'nube' as const, factor: -0.22, posicion: 'right-6 top-0' },

@@ -97,7 +97,7 @@ import { URL_API } from '../../nucleo/configuracion';
   `,
 })
 export class PanelWidget {
-  readonly tipo = input<string | null>(null);
+  readonly widgetId = input<string | null>(null);
   readonly vista = input<Vista>('tarjeta');
   readonly tema = input<TemaWidget>('claro');
   readonly cerrado = output();
@@ -105,11 +105,11 @@ export class PanelWidget {
   protected readonly pestanas = PESTANAS;
   protected readonly vistas = VISTAS;
   protected readonly temas = TEMAS;
-  protected readonly widget = computed(() => widgetDe(this.tipo() ?? ''));
+  protected readonly widget = computed(() => widgetDe(this.widgetId() ?? ''));
   /** Lo elegido en el panel parte de la galería y se olvida al cambiar de widget. */
   protected readonly vistaElegida = linkedSignal(() => this.vista());
   protected readonly temaElegido = linkedSignal(() => this.tema());
-  protected readonly valores = linkedSignal<string | null, Record<string, string>>({ source: this.tipo, computation: () => ({}) });
+  protected readonly valores = linkedSignal<string | null, Record<string, string>>({ source: this.widgetId, computation: () => ({}) });
   protected readonly color = signal(COLOR_MARCA);
   protected readonly movil = signal(false);
   protected readonly pestana = signal<Pestana>('html');

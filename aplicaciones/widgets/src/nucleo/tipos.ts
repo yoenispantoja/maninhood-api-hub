@@ -9,6 +9,8 @@ export type TipoWidget = 'hora' | 'divisas' | 'efemerides' | 'tiempo' | 'noticia
 export interface DefinicionTipo {
   ruta: string;
   titulo: string;
+  /** Título según los filtros, para distinguir variantes del mismo tipo; siempre de una lista propia. */
+  tituloDe?: (filtros: Record<string, string>) => string;
   /** Filtros permitidos como atributos, con su validación. */
   filtros: Record<string, RegExp>;
   /** Atributos cuyo parámetro en la API se llama distinto (HTML no distingue mayúsculas y «tipo» ya elige el widget). */
@@ -36,6 +38,13 @@ function signoDeTemporada(hoy = new Date()): string {
   const mmdd = (hoy.getMonth() + 1) * 100 + hoy.getDate();
   return FIN_SIGNO.find(([fin]) => mmdd <= fin)?.[1] ?? 'capricornio';
 }
+
+/** Estadísticas de béisbol con nombre propio (códigos del contrato de /v1/beisbol-cubano/lideres). */
+export const ESTADISTICAS_BEISBOL: Record<'bateo' | 'pitcheo' | 'fildeo', Record<string, string>> = {
+  bateo: { ave: 'promedio de bateo (AVE)', hr: 'jonrones (HR)', bi: 'carreras impulsadas (CI)', h: 'hits (H)', br: 'bases robadas (BR)', ops: 'OPS' },
+  pitcheo: { pcl: 'efectividad (PCL)', so: 'ponches (SO)', jg: 'juegos ganados (JG)', js: 'juegos salvados (JS)' },
+  fildeo: { a: 'asistencias (A)', po: 'outs realizados (O)', dp: 'doble plays (DP)', ave: 'promedio de fildeo (AVE)' },
+};
 
 export const tipos: Record<TipoWidget, DefinicionTipo> = {
   // La hora se calcula en local tras una consulta; solo se resincroniza por cambios de horario.
@@ -101,6 +110,11 @@ export const tipos: Record<TipoWidget, DefinicionTipo> = {
     intervaloMinimo: 900,
   },
   'beisbol-cubano': {
+    tituloDe: ({ categoria = 'bateo', estadistica }) => {
+      const nombres = ESTADISTICAS_BEISBOL[categoria as keyof typeof ESTADISTICAS_BEISBOL];
+      const nombre = nombres?.[estadistica ?? (categoria === 'pitcheo' ? 'pcl' : 'ave')];
+      return nombre ? `Serie Nacional: ${nombre}` : 'Líderes de la Serie Nacional';
+    },
     // Líderes y no tabla: con la Serie Nacional terminada, la federación ya no publica posiciones.
     ruta: '/v1/beisbol-cubano/lideres',
     titulo: 'Líderes de la Serie Nacional',

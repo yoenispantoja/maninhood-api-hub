@@ -92,7 +92,7 @@ export class Servicios {
     const publicados = entradas.filter((s) => s.estado === 'disponible');
     return [
       { valor: publicados.length, etiqueta: 'Servicios publicados', icono: 'correcto' as const },
-      { valor: fichasPublicadas(entradas).length, etiqueta: 'Widgets listos', icono: 'modulos' as const },
+      { valor: fichasPublicadas(entradas).filter((f) => f.id === f.tipo).length, etiqueta: 'Widgets listos', icono: 'modulos' as const },
       { valor: new Set(publicados.map((s) => s.categoria)).size, etiqueta: 'Categorías', icono: 'base' as const },
       { valor: entradas.filter((s) => s.estado === 'proximamente').length, etiqueta: 'En camino', icono: 'espera' as const },
     ];
