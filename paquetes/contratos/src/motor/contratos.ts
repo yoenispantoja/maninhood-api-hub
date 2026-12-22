@@ -59,8 +59,8 @@ export const contratosServicio: Readonly<Record<string, ContratoServicio>> = {
     datos: esquemaDatosBeisbolCubano,
     errores422: [],
     subrecursos: {
-      lideres: { resumen: 'Líderes de la temporada por estadística', consulta: esquemaConsultaLideresBeisbol, datos: esquemaDatosLideresBeisbol, errores422: [] },
-      jugadores: { resumen: 'Estadísticas de bateo, pitcheo y fildeo por jugador', consulta: esquemaConsultaJugadoresBeisbol, datos: esquemaDatosJugadoresBeisbol, errores422: [] },
+      lideres: { resumen: 'Líderes por estadística', consulta: esquemaConsultaLideresBeisbol, datos: esquemaDatosLideresBeisbol, errores422: [] },
+      jugadores: { resumen: 'Estadísticas por jugador', consulta: esquemaConsultaJugadoresBeisbol, datos: esquemaDatosJugadoresBeisbol, errores422: [] },
     },
   },
 };

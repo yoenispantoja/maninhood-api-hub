@@ -527,8 +527,8 @@
       "get": {
         "operationId": "obtenerBeisbolCubanoLideres",
         "x-estado": "disponible",
-        "summary": "Líderes de la temporada por estadística",
-        "description": "Líderes de la temporada por estadística de «Béisbol cubano». Comparte clave, cuota y ciclo de vida con /v1/beisbol-cubano.",
+        "summary": "Líderes por estadística",
+        "description": "Líderes por estadística de «Béisbol cubano». Comparte clave, cuota y ciclo de vida con /v1/beisbol-cubano.",
         "tags": [
           "Entretenimiento"
         ],
@@ -1001,8 +1001,8 @@
       "get": {
         "operationId": "obtenerBeisbolCubanoJugadores",
         "x-estado": "disponible",
-        "summary": "Estadísticas de bateo, pitcheo y fildeo por jugador",
-        "description": "Estadísticas de bateo, pitcheo y fildeo por jugador de «Béisbol cubano». Comparte clave, cuota y ciclo de vida con /v1/beisbol-cubano.",
+        "summary": "Estadísticas por jugador",
+        "description": "Estadísticas por jugador de «Béisbol cubano». Comparte clave, cuota y ciclo de vida con /v1/beisbol-cubano.",
         "tags": [
           "Entretenimiento"
         ],
