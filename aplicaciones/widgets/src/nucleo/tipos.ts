@@ -110,14 +110,15 @@ export const tipos: Record<TipoWidget, DefinicionTipo> = {
     intervaloMinimo: 900,
   },
   'beisbol-cubano': {
+    // Los datos publicados son de la 65 Serie Nacional (temporada cerrada); cambiar al cargar la siguiente edición.
     tituloDe: ({ categoria = 'bateo', estadistica }) => {
       const nombres = ESTADISTICAS_BEISBOL[categoria as keyof typeof ESTADISTICAS_BEISBOL];
       const nombre = nombres?.[estadistica ?? (categoria === 'pitcheo' ? 'pcl' : 'ave')];
-      return nombre ? `Serie Nacional: ${nombre}` : 'Líderes de la Serie Nacional';
+      return nombre ? `Líderes SNB65 · ${nombre}` : 'Líderes SNB65';
     },
     // Líderes y no tabla: con la Serie Nacional terminada, la federación ya no publica posiciones.
     ruta: '/v1/beisbol-cubano/lideres',
-    titulo: 'Líderes de la Serie Nacional',
+    titulo: 'Líderes SNB65',
     filtros: { categoria: /^(bateo|pitcheo|fildeo)$/, estadistica: /^[a-z0-9]{1,4}$/, equipo: /^(PRI|ART|IND|MAY|MTZ|IJV|CFG|VCL|SSP|CAV|CMG|LTU|HOL|GRA|SCU|GTM)$/, cantidad: CANTIDAD },
     porDefecto: () => ({ cantidad: '5' }),
     intervaloPorDefecto: HORA * 6,

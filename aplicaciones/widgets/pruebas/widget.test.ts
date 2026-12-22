@@ -395,10 +395,10 @@ describe('widgets deportivos', () => {
   });
 
   it.each([
-    [{}, 'Serie Nacional: promedio de bateo (AVE)'],
-    [{ categoria: 'pitcheo' }, 'Serie Nacional: efectividad (PCL)'],
-    [{ estadistica: 'hr' }, 'Serie Nacional: jonrones (HR)'],
-    [{ estadistica: 'cb' }, 'Líderes de la Serie Nacional'],
+    [{}, 'Líderes SNB65 · promedio de bateo (AVE)'],
+    [{ categoria: 'pitcheo' }, 'Líderes SNB65 · efectividad (PCL)'],
+    [{ estadistica: 'hr' }, 'Líderes SNB65 · jonrones (HR)'],
+    [{ estadistica: 'cb' }, 'Líderes SNB65'],
   ])('béisbol: el título dice qué estadística se muestra (%o)', async (atributos: Record<string, string>, titulo) => {
     const { el } = await pintado({ tipo: 'beisbol-cubano', ...atributos }, []);
     expect(el.shadowRoot?.querySelector('h2')?.textContent).toBe(titulo);
