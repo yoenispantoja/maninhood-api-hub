@@ -4,11 +4,13 @@ import { BloqueCodigo } from '../../compartido/bloque-codigo';
 import { CabeceraPagina } from '../../compartido/cabecera-pagina';
 import { fragmentos } from '../../compartido/ejemplos';
 import { EstadoServicio } from '../../compartido/estado-servicio';
+import { widgetDe } from '../../compartido/galeria';
+import { VistaWidget } from '../../compartido/vista-widget';
 import { ServicioContrato } from '../../nucleo/contrato';
 
 @Component({
   selector: 'mh-documentacion-servicio',
-  imports: [RouterLink, BloqueCodigo, EstadoServicio, CabeceraPagina],
+  imports: [RouterLink, BloqueCodigo, EstadoServicio, CabeceraPagina, VistaWidget],
   template: `
     <mh-cabecera-pagina sobretitulo="Documentación · servicio" [titulo]="operacion()?.summary ?? (contrato.operaciones().length > 0 ? 'Servicio no documentado' : 'Servicio')" />
     <div class="contenedor py-12">
@@ -19,6 +21,17 @@ import { ServicioContrato } from '../../nucleo/contrato';
           <mh-estado-servicio [estado]="o.estado" />
         </div>
         <p class="mt-4 max-w-3xl leading-relaxed text-mh-text-muted">{{ o.description }}</p>
+
+        @if (widget(); as w) {
+          <section aria-labelledby="como-widget" class="mt-10 grid gap-6 rounded-mh-lg border border-mh-border-subtle bg-mh-surface-muted p-5 sm:p-7 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
+            <div>
+              <h2 id="como-widget" class="text-xl font-semibold">Así se ve como widget</h2>
+              <p class="mt-2 text-sm text-mh-text-muted">{{ w.resumen }} Es una vista en vivo, con datos reales.</p>
+              <a class="boton-principal mt-4" routerLink="/widgets" [queryParams]="{ widget: w.tipo }">Personalizarlo en la galería</a>
+            </div>
+            <mh-vista-widget [tipo]="w.tipo" />
+          </section>
+        }
 
         <div class="mt-10 grid gap-10 xl:grid-cols-[minmax(0,1fr)_28rem] [&>*]:min-w-0">
           <section>
@@ -73,6 +86,8 @@ export class DocumentacionServicio {
   readonly servicio = input.required<string>();
   protected readonly contrato = inject(ServicioContrato);
   protected readonly operacion = computed(() => this.contrato.operacion(this.servicio()));
+  /** Solo para servicios publicados que tienen widget. */
+  protected readonly widget = computed(() => (this.operacion() ? widgetDe(this.servicio()) : undefined));
   protected readonly ejemplos = computed(() => {
     const o = this.operacion();
     return o ? fragmentos(o) : [];
