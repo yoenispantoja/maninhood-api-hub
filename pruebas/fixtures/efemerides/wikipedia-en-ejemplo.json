@@ -1,11 +1,19 @@
 {
-  "_fixture": "DATOS SINTÉTICOS DE PRUEBA con la forma de la API REST «onthisday» de Wikipedia (en), usada solo para contrastar.",
+  "_fixture": "DATOS SINTÉTICOS DE PRUEBA con la forma del feed «onthisday/all» de Wikipedia (en), usada solo para contrastar.",
+  "selected": [
+    {"text": "Example: treaty.", "year": 1815, "pages": [{"wikibase_item": "Q5"}]}
+  ],
   "events": [
-    { "text": "Example: a fictional theatre opens in Havana.", "year": 1901, "pages": [{ "title": "Havana", "wikibase_item": "Q1" }] },
-    { "text": "Example: a fictional team wins the first test baseball championship.", "year": 1923, "pages": [{ "title": "Baseball", "wikibase_item": "Q2" }] },
-    { "text": "Example: a fictional rock album is released.", "year": 1967, "pages": [{ "title": "Test album", "wikibase_item": "Q3" }] },
-    { "text": "Example: a fictional telescope discovers a test comet.", "year": 1985, "pages": [{ "title": "Test comet", "wikibase_item": "Q4" }] },
-    { "text": "Example: a fictional treaty ends a test war.", "year": 1815, "pages": [{ "title": "Test treaty", "wikibase_item": "Q5" }] },
-    { "text": "Example: foreign link event.", "year": 1800, "pages": [{ "title": "Foreign", "wikibase_item": "Q7" }] }
+    {"text": "Example.", "year": 1901, "pages": [{"wikibase_item": "Q1"}]},
+    {"text": "Example.", "year": 1923, "pages": [{"wikibase_item": "Q2"}]},
+    {"text": "Example.", "year": 1985, "pages": [{"wikibase_item": "Q4"}]},
+    {"text": "Example.", "year": 2022, "pages": [{"wikibase_item": "Q13"}]},
+    {"text": "Example.", "year": 1800, "pages": [{"wikibase_item": "Q7"}]}
+  ],
+  "births": [
+    {"text": "Example.", "year": 1944, "pages": [{"wikibase_item": "Q21"}]}
+  ],
+  "deaths": [
+    {"text": "Example.", "year": 2014, "pages": [{"wikibase_item": "Q21"}]}
   ]
 }

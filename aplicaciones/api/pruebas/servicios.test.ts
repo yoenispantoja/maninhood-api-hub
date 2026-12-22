@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { esquemaDatosEfemerides, esquemaDatosCiudades, esquemaDatosCodigosPostales, esquemaDatosHora, esquemaDatosPaises, esquemaDatosZonasHora, esquemaRespuestaExito } from '@maninhood/contratos';
 import { horaEnZona } from '../src/servicios/hora.js';
@@ -331,6 +332,24 @@ describe('/v1/efemerides', () => {
     expect(cuerpo.metadatos.versionDatos).toBe('fixture-efemerides-07-22-v1');
   });
 
+  it('sin tipo sirve las destacadas; cada lista sale del calendario mensual y «categoria» filtra dentro de ella', async () => {
+    const elemento = (anio: number, tipo: string, categoria = 'historia') => ({ anio, tipo, titulo: `Sintético ${anio}`, descripcion: `Hecho sintético ${anio}.`, categoria });
+    const { datos, segmento: _segmento, ...comun } = JSON.parse((await env.DATOS_KV.get('datos:1:efemerides:07-22')) ?? '{}') as { datos: unknown[]; segmento: string };
+    const mes = [elemento(1800, 'destacadas'), elemento(1900, 'acontecimientos'), elemento(1910, 'nacimientos'), elemento(1920, 'fallecimientos'), elemento(1930, 'cuba'), elemento(1940, 'cuba', 'cultura')];
+    await env.DATOS_KV.put('datos:1:efemerides:mes-07', JSON.stringify({ ...comun, segmento: 'mes-07', dias: { '22': mes } }));
+    const anios = async (consulta: string) => esquemaRespuestaExito(esquemaDatosEfemerides).parse(await (await pedir(`/v1/efemerides?dia=22&mes=7${consulta}`, { clave })).json()).datos.map((e) => e.anio);
+
+    expect(datos).toHaveLength(4);
+    expect(await anios('')).toEqual([1901, 1950, 1975, 2001]); // la clave diaria vigente manda en destacadas
+    expect(await anios('&tipo=destacadas')).toEqual([1901, 1950, 1975, 2001]);
+    expect(await anios('&tipo=acontecimientos')).toEqual([1900]);
+    expect(await anios('&tipo=nacimientos')).toEqual([1910]);
+    expect(await anios('&tipo=fallecimientos')).toEqual([1920]);
+    expect(await anios('&tipo=cuba')).toEqual([1930, 1940]);
+    expect(await anios('&tipo=cuba&categoria=cultura')).toEqual([1940]);
+    expect((await pedir('/v1/efemerides?dia=22&mes=7&tipo=otro', { clave })).status).toBe(400);
+  });
+
   it('el 29 de febrero es una fecha admitida (sin datos aún → 503, no 422)', async () => {
     expect((await pedir('/v1/efemerides?dia=29&mes=2', { clave })).status).toBe(503);
   });
@@ -351,7 +370,7 @@ describe('/v1/efemerides con enlace de origen', () => {
   it('devuelve el enlace al artículo (CC BY-SA) y permite pedirlo con campos', async () => {
     const { env } = await import('cloudflare:workers');
     const base = (await import('../../../pruebas/fixtures/efemerides/fixture-07-22.json')).default;
-    const datos = [{ anio: 1901, titulo: 'Teatro', descripcion: 'Ejemplo.', categoria: 'cultura', enlace: 'https://es.wikipedia.org/wiki/Teatro' }];
+    const datos = [{ anio: 1901, tipo: 'destacadas', titulo: 'Teatro', descripcion: 'Ejemplo.', categoria: 'cultura', enlace: 'https://es.wikipedia.org/wiki/Teatro' }];
     await env.DATOS_KV.put('datos:1:efemerides:07-23', JSON.stringify({ ...base, segmento: '07-23', datos }));
     const r = await (await pedir('/v1/efemerides?dia=23&mes=7&campos=enlace', { clave })).json<{ datos: Record<string, unknown>[] }>();
     expect(r.datos).toEqual([{ anio: 1901, enlace: 'https://es.wikipedia.org/wiki/Teatro' }]);
@@ -360,7 +379,7 @@ describe('/v1/efemerides con enlace de origen', () => {
 
 describe('/v1/efemerides con el calendario anual', () => {
   const enlace = 'https://es.wikipedia.org/wiki/Teatro';
-  const elemento = (titulo: string) => ({ anio: 1901, titulo, descripcion: 'Ejemplo.', categoria: 'cultura', enlace });
+  const elemento = (titulo: string) => ({ anio: 1901, tipo: 'destacadas', titulo, descripcion: 'Ejemplo.', categoria: 'cultura', enlace });
   const titulos = async (consulta: string) => (await (await pedir(`/v1/efemerides?${consulta}`, { clave })).json<{ datos: { titulo: string }[] }>()).datos?.map((d) => d.titulo);
 
   beforeAll(async () => {

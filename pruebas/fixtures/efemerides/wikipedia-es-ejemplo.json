@@ -1,12 +1,26 @@
 {
-  "_fixture": "DATOS SINTÉTICOS DE PRUEBA con la forma de la API REST «onthisday» de Wikipedia (es). Los acontecimientos son inventados.",
+  "_fixture": "DATOS SINTÉTICOS DE PRUEBA con la forma del feed «onthisday/all» de Wikipedia (es). Las personas y los hechos son inventados.",
+  "selected": [
+    {"text": "Persona Ficticia (en la imagen), política de pruebas, inicia su mandato ficticio.", "year": 1990, "pages": [{"title": "Persona_Ficticia", "wikibase_item": "Q10", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/Persona_Ficticia"}}}]},
+    {"text": "Nace Novelista Inventado, autor de pruebas.", "year": 1911, "pages": [{"title": "Novelista_Inventado", "wikibase_item": "Q11", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/Novelista_Inventado"}}}, {"title": "Novela", "wikibase_item": "Q2", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/Novela"}}}]},
+    {"text": "Fallece Matemático Inventado, ingeniero de pruebas.", "year": 1867, "pages": [{"title": "Matemático_Inventado", "wikibase_item": "Q12", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/Matemático_Inventado"}}}]},
+    {"text": "Un tratado ficticio pone fin a una guerra de pruebas.", "year": 1815, "pages": [{"title": "Tratado_de_pruebas", "wikibase_item": "Q5", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/Tratado_de_pruebas"}}}]}
+  ],
   "events": [
-    { "text": "Ejemplo: se inaugura en La Habana un teatro ficticio de pruebas.", "year": 1901, "pages": [{ "title": "La Habana", "wikibase_item": "Q1", "content_urls": { "desktop": { "page": "https://es.wikipedia.org/wiki/La_Habana" } } }, { "title": "Teatro ficticio", "wikibase_item": "Q100", "content_urls": { "desktop": { "page": "https://es.wikipedia.org/wiki/Teatro_ficticio" } } }] },
-    { "text": "Ejemplo: un equipo ficticio gana el primer campeonato de béisbol de pruebas.", "year": 1923, "pages": [{ "title": "Béisbol", "wikibase_item": "Q2", "content_urls": { "desktop": { "page": "https://es.wikipedia.org/wiki/B%C3%A9isbol" } } }] },
-    { "text": "Ejemplo: se publica el álbum de rock ficticio «Pruebas».", "year": 1967, "pages": [{ "title": "Álbum de pruebas", "wikibase_item": "Q3", "content_urls": { "desktop": { "page": "https://es.wikipedia.org/wiki/%C3%81lbum_de_pruebas" } } }] },
-    { "text": "Ejemplo: un telescopio ficticio descubre un cometa de pruebas.", "year": 1985, "pages": [{ "title": "Cometa de pruebas", "wikibase_item": "Q4", "content_urls": { "desktop": { "page": "https://es.wikipedia.org/wiki/Cometa_de_pruebas" } } }] },
-    { "text": "Ejemplo: un tratado ficticio pone fin a una guerra de pruebas.", "year": 1815, "pages": [{ "title": "Tratado de pruebas", "wikibase_item": "Q5", "content_urls": { "desktop": { "page": "https://es.wikipedia.org/wiki/Tratado_de_pruebas" } } }] },
-    { "text": "Ejemplo sin contraste: este acontecimiento no aparece en la edición inglesa.", "year": 1700, "pages": [{ "title": "Sin contraste", "wikibase_item": "Q6", "content_urls": { "desktop": { "page": "https://es.wikipedia.org/wiki/Sin_contraste" } } }] },
-    { "text": "Ejemplo: acontecimiento con enlace fuera de Wikipedia en español.", "year": 1800, "pages": [{ "title": "Enlace ajeno", "wikibase_item": "Q7", "content_urls": { "desktop": { "page": "https://ejemplo.invalid/ajeno" } } }] }
+    {"text": "se inaugura en La Habana un teatro ficticio de pruebas.", "year": 1901, "pages": [{"title": "La_Habana", "wikibase_item": "Q1", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/La_Habana"}}, "coordinates": {"lat": 1, "lon": 1}}, {"title": "Teatro_ficticio", "wikibase_item": "Q100", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/Teatro_ficticio"}}}]},
+    {"text": "un equipo ficticio gana el primer campeonato de béisbol de pruebas.", "year": 1923, "pages": [{"title": "Béisbol", "wikibase_item": "Q2", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/Béisbol"}}}]},
+    {"text": "un telescopio ficticio descubre un cometa de pruebas.", "year": 1985, "pages": [{"title": "Cometa_de_pruebas", "wikibase_item": "Q4", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/Cometa_de_pruebas"}}}]},
+    {"text": "en Cuba se estrena una ópera ficticia de pruebas.", "year": 2022, "pages": [{"title": "Ópera_ficticia", "wikibase_item": "Q13", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/Ópera_ficticia"}}}]},
+    {"text": "acontecimiento sin contraste en la edición inglesa.", "year": 1700, "pages": [{"title": "Sin_contraste", "wikibase_item": "Q6", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/Sin_contraste"}}}]},
+    {"text": "acontecimiento con enlace fuera de Wikipedia en español.", "year": 1800, "pages": [{"title": "Enlace ajeno", "wikibase_item": "Q7", "content_urls": {"desktop": {"page": "https://ejemplo.invalid/ajeno"}}}]}
+  ],
+  "births": [
+    {"text": "Joven Inventado, futbolista de pruebas.", "year": 2004, "pages": [{"title": "Joven_Inventado", "wikibase_item": "Q20", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/Joven_Inventado"}}}]},
+    {"text": "Músico Inventado, cantante de pruebas (f. 2014).", "year": 1944, "pages": [{"title": "Músico_Inventado", "wikibase_item": "Q21", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/Músico_Inventado"}}}]},
+    {"text": "Poeta Inventada, escritora cubana (f. 1999).", "year": 1930, "pages": [{"title": "Poeta_Inventada", "wikibase_item": "Q22", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/Poeta_Inventada"}}}]}
+  ],
+  "deaths": [
+    {"text": "Músico Inventado, cantante de pruebas (n. 1944).", "year": 2014, "pages": [{"title": "Músico_Inventado", "wikibase_item": "Q21", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/Músico_Inventado"}}}]},
+    {"text": "Los hermanos Inventados (87), inventores de pruebas (n. ¿?)", "year": 1950, "pages": [{"title": "Hermanos_Inventados", "wikibase_item": "Q23", "content_urls": {"desktop": {"page": "https://es.wikipedia.org/wiki/Hermanos_Inventados"}}}]}
   ]
 }

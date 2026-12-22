@@ -114,9 +114,9 @@ export const fichasIniciales: readonly FichaInicial[] = [
     id: 'efemerides',
     nombre: 'Efemérides',
     dominio: 'Calendario',
-    descripcion: 'Acontecimientos históricos de un día del año recopilados de Wikipedia, con filtro por categoría y enlace al artículo de origen.',
+    descripcion: 'Efemérides de un día del año en una línea: destacadas, acontecimientos, nacimientos, fallecimientos y hechos de Cuba, con enlace al artículo de origen cuando lo hay.',
     contrato: 'efemerides',
-    filtros: ['dia', 'mes', 'categoria'],
+    filtros: ['dia', 'mes', 'tipo', 'categoria'],
     origen: 'externa',
     fuente: {
       nombre: 'Wikipedia · Un día como hoy (Wikimedia)',

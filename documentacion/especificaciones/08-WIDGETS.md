@@ -24,6 +24,7 @@ No clave privada en HTML. La pública se manda X-API-Key; nunca como query strin
 ## Configuración
 
 - tipo (enum compatible con catálogo), tema (claro/oscuro/automatico), color (hex validado y contraste), distribucion (tarjeta/compacto/cintillo), ancho (CSS allowlist 100%, tamaños razonables), mostrar-titulo.
+- Efemérides: una línea «AÑO — texto» enlazada a su artículo; `tipo-efemeride` (destacadas, acontecimientos, nacimientos, fallecimientos, cuba) viaja como `tipo` a la API, porque `tipo` ya elige el widget. `cantidad` 1–10; por defecto 5 (tarjeta y compacto) y 3 (cintillo).
 - Filtros específicos: ciudadId/dias, moneda/base/mercado, competiciones/estado, signo, cantidad, categoria, fecha. Allowlist por tipo, mismas reglas REST.
 - actualizacion: segundos solicitados por integrador pero limitados a intervalo mínimo del servicio y cuotas. No prometer actualizaciones más rápidas que el recolector. Defaults conservadores.
 - Atribución de fuente obligatoria cuando licencia lo exige; pie discreto con un único enlace «Fuentes» a `/fuentes#{tipo}` del portal, donde se acreditan todas (decisión de Yoenis, 21/12/2026: el listado completo dentro del widget lo estropeaba). No permitir ocultar atribución requerida. Texto personalizado no debe alterar significado/fuente.

@@ -29,7 +29,7 @@ export const catalogo: EntradaCatalogo[] = [
   { slug: 'paises', nombre: 'Países', categoria: 'Utilidades', descripcion: 'Datos básicos de países: capital, continente, moneda, idiomas y prefijo telefónico.', estado: 'disponible' },
   { slug: 'ciudades', nombre: 'Ciudades', categoria: 'Utilidades', descripcion: 'Ciudades del mundo con región, población y zona horaria.', estado: 'disponible' },
   { slug: 'codigos-postales', nombre: 'Códigos postales', categoria: 'Utilidades', descripcion: 'Códigos postales por país, con su lugar y región.', estado: 'disponible' },
-  { slug: 'efemerides', nombre: 'Efemérides', categoria: 'Calendario', descripcion: 'Acontecimientos históricos de un día del año recopilados de Wikipedia, con enlace al artículo.', estado: 'disponible' },
+  { slug: 'efemerides', nombre: 'Efemérides', categoria: 'Calendario', descripcion: 'Efemérides de un día en una línea: destacadas, acontecimientos, nacimientos, fallecimientos y hechos de Cuba.', estado: 'disponible' },
   { slug: 'divisas', nombre: 'Divisas', categoria: 'Economía', descripcion: 'Tasas oficiales del Banco Central de Cuba en CUP por unidad y tasas informales publicadas por CiberCuba.', estado: 'disponible' },
   { slug: 'noticias', nombre: 'Noticias', categoria: 'Actualidad', descripcion: 'Titulares de Cuba, deportes e internacional de fuentes aprobadas: titular, resumen breve y enlace al original.', estado: 'disponible' },
   { slug: 'tiempo', nombre: 'Tiempo', categoria: 'Clima', descripcion: 'Pronóstico de las próximas 24 o 48 horas para un catálogo de ciudades.', estado: 'disponible' },

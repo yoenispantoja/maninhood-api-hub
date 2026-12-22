@@ -148,20 +148,38 @@ describe('<mh-hub-widget>', () => {
     expect(el.shadowRoot?.querySelector('a[href^="javascript"]')).toBeNull();
   });
 
-  it('las efemérides cuentan qué pasó, con contexto y enlace al artículo', async () => {
+  it('las efemérides son una línea por elemento, «AÑO — texto», enlazada si hay artículo', async () => {
     const datos = [
-      { anio: 1953, titulo: 'Asalto ficticio', descripcion: 'En la ciudad de pruebas asaltan el cuartel.', detalle: 'Fue un hecho de prueba.', enlace: 'https://es.wikipedia.org/wiki/Asalto' },
-      { anio: 1947, titulo: 'Un jugador ficticio debuta', descripcion: 'Un jugador ficticio debuta.' },
+      { anio: 1887, titulo: 'Persona Ficticia', descripcion: 'Nace Persona Ficticia, matemático de pruebas.', enlace: 'https://es.wikipedia.org/wiki/Persona' },
+      { anio: 1902, titulo: 'Hecho', descripcion: 'Hecho sin artículo.' },
     ];
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => respuestaJson({ datos, metadatos: { fuentes: [], fechaActualizacion: '', fechaCaducidad: new Date(Date.now() + 1e6).toISOString(), desactualizado: true } }));
     const el = montar({ tipo: 'efemerides', 'clave-publica': CLAVE });
     mostrarTodos();
     await vi.advanceTimersByTimeAsync(10);
     const [primera, segunda] = el.shadowRoot?.querySelectorAll('li') ?? [];
-    expect(primera?.textContent).toBe('1953Asalto ficticioEn la ciudad de pruebas asaltan el cuartel.Fue un hecho de prueba.');
-    expect(primera?.querySelector('a')?.href).toBe('https://es.wikipedia.org/wiki/Asalto');
-    expect(segunda?.textContent).toBe('1947Un jugador ficticio debuta');
+    expect(primera?.textContent).toBe('1887 — Nace Persona Ficticia, matemático de pruebas.');
+    expect(primera?.querySelector('a')?.href).toBe('https://es.wikipedia.org/wiki/Persona');
+    expect(primera?.querySelector('p')).toBeNull();
+    expect(segunda?.textContent).toBe('1902 — Hecho sin artículo.');
+    expect(segunda?.querySelector('a')).toBeNull();
     expect(el.shadowRoot?.querySelector('.aviso')?.textContent).toBe('Datos pendientes de actualizar.');
+  });
+
+  it.each([
+    [{}, 'dia=21&mes=12&cantidad=5'],
+    [{ distribucion: 'compacto' }, 'dia=21&mes=12&cantidad=5'],
+    [{ distribucion: 'cintillo' }, 'dia=21&mes=12&cantidad=3'],
+    [{ 'tipo-efemeride': 'cuba', cantidad: '8' }, 'dia=21&mes=12&cantidad=8&tipo=cuba'],
+    [{ 'tipo-efemeride': 'inventada' }, 'dia=21&mes=12&cantidad=5'],
+  ])('efemérides %o pide %s', async (atributos, consulta) => {
+    vi.setSystemTime(new Date(2026, 11, 21, 12));
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => okHora());
+    montar({ tipo: 'efemerides', 'clave-publica': CLAVE, ...atributos });
+    mostrarTodos();
+    await vi.advanceTimersByTimeAsync(10);
+    const url = new URL(String(fetch.mock.calls[0]?.[0]));
+    expect([...url.searchParams].sort()).toEqual([...new URLSearchParams(consulta)].sort());
   });
 
   it('valores de estilo fuera de la lista permitida se ignoran', () => {
@@ -183,15 +201,6 @@ describe('<mh-hub-widget>', () => {
     await vi.advanceTimersByTimeAsync(10);
     expect(fetch).not.toHaveBeenCalled();
     expect(texto(el)).toContain('Falta el atributo clave-publica');
-  });
-
-  it('efemérides sin día ni mes pide las de hoy', async () => {
-    vi.setSystemTime(new Date(2026, 11, 21, 12));
-    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => okHora());
-    montar({ tipo: 'efemerides', 'clave-publica': CLAVE });
-    mostrarTodos();
-    await vi.advanceTimersByTimeAsync(10);
-    expect(String(fetch.mock.calls[0]?.[0])).toBe('http://api.prueba/v1/efemerides?dia=21&mes=12');
   });
 
   it('reutiliza la respuesta mientras dura su vigencia aunque el widget se vuelva a montar', async () => {

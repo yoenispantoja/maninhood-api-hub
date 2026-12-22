@@ -60,7 +60,7 @@ export class Fuentes {
         { nombre: 'Wikipedia en español', enlace: 'https://es.wikipedia.org/', aporta: 'textos de los acontecimientos, de sus autores; cada uno enlaza a su artículo', licencia: CC_BY_SA },
         { nombre: 'Wikipedia en inglés', enlace: 'https://en.wikipedia.org/', aporta: 'solo para contrastar las fechas', licencia: CC_BY_SA },
       ],
-      nota: 'Los textos se han recortado y retocado levemente, y se ofrecen con la misma licencia.',
+      nota: 'Los textos de Wikipedia se han recortado y retocado levemente, y se ofrecen con la misma licencia. Los hechos de Cuba anteriores a 2021 son redacción propia a partir de una base de datos de efemérides.',
     },
     {
       id: 'hora',

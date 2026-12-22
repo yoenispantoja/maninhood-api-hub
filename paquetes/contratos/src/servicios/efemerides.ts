@@ -1,14 +1,18 @@
 import { z } from 'zod';
 import { esquemaInstantanea, parametroCantidad, parametroPagina, enteroTexto, listaCsv } from '../comunes.ts';
 
-/** /v1/efemerides: acontecimientos de un día del año, servidos desde instantánea. */
+/** /v1/efemerides: acontecimientos, nacimientos, fallecimientos y hechos de Cuba de un día del año, servidos desde instantánea. */
 
+export const tiposEfemerides = ['destacadas', 'acontecimientos', 'nacimientos', 'fallecimientos', 'cuba'] as const;
 export const categoriasEfemerides = ['historia', 'ciencia', 'cultura', 'deporte'] as const;
-export const camposEfemerides = ['anio', 'titulo', 'descripcion', 'detalle', 'categoria', 'enlace'] as const;
+export const camposEfemerides = ['anio', 'tipo', 'titulo', 'descripcion', 'categoria', 'enlace'] as const;
 
 export const esquemaConsultaEfemerides = z.strictObject({
   dia: enteroTexto(1, 31).meta({ description: 'Día del mes (1–31).', example: '22' }),
   mes: enteroTexto(1, 12).meta({ description: 'Mes (1–12).', example: '7' }),
+  tipo: z.enum(tiposEfemerides).optional().meta({
+    description: 'Lista a devolver (por defecto destacadas): destacadas (selección de la portada de Wikipedia), acontecimientos, nacimientos, fallecimientos o cuba.',
+  }),
   categoria: z.enum(categoriasEfemerides).optional().meta({ description: 'Filtra por categoría.' }),
   cantidad: parametroCantidad.optional().meta({ description: 'Elementos por página (1–50, por defecto 10).' }),
   pagina: parametroPagina.optional().meta({ description: 'Página (1–10).' }),
@@ -19,12 +23,13 @@ export const esquemaConsultaEfemerides = z.strictObject({
 
 export const esquemaEfemeride = z.object({
   anio: z.int(),
+  tipo: z.enum(tiposEfemerides),
+  /** Nombre de la persona o entidad principal. */
   titulo: z.string().max(200),
-  descripcion: z.string().max(1000),
-  /** Contexto del artículo enlazado (primeras frases). Ausente si el artículo no aporta nada sobre el acontecimiento. */
-  detalle: z.string().max(600).optional(),
+  /** Una sola línea legible, sin el año: «Nace Srinivasa Ramanujan, matemático autodidacta indio.» */
+  descripcion: z.string().max(400),
   categoria: z.enum(categoriasEfemerides),
-  /** Artículo de origen (Wikipedia): la licencia CC BY-SA exige enlazar a la fuente. Ausente en los datos de prueba antiguos. */
+  /** Artículo de origen (Wikipedia): la licencia CC BY-SA exige enlazar a la fuente. Ausente en los hechos de Cuba de redacción propia. */
   enlace: z.url({ protocol: /^https$/ }).max(300).optional(),
 });
 export type Efemeride = z.infer<typeof esquemaEfemeride>;

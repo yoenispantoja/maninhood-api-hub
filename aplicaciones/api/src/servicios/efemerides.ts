@@ -40,9 +40,10 @@ export const servicioEfemerides: DefinicionServicio<ConsultaEfemerides> = {
   async resolver(consulta, { instantaneas, reloj }, servicio) {
     const dia = String(consulta.dia).padStart(2, '0');
     const mes = String(consulta.mes).padStart(2, '0');
+    const tipo = consulta.tipo ?? 'destacadas';
     const ahora = reloj.ahora();
-    // Primero la recopilación diaria; si falta o ya venció, el calendario anual precargado (como mucho dos lecturas de KV).
-    const diaria = analizarDia(await instantaneas.leer(claveInstantanea(servicio, `${mes}-${dia}`)), `${mes}-${dia}`);
+    // La recopilación diaria solo trae destacadas: el resto de listas sale directamente del calendario anual.
+    const diaria = tipo === 'destacadas' ? analizarDia(await instantaneas.leer(claveInstantanea(servicio, `${mes}-${dia}`)), `${mes}-${dia}`) : null;
     const frescuraDiaria = diaria && evaluarFrescura(diaria, ahora);
     const vigente = frescuraDiaria?.servible && !frescuraDiaria.desactualizado;
     const instantanea = (vigente ? diaria : extraerDia(await instantaneas.leer(claveInstantanea(servicio, `mes-${mes}`)), dia, `mes-${mes}`)) ?? diaria;
@@ -50,7 +51,7 @@ export const servicioEfemerides: DefinicionServicio<ConsultaEfemerides> = {
     const frescura = evaluarFrescura(instantanea, ahora);
     if (!frescura.servible) return SIN_DATOS;
 
-    const filtradas = consulta.categoria ? instantanea.datos.filter((e) => e.categoria === consulta.categoria) : instantanea.datos;
+    const filtradas = instantanea.datos.filter((e) => e.tipo === tipo && (!consulta.categoria || e.categoria === consulta.categoria));
     const cantidad = consulta.cantidad ?? 10;
     const pagina = consulta.pagina ?? 1;
     const datos = filtradas.slice((pagina - 1) * cantidad, pagina * cantidad);

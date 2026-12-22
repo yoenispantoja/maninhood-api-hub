@@ -13,7 +13,7 @@ GET /v1/tiempo?ciudadId=montevideo-uy&dias=3
 GET /v1/divisas?base=USD&tipo=oficial&mercado=oficial-cuba
 GET /v1/bolita?tirada=noche
 GET /v1/horoscopo?signo=cancer
-GET /v1/efemerides?dia=22&mes=7
+GET /v1/efemerides?dia=22&mes=7&tipo=nacimientos
 ```
 
 La fecha es ilustrativa. GET nunca modifica fuentes ni activa recolecciones.

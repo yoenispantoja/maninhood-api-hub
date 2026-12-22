@@ -25,7 +25,7 @@ export const tipos: Record<TipoWidget, DefinicionTipo> = {
   // La hora se calcula en local tras una consulta; solo se resincroniza por cambios de horario.
   hora: { ruta: '/v1/hora', titulo: 'Hora mundial', filtros: { zonas: /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}(,[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}){0,49}$/, ciudad: /^[\p{L}\p{M}0-9 .'-]{2,60}$/u, pais: /^[A-Za-z]{2}$/ }, intervaloPorDefecto: 3600, intervaloMinimo: 3600 },
   divisas: { ruta: '/v1/divisas', titulo: 'Tipos de cambio', filtros: { base: /^[A-Za-z]{3}$/, mercado: /^(oficial-cuba|informal-cuba)$/ }, intervaloPorDefecto: 3600, intervaloMinimo: 3600 },
-  efemerides: { ruta: '/v1/efemerides', titulo: 'Efemérides', filtros: { dia: /^([1-9]|[12]\d|3[01])$/, mes: /^([1-9]|1[0-2])$/, categoria: /^(historia|ciencia|cultura|deporte)$/, cantidad: /^[1-5]$/ }, intervaloPorDefecto: 86_400, intervaloMinimo: 86_400 },
+  efemerides: { ruta: '/v1/efemerides', titulo: 'Efemérides', filtros: { dia: /^([1-9]|[12]\d|3[01])$/, mes: /^([1-9]|1[0-2])$/, categoria: /^(historia|ciencia|cultura|deporte)$/, 'tipo-efemeride': /^(destacadas|acontecimientos|nacimientos|fallecimientos|cuba)$/, cantidad: /^([1-9]|10)$/ }, intervaloPorDefecto: 86_400, intervaloMinimo: 86_400 },
 };
 
 export interface Configuracion {
@@ -73,7 +73,7 @@ export function leerConfiguracion(elemento: Element): Configuracion {
   const ancho = atributo('ancho');
   const segundos = Number(atributo('actualizacion'));
 
-  const filtros: Record<string, string> = {};
+  let filtros: Record<string, string> = {};
   for (const [nombre, patron] of Object.entries(definicion.filtros)) {
     const valor = atributo(nombre);
     if (valor !== null && patron.test(valor)) filtros[nombre] = valor;
@@ -83,6 +83,11 @@ export function leerConfiguracion(elemento: Element): Configuracion {
     const hoy = new Date();
     filtros['dia'] = String(hoy.getDate());
     filtros['mes'] = String(hoy.getMonth() + 1);
+  }
+  if (tipo === 'efemerides') {
+    // En HTML «tipo» ya elige el widget: la lista va en «tipo-efemeride» y viaja como «tipo» a la API.
+    const { 'tipo-efemeride': lista, ...resto } = filtros;
+    filtros = { ...resto, ...(lista && { tipo: lista }), cantidad: resto['cantidad'] ?? (distribucion === 'cintillo' ? '3' : '5') };
   }
 
   return {

@@ -6,7 +6,7 @@ import { cargarWidgets } from './cargar-widgets';
 export const FILTROS_VISTA: Record<string, Record<string, string>> = {
   hora: { zonas: 'America/Havana,Europe/Madrid' },
   divisas: { base: 'USD' },
-  efemerides: { cantidad: '3' },
+  efemerides: { cantidad: '5' },
 };
 
 /**

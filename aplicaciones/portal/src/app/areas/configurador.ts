@@ -16,7 +16,8 @@ const filtrosPorTipo: Record<Tipo, { nombre: string; etiqueta: string; defecto: 
   efemerides: [
     { nombre: 'dia', etiqueta: 'Día', defecto: String(new Date().getDate()), ayuda: '1–31.' },
     { nombre: 'mes', etiqueta: 'Mes', defecto: String(new Date().getMonth() + 1), ayuda: '1–12.' },
-    { nombre: 'cantidad', etiqueta: 'Cantidad', defecto: '3', ayuda: '1–5.' },
+    { nombre: 'tipo-efemeride', etiqueta: 'Lista (vacío = destacadas)', defecto: '', ayuda: 'destacadas, acontecimientos, nacimientos, fallecimientos o cuba.' },
+    { nombre: 'cantidad', etiqueta: 'Cantidad', defecto: '5', ayuda: '1–10.' },
   ],
 };
 

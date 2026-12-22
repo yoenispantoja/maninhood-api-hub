@@ -15,9 +15,9 @@
     }
   ],
   "datos": [
-    { "anio": 1901, "titulo": "Fixture 1: acontecimiento ficticio", "descripcion": "Texto de prueba sin validez histórica.", "categoria": "historia" },
-    { "anio": 1950, "titulo": "Fixture 2: acontecimiento ficticio", "descripcion": "Texto de prueba sin validez histórica.", "categoria": "ciencia" },
-    { "anio": 1975, "titulo": "Fixture 3: acontecimiento ficticio", "descripcion": "Texto de prueba sin validez histórica.", "categoria": "cultura" },
-    { "anio": 2001, "titulo": "Fixture 4: acontecimiento ficticio", "descripcion": "Texto de prueba sin validez histórica.", "categoria": "deporte" }
+    { "anio": 1901, "tipo": "destacadas", "titulo": "Fixture 1: acontecimiento ficticio", "descripcion": "Texto de prueba sin validez histórica.", "categoria": "historia" },
+    { "anio": 1950, "tipo": "destacadas", "titulo": "Fixture 2: acontecimiento ficticio", "descripcion": "Texto de prueba sin validez histórica.", "categoria": "ciencia" },
+    { "anio": 1975, "tipo": "destacadas", "titulo": "Fixture 3: acontecimiento ficticio", "descripcion": "Texto de prueba sin validez histórica.", "categoria": "cultura" },
+    { "anio": 2001, "tipo": "destacadas", "titulo": "Fixture 4: acontecimiento ficticio", "descripcion": "Texto de prueba sin validez histórica.", "categoria": "deporte" }
   ]
 }
