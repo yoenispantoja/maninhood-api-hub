@@ -4,7 +4,7 @@
  * más a menudo gasta cuota sin traer datos nuevos.
  */
 
-export type TipoWidget = 'hora' | 'divisas' | 'efemerides' | 'tiempo' | 'noticias' | 'apagones' | 'horoscopo' | 'paises' | 'ciudades' | 'codigos-postales';
+export type TipoWidget = 'hora' | 'divisas' | 'efemerides' | 'tiempo' | 'noticias' | 'apagones' | 'horoscopo' | 'paises' | 'ciudades' | 'codigos-postales' | 'marcadores' | 'beisbol-cubano' | 'noticias-deportes';
 
 export interface DefinicionTipo {
   ruta: string;
@@ -85,5 +85,34 @@ export const tipos: Record<TipoWidget, DefinicionTipo> = {
     porDefecto: () => ({ pais: 'ES', codigo: '28004', cantidad: '5' }),
     intervaloPorDefecto: DIA,
     intervaloMinimo: DIA,
+  },
+  marcadores: {
+    ruta: '/v1/marcadores',
+    titulo: 'Marcadores',
+    filtros: {
+      deporte: /^(futbol|baloncesto|beisbol|futbol-americano)$/,
+      competicion: /^(premier-league|champions-league|europa-league|conference-league|bundesliga|eredivisie|nba|mlb|nfl)$/,
+      estado: /^(programado|en_juego|final|aplazado|sin_resultado)$/,
+      cantidad: CANTIDAD,
+    },
+    porDefecto: () => ({ cantidad: '8' }),
+    // El recolector de marcadores pasa cada 15 minutos.
+    intervaloPorDefecto: 900,
+    intervaloMinimo: 900,
+  },
+  'beisbol-cubano': {
+    ruta: '/v1/beisbol-cubano',
+    titulo: 'Serie Nacional de Béisbol',
+    filtros: { grupo: /^[A-Za-z]( ?[A-Za-z0-9]){0,19}$/, equipo: /^(PRI|ART|IND|MAY|MTZ|IJV|CFG|VCL|SSP|CAV|CMG|LTU|HOL|GRA|SCU|GTM)$/ },
+    intervaloPorDefecto: HORA * 6,
+    intervaloMinimo: HORA,
+  },
+  'noticias-deportes': {
+    ruta: '/v1/noticias-deportes',
+    titulo: 'Noticias deportivas',
+    filtros: { deporte: /^(beisbol|futbol|baloncesto|boxeo|tenis|atletismo|otros)$/, fuente: /^[a-z0-9][a-z0-9-]{0,39}$/, cantidad: CANTIDAD },
+    porDefecto: () => ({ cantidad: '5' }),
+    intervaloPorDefecto: HORA,
+    intervaloMinimo: HORA,
   },
 };

@@ -49,7 +49,7 @@ import { URL_API } from '../../nucleo/configuracion';
                     @for (v of valores; track v[0]) { <option [value]="v[0]" [selected]="v[0] === valorDe(o.nombre)">{{ v[1] }}</option> }
                   </select>
                 } @else {
-                  <input class="campo" [id]="'op-' + o.nombre" [value]="valorDe(o.nombre)" placeholder="28004" maxlength="10" (change)="fijar(o.nombre, $any($event.target).value.trim())" />
+                  <input class="campo" [id]="'op-' + o.nombre" [value]="valorDe(o.nombre)" [placeholder]="w.tipo === 'codigos-postales' ? '28004' : ''" maxlength="20" (change)="fijar(o.nombre, $any($event.target).value.trim())" />
                 }
               </div>
             }

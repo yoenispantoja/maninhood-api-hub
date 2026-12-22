@@ -85,8 +85,10 @@ export function antiguedad(fecha: string, ahora: number): string {
   return `hace ${Math.round(minutos / 1440)} d`;
 }
 
+export const DEPORTES: Record<string, string> = { beisbol: 'Béisbol', futbol: 'Fútbol', baloncesto: 'Baloncesto', boxeo: 'Boxeo', tenis: 'Tenis', atletismo: 'Atletismo', 'futbol-americano': 'Fútbol americano' };
+
 export const metaDeNoticia = (d: Dato, ahora: number) =>
-  [texto(objeto(d['fuente'])['nombre']), antiguedad(texto(d['fechaPublicacion']), ahora)].filter(Boolean).join(' · ');
+  [DEPORTES[texto(d['deporte'])] ?? '', texto(objeto(d['fuente'])['nombre']), antiguedad(texto(d['fechaPublicacion']), ahora)].filter(Boolean).join(' · ');
 
 function noticias(datos: Dato[], ahora: number): Node {
   const lista = nodo('ul', undefined, 'titulares');
@@ -188,6 +190,85 @@ function codigosPostales(datos: Dato[]): Node {
   return lista;
 }
 
+const COMPETICIONES: Record<string, string> = {
+  'premier-league': 'Premier League',
+  'champions-league': 'Champions League',
+  'europa-league': 'Europa League',
+  'conference-league': 'Conference League',
+  bundesliga: 'Bundesliga',
+  eredivisie: 'Eredivisie',
+  nba: 'NBA',
+  mlb: 'MLB',
+  nfl: 'NFL',
+};
+export const competicionDe = (d: Dato) => COMPETICIONES[texto(d['competicion'])] ?? texto(d['competicion']);
+const nombreEquipo = (d: Dato, lado: 'local' | 'visitante') => texto(objeto(d[lado])['nombre']);
+
+/** «2 – 1», o «vs» si se desconoce: nunca se inventa un 0-0. La fuente no da el minuto, solo el estado. */
+export function resultadoDe(d: Dato): { local: string; visitante: string; tanteo: string; estado: string; vivo: boolean } {
+  const marcador = objeto(d['marcador']);
+  const hay = typeof marcador['local'] === 'number' && typeof marcador['visitante'] === 'number';
+  const estado = texto(d['estado']);
+  const inicio = new Date(texto(d['fechaHoraUtc']));
+  const cuando = Number.isFinite(inicio.getTime())
+    ? new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(inicio)
+    : 'Por programar';
+  const nombres: Record<string, string> = { en_juego: 'En juego', final: 'Final', aplazado: 'Aplazado', sin_resultado: 'Sin resultado', programado: cuando };
+  return {
+    local: nombreEquipo(d, 'local'),
+    visitante: nombreEquipo(d, 'visitante'),
+    tanteo: hay ? `${texto(marcador['local'])} – ${texto(marcador['visitante'])}` : 'vs',
+    estado: nombres[estado] ?? estado,
+    vivo: estado === 'en_juego',
+  };
+}
+
+function agrupar(datos: Dato[], clave: (d: Dato) => string): [string, Dato[]][] {
+  const grupos = new Map<string, Dato[]>();
+  for (const d of datos) grupos.set(clave(d), [...(grupos.get(clave(d)) ?? []), d]);
+  return [...grupos];
+}
+
+function marcadores(datos: Dato[]): Node {
+  return caja(
+    'cuerpo',
+    ...agrupar(datos, competicionDe).map(([competicion, partidos]) => {
+      const lista = nodo('ul');
+      for (const d of partidos) {
+        const r = resultadoDe(d);
+        const fila = nodo('li', undefined, r.vivo ? 'partido vivo' : 'partido');
+        fila.append(nodo('span', r.local, 'local'), nodo('strong', r.tanteo, 'tanteo'), nodo('span', r.visitante), nodo('span', r.estado, 'situacion'));
+        lista.append(fila);
+      }
+      return caja('grupo', nodo('p', competicion, 'rotulo'), lista);
+    }),
+  );
+}
+
+/** Promedio como se escribe en béisbol (.667); null si la fuente no lo publica. */
+export const promedio = (valor: unknown) => (typeof valor === 'number' ? valor.toFixed(3).replace(/^0/, '') : '');
+
+function beisbolCubano(datos: Dato[]): Node {
+  return caja(
+    'cuerpo',
+    ...agrupar(datos, (d) => texto(d['grupo'])).map(([grupo, equipos]) => {
+      const lista = nodo('ol', undefined, 'tabla');
+      for (const d of equipos) {
+        const fila = nodo('li');
+        fila.append(
+          nodo('span', texto(d['posicion']), 'secundario'),
+          nodo('span', texto(d['equipoNombre']) || texto(d['equipo'])),
+          nodo('span', [texto(d['jg']), texto(d['jp'])].every(Boolean) ? `${texto(d['jg'])}-${texto(d['jp'])}` : '', 'valor'),
+          nodo('span', promedio(d['pro']), 'secundario'),
+          nodo('span', texto(d['dif']), 'secundario extra'),
+        );
+        lista.append(fila);
+      }
+      return caja('grupo', nodo('p', grupo, 'rotulo'), lista);
+    }),
+  );
+}
+
 const RENDER: Partial<Record<TipoWidget, (datos: Dato[], ahora: number) => Node>> = {
   tiempo,
   noticias,
@@ -196,6 +277,9 @@ const RENDER: Partial<Record<TipoWidget, (datos: Dato[], ahora: number) => Node>
   paises,
   ciudades,
   'codigos-postales': codigosPostales,
+  marcadores,
+  'beisbol-cubano': beisbolCubano,
+  'noticias-deportes': noticias,
 };
 
 export function cuerpoWidget(tipo: TipoWidget, respuesta: Respuesta, ahora: number): Node {

@@ -71,6 +71,16 @@ ol { list-style: none; margin: 0; padding: 0; }
 .compacto .simbolo, .compacto .bandera { width: 32px; height: 32px; font-size: 19px; }
 .caja { min-width: 0; overflow-wrap: break-word; }
 li > * { min-width: 0; }
+.grupo + .grupo { border-top: 1px solid var(--borde); padding-top: 8px; }
+.partido { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 12px; }
+.partido span { grid-column: 1; }
+.partido .tanteo { grid-column: 2; grid-row: 1 / span 2; font-variant-numeric: tabular-nums; font-size: 16px; }
+.partido .situacion { grid-column: 1 / -1; color: var(--secundario); font-size: 11px; }
+.vivo .tanteo { color: #B91C1C; }
+.vivo .situacion { color: #B91C1C; font-weight: 700; }
+.oscuro .vivo .tanteo, .oscuro .vivo .situacion, .automatico .vivo .tanteo, .automatico .vivo .situacion { color: #FCA5A5; }
+.tabla li { display: grid; grid-template-columns: 1.5em minmax(0, 1fr) auto 3em 2.5em; gap: 8px; align-items: baseline; }
+.compacto .tabla li { grid-template-columns: 1.5em minmax(0, 1fr) auto 3em; }
 .cintillo { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; white-space: nowrap; }
 .cintillo h2 { margin: 0; flex: 0 1 auto; max-width: 28%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cintillo > .estado { overflow: hidden; text-overflow: ellipsis; }

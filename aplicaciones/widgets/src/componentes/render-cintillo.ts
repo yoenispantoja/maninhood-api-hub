@@ -1,7 +1,7 @@
 import type { Respuesta } from '../nucleo/cliente.js';
 import type { TipoWidget } from '../nucleo/tipos.js';
 import { iconoTiempo } from './iconos.js';
-import { RED, diasDelTiempo, metaDeNoticia, miles, objeto, texto } from './render-servicios.js';
+import { RED, competicionDe, diasDelTiempo, metaDeNoticia, miles, objeto, promedio, resultadoDe, texto } from './render-servicios.js';
 import { enlaceSeguro, lugarDe, nodo, parDeDivisas, reloj } from './render.js';
 
 /**
@@ -23,6 +23,7 @@ const PIEZAS: Record<TipoWidget, (datos: Dato[], ahora: number) => Pieza[]> = {
   divisas: (datos) => datos.map((d) => [parDeDivisas(d), valor(texto(d['tasa']))]),
   efemerides: (datos) => datos.map((d) => [valor(texto(d['anio'])), enlaceSeguro(texto(d['descripcion']) || texto(d['titulo']), texto(d['enlace']))]),
   noticias: (datos, ahora) => datos.map((d) => titular(d, ahora)),
+  'noticias-deportes': (datos, ahora) => datos.map((d) => titular(d, ahora)),
   tiempo: (datos, ahora) => [
     [valor(texto(datos[0]?.['ciudad']))],
     ...diasDelTiempo(datos, ahora).map(({ rotulo, dato: d }): Pieza =>
@@ -47,6 +48,21 @@ const PIEZAS: Record<TipoWidget, (datos: Dato[], ahora: number) => Pieza[]> = {
   },
   ciudades: (datos) => datos.map((d) => [texto(d['nombre']), valor(miles(d['poblacion']))]),
   'codigos-postales': (datos) => datos.map((d) => [valor(texto(d['codigo'])), texto(d['lugar']), nodo('span', texto(d['region']), 'secundario')]),
+  marcadores: (datos) =>
+    datos.map((d) => {
+      const r = resultadoDe(d);
+      const partido = nodo('span', `${r.local} ${r.tanteo} ${r.visitante}`, 'valor');
+      const pieza = nodo('span', undefined, r.vivo ? 'vivo' : undefined);
+      pieza.append(partido, ' ', nodo('span', r.estado, 'situacion'));
+      return [nodo('span', competicionDe(d), 'secundario'), pieza];
+    }),
+  'beisbol-cubano': (datos) =>
+    datos.map((d) => [
+      nodo('span', `${texto(d['grupo'])} ${texto(d['posicion'])}.`, 'secundario'),
+      texto(d['equipoNombre']) || texto(d['equipo']),
+      valor([texto(d['jg']), texto(d['jp'])].every(Boolean) ? `${texto(d['jg'])}-${texto(d['jp'])}` : ''),
+      nodo('span', promedio(d['pro']), 'secundario'),
+    ]),
 };
 
 export function cintillo(tipo: TipoWidget, respuesta: Respuesta, ahora: number): HTMLDivElement {

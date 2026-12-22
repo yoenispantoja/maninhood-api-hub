@@ -290,6 +290,10 @@ describe('widgets de cada servicio', () => {
   });
 });
 
+const partido = (cambios: Record<string, unknown>) => ({
+  id: 'p', competicion: 'bundesliga', estado: 'final', fechaHoraUtc: '2026-12-21T18:00:00Z',
+  local: { nombre: 'Local FC' }, visitante: { nombre: 'Visita FC' }, marcador: { local: 2, visitante: 1 }, ...cambios,
+});
 const titularFicticio = { id: 'a', titulo: MALO, enlace: 'javascript:alert(1)', deporte: 'beisbol', fuente: { nombre: 'Fuente Ficticia' }, fechaPublicacion: '2026-12-21T10:00:00Z' };
 
 describe('cintillo', () => {
@@ -300,7 +304,7 @@ describe('cintillo', () => {
     const { el } = await pintado({ tipo: 'noticias', distribucion: 'cintillo' }, titulares);
     const piezas = el.shadowRoot?.querySelectorAll('.cintillo > .cinta > .pista > ul > li') ?? [];
     expect(piezas).toHaveLength(2);
-    expect(piezas[0]?.textContent).toContain('Fuente Ficticia · hace 31 min');
+    expect(piezas[0]?.textContent).toContain('Béisbol · Fuente Ficticia · hace 31 min');
     expect(el.shadowRoot?.querySelector('img')).toBeNull();
     expect(el.shadowRoot?.querySelector('a[href^="javascript"]')).toBeNull();
     expect(el.shadowRoot?.querySelector('style')?.textContent).toContain('prefers-reduced-motion');
@@ -357,5 +361,43 @@ describe('tiempo: cada ventana con su día', () => {
     const { el } = await pintado({ tipo: 'tiempo' }, datos);
     expect(el.shadowRoot?.querySelectorAll('.dias li')).toHaveLength(1);
     expect(texto(el)).toContain('Hoy · mié');
+  });
+});
+
+describe('widgets deportivos', () => {
+  it.each<[string, Record<string, string>, Record<string, string>]>([
+    ['marcadores', {}, { cantidad: '8' }],
+    ['marcadores', { deporte: 'beisbol', competicion: 'mlb', estado: 'en_juego', cantidad: '3' }, { deporte: 'beisbol', competicion: 'mlb', estado: 'en_juego', cantidad: '3' }],
+    ['marcadores', { deporte: 'ajedrez', competicion: '../x', cantidad: '99' }, { cantidad: '8' }],
+    ['beisbol-cubano', { grupo: 'A', equipo: 'IND' }, { grupo: 'A', equipo: 'IND' }],
+    ['beisbol-cubano', { grupo: '<b>', equipo: 'XXX', cantidad: '5' }, {}],
+    ['noticias-deportes', { deporte: 'boxeo' }, { deporte: 'boxeo', cantidad: '5' }],
+    ['noticias-deportes', { deporte: 'curling', fuente: '"x' }, { cantidad: '5' }],
+  ])('%s %o pide solo parámetros permitidos', async (tipo, atributos, esperado) => {
+    const { url, parametros } = await pintado({ tipo, ...atributos }, []);
+    expect(url.pathname).toBe(`/v1/${tipo}`);
+    expect(parametros).toEqual(esperado);
+  });
+
+  const casos: [string, unknown[], string[]][] = [
+    ['marcadores', [partido({ estado: 'en_juego', local: { nombre: MALO } }), partido({ competicion: 'nba', estado: 'programado', marcador: null })], ['Bundesliga', 'NBA', '2 – 1', 'En juego', 'vs']],
+    ['beisbol-cubano', [{ grupo: 'Grupo A', posicion: 1, equipo: 'IND', equipoNombre: MALO, jg: 10, jp: 5, pro: 0.667, dif: '-' }], ['Grupo A', '10-5', '.667']],
+    ['noticias-deportes', [titularFicticio], ['Béisbol', 'Fuente Ficticia']],
+  ];
+
+  it.each(casos.flatMap((c) => ['tarjeta', 'compacto', 'cintillo'].map((v) => [...c, v] as const)))('T17 %s muestra texto seguro (%#)', async (tipo, datos, esperados, distribucion) => {
+    const { el } = await pintado({ tipo, distribucion }, datos);
+    expect(el.shadowRoot?.querySelector('img')).toBeNull();
+    expect(el.shadowRoot?.querySelector('a[href^="javascript"]')).toBeNull();
+    expect(texto(el)).toContain('<img src=x');
+    for (const t of esperados) expect(texto(el)).toContain(t);
+    expect(el.shadowRoot?.querySelectorAll('footer a')).toHaveLength(1);
+  });
+
+  it('marcadores: resalta lo que se juega y nunca inventa un 0-0', async () => {
+    const { el } = await pintado({ tipo: 'marcadores' }, [partido({ estado: 'en_juego' }), partido({ marcador: null, estado: 'sin_resultado' })]);
+    expect(el.shadowRoot?.querySelectorAll('li.vivo')).toHaveLength(1);
+    expect(texto(el)).not.toContain('0 – 0');
+    expect(texto(el)).toContain('Sin resultado');
   });
 });

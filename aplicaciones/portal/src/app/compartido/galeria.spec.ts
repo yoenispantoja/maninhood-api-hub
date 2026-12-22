@@ -9,7 +9,7 @@ const HOY = new Date(2026, 11, 22);
 
 describe('estado de la galería en la URL', () => {
   it('lo desconocido vuelve a su valor por defecto', () => {
-    expect(leerEstado({ vista: 'x', tema: '<b>', widget: 'marcadores' })).toEqual({ q: '', categoria: '', vista: 'tarjeta', tema: 'claro', widget: null });
+    expect(leerEstado({ vista: 'x', tema: '<b>', widget: 'inexistente' })).toEqual({ q: '', categoria: '', vista: 'tarjeta', tema: 'claro', widget: null });
   });
 
   it('ida y vuelta, omitiendo los valores por defecto', () => {
@@ -25,6 +25,12 @@ describe('fichas y filtros', () => {
   it('hay widget para cada servicio publicado y ninguno para los que están por llegar', () => {
     expect(fichas.map((f) => f.tipo).sort()).toEqual(catalogo.filter((e) => e.estado !== 'proximamente').map((e) => e.slug).sort());
     expect(Object.keys(tipos).sort()).toEqual(WIDGETS.map((w) => w.tipo).sort());
+  });
+
+  it('los deportivos no aparecen hasta que el catálogo vivo los publique', () => {
+    expect(fichas.map((f) => f.tipo)).not.toContain('marcadores');
+    const publicado = fichasPublicadas(catalogo.map((e) => ({ ...e, estado: 'disponible' as const })));
+    for (const tipo of ['marcadores', 'beisbol-cubano', 'noticias-deportes']) expect(publicado.map((f) => f.tipo)).toContain(tipo);
   });
 
   it('busca sin acentos y combina con la categoría', () => {

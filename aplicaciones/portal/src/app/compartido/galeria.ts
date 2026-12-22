@@ -111,6 +111,29 @@ export const WIDGETS: WidgetGaleria[] = [
       { nombre: 'codigo', etiqueta: 'Código o su comienzo' },
     ],
   },
+  // Los deportivos solo aparecen cuando el catálogo vivo los marque como publicados (fichasPublicadas).
+  {
+    tipo: 'marcadores', titulo: 'Marcadores', icono: 'trofeo', resumen: 'Partidos y resultados, con los que se juegan ahora.',
+    atributos: {},
+    opciones: [
+      { nombre: 'deporte', etiqueta: 'Deporte', valores: lista(['', 'Todos'], ['futbol', 'Fútbol'], ['baloncesto', 'Baloncesto'], ['beisbol', 'Béisbol'], ['futbol-americano', 'Fútbol americano']) },
+      { nombre: 'estado', etiqueta: 'Estado', valores: lista(['', 'Actuales'], ['en_juego', 'En juego'], ['final', 'Finalizados'], ['programado', 'Programados']) },
+      { nombre: 'cantidad', etiqueta: 'Partidos', valores: [['', '8'], ...cantidades.filter(([v]) => v !== '8')] },
+    ],
+  },
+  {
+    tipo: 'beisbol-cubano', titulo: 'Béisbol cubano', icono: 'trofeo', resumen: 'Tabla de posiciones de la Serie Nacional.',
+    atributos: {},
+    opciones: [{ nombre: 'grupo', etiqueta: 'Grupo' }],
+  },
+  {
+    tipo: 'noticias-deportes', titulo: 'Noticias deportivas', icono: 'periodico', resumen: 'Titulares por deporte, con su fuente y enlace.',
+    atributos: {},
+    opciones: [
+      { nombre: 'deporte', etiqueta: 'Deporte', valores: lista(['', 'Todos'], ['beisbol', 'Béisbol'], ['futbol', 'Fútbol'], ['baloncesto', 'Baloncesto'], ['boxeo', 'Boxeo'], ['tenis', 'Tenis'], ['atletismo', 'Atletismo']) },
+      { nombre: 'cantidad', etiqueta: 'Titulares', valores: [['', '5'], ...cantidades.filter(([v]) => v !== '5')] },
+    ],
+  },
 ];
 
 export const widgetDe = (tipo: string): WidgetGaleria | undefined => WIDGETS.find((w) => w.tipo === tipo);
