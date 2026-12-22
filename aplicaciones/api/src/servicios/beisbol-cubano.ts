@@ -33,6 +33,8 @@ const CB_POR_JUEGO = 2.7;
 const OUTS_LANZADOS_POR_JUEGO = 3;
 const OUTS_DEFENDIDOS_POR_JUEGO = 18;
 const RESPALDO_SIN_TABLA = { cb: 10, outs: 9, lances: 10 };
+/** Las estadísticas por jugador salen de la tabla General de la federación, que suma la postemporada. */
+const AVISO_POSTEMPORADA = 'Totales de la temporada: incluyen la postemporada (la sección «Mejores» de la federación cuenta solo la fase clasificatoria).';
 const ESTADISTICA_POR_DEFECTO: Record<GrupoEstadisticas, string> = { bateo: 'ave', pitcheo: 'pcl', fildeo: 'ave' };
 
 async function leerParte<P extends ParteBeisbol>(deps: Dependencias, servicio: string, parte: P) {
@@ -91,11 +93,25 @@ async function resolverPosiciones({ grupo, equipo }: ConsultaPosiciones, deps: D
 type ConsultaLideres = z.output<typeof esquemaConsultaLideresBeisbol>;
 type Jugador = { id: string; nombre: string; equipo: string | null; posicion: string | null; estadisticas: Record<string, number | string | null> };
 
-/** Mínimos de las tasas según los juegos del equipo que menos ha jugado; sin tabla de posiciones, valores fijos. */
+/**
+ * Juegos de cada equipo sin tabla de posiciones (temporada terminada): el mayor JJ de sus jugadores en fildeo.
+ * El mínimo entre equipos es la fase clasificatoria, porque los equipos sin postemporada no suman juegos extra.
+ */
+async function juegosDesdeFildeo(deps: Dependencias, servicio: string): Promise<number | null> {
+  const fildeo = await leerParte(deps, servicio, 'fildeo');
+  const porEquipo = new Map<string, number>();
+  for (const j of (fildeo?.datos.jugadores ?? []) as Jugador[]) {
+    const jj = j.estadisticas.jj;
+    if (j.equipo && typeof jj === 'number') porEquipo.set(j.equipo, Math.max(porEquipo.get(j.equipo) ?? 0, jj));
+  }
+  return porEquipo.size > 1 ? Math.min(...porEquipo.values()) : null;
+}
+
+/** Mínimos de las tasas según los juegos del equipo que menos ha jugado (tabla o, sin ella, fildeo); si no, valores fijos. */
 async function minimos(deps: Dependencias, servicio: string, categoria: GrupoEstadisticas) {
   const posiciones = await leerParte(deps, servicio, 'posiciones');
   const jugados = posiciones?.datos.grupos.flatMap((g) => g.equipos.map((e) => e.jj)) ?? [];
-  const juegos = jugados.length > 0 ? Math.min(...jugados) : null;
+  const juegos = jugados.length > 0 ? Math.min(...jugados) : await juegosDesdeFildeo(deps, servicio);
   const aviso =
     juegos === null
       ? 'Sin tabla de posiciones: los mínimos de las tasas son valores fijos de respaldo.'
@@ -133,7 +149,7 @@ async function resolverLideres(consulta: ConsultaLideres, deps: Dependencias, se
     const lugar = previo && previo.valor === c.valor ? (lideres[i - 1]?.lugar ?? i + 1) : i + 1;
     if (lugar <= cantidad) lideres.push({ lugar, id: c.j.id, nombre: c.j.nombre, equipo: c.j.equipo, posicion: c.j.posicion, valor: c.valor, calificado: c.calificado });
   });
-  const extras = [`${columna.nombre} (${categoria}): ${columna.menor ? 'menor' : 'mayor'} es mejor.`];
+  const extras = [`${columna.nombre} (${categoria}): ${columna.menor ? 'menor' : 'mayor'} es mejor.`, AVISO_POSTEMPORADA];
   if (aviso) extras.push(aviso);
   if (columna.tasa && !exigir) extras.push('Se incluyen jugadores que no cumplen el mínimo de participación (calificados=false).');
   return { datos: lideres, metadatos: metadatos(leida, extras) };
@@ -167,7 +183,7 @@ async function resolverJugadores(consulta: ConsultaJugadores, deps: Dependencias
   const pagina_ = filtrados.slice((pagina - 1) * cantidad, pagina * cantidad);
   return {
     datos: pagina_.map((j) => ({ id: j.id, nombre: j.nombre, equipo: j.equipo, equipoNombre: nombreEquipo(j.equipo), posicion: j.posicion, grupo, estadisticas: j.estadisticas })),
-    metadatos: metadatos(leida, ['En `outs` las entradas se guardan como outs (3.2 entradas = 11 outs). null = la fuente no publica el dato.'], { pagina, cantidad, hayMas: pagina * cantidad < filtrados.length }),
+    metadatos: metadatos(leida, [AVISO_POSTEMPORADA, 'En `outs` las entradas se guardan como outs (3.2 entradas = 11 outs). null = la fuente no publica el dato.'], { pagina, cantidad, hayMas: pagina * cantidad < filtrados.length }),
   };
 }
 

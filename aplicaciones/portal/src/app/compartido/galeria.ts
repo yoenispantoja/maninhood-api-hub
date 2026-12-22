@@ -41,7 +41,7 @@ const PAISES = lista(
 function beisbol(id: string, titulo: string, resumen: string, categoria: keyof typeof ESTADISTICAS_BEISBOL, estadistica: string): Definicion {
   return {
     ...(id !== 'beisbol-cubano' && { id }),
-    tipo: 'beisbol-cubano', titulo, icono: 'beisbol', resumen,
+    tipo: 'beisbol-cubano', titulo, icono: 'beisbol', resumen: `${resumen} Totales de la temporada, con postemporada.`,
     atributos: { categoria, estadistica },
     opciones: [
       { nombre: 'estadistica', etiqueta: 'Estadística', valores: Object.entries(ESTADISTICAS_BEISBOL[categoria]) },

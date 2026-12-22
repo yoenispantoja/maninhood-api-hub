@@ -233,6 +233,22 @@ describe('GET /v1/beisbol-cubano', () => {
     expect((await get('/lideres?categoria=pitcheo&estadistica=pcl&cantidad=1')).status).toBe(200);
   });
 
+  it('líderes sin tabla de posiciones (temporada terminada): juegos del equipo que menos jugó según fildeo y aviso de postemporada', async () => {
+    await activarServicio('beisbol-cubano');
+    const fildero = (id: string, equipo: string, jj: number) => ({
+      id, nombre: id, equipo, posicion: 'IF',
+      estadisticas: { jj, ji: jj, outs: jj * 27, po: 10, a: 5, e: 1, tl: 16, ave: 0.95, fr: 1, dp: 1, pb: null, posiciones: '1B' },
+    });
+    // IND jugó postemporada (14 juegos); PRI no (12): el mínimo sale de los 12 de PRI → 2.7 × 12 = 32 CB.
+    const FILDEO = { edicion: 'SERIE DE PRUEBA', grupo: 'fildeo', jugadores: [fildero('ind-f', 'IND', 14), fildero('pri-f', 'PRI', 12), fildero('pri-g', 'PRI', 9)] };
+    for (const [parte, datos] of [['bateo', BATEO], ['fildeo', FILDEO]] as const) expect((await enviar(parte, envio(datos))).status).toBe(200);
+    const r = await (await get('/lideres?estadistica=ave')).json<{ datos: { id: string }[]; metadatos: { advertencias: string[] } }>();
+    expect(r.datos.map((d) => d.id)).not.toContain('pri-ejemplo-tres');
+    const avisos = r.metadatos.advertencias.join(' ');
+    expect(avisos).toContain('12 juegos');
+    expect(avisos).toContain('incluyen la postemporada');
+  });
+
   it('líderes: estadística que no existe en la categoría → 400', async () => {
     await activarServicio('beisbol-cubano');
     expect((await get('/lideres?categoria=pitcheo&estadistica=dobles')).status).toBe(400);
