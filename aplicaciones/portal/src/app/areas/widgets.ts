@@ -1,138 +1,148 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { BloqueCodigo } from '../compartido/bloque-codigo';
+import { Component, computed, inject, input } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { ServicioCatalogo } from '../catalogo';
 import { CabeceraPagina } from '../compartido/cabecera-pagina';
+import { TEMAS, VISTAS, aParametros, fichasPublicadas, filtrar, leerEstado, type EstadoGaleria } from '../compartido/galeria';
 import { Icono } from '../compartido/icono';
-import { Revelar } from '../compartido/movimiento';
-import { cargarWidgets } from '../compartido/cargar-widgets';
+import { Mosaico } from '../compartido/mosaico';
 import { VistaWidget } from '../compartido/vista-widget';
+import { CasosUso } from './galeria/casos';
+import { PanelWidget } from './galeria/panel';
 
-type Marco = 'html' | 'wordpress' | 'angular' | 'react';
-
-/** Variantes que se muestran de cada widget, todas con datos reales de la API. */
-const variantes = [
-  { nombre: 'Tarjeta · claro', atributos: { tema: 'claro', distribucion: 'tarjeta' } },
-  { nombre: 'Tarjeta · oscuro', atributos: { tema: 'oscuro', distribucion: 'tarjeta' } },
-  { nombre: 'Compacto', atributos: { tema: 'claro', distribucion: 'compacto' } },
-  { nombre: 'Cintillo', atributos: { tema: 'claro', distribucion: 'cintillo' } },
-] as const;
-
-/** Galería viva: cada widget se dibuja de verdad con el mismo script que usa quien lo integra. */
+/** Galería: todos los widgets publicados, vivos, con filtros guardados en la URL. */
 @Component({
   selector: 'mh-widgets',
-  imports: [RouterLink, BloqueCodigo, CabeceraPagina, Icono, Revelar, VistaWidget],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  imports: [RouterLink, CabeceraPagina, Icono, Mosaico, VistaWidget, CasosUso, PanelWidget],
   template: `
-    <mh-cabecera-pagina sobretitulo="Componentes web" titulo="Widgets">
-      Piezas listas para pegar en cualquier página, sin frameworks. Más abajo las ves funcionando de verdad, en varios tamaños y temas,
-      con datos reales. En tu sitio usarán una clave pública limitada a tus dominios y un enlace discreto a la página de fuentes.
+    <mh-cabecera-pagina sobretitulo="Componentes web" titulo="Galería de widgets">
+      Cada tarjeta está <strong>viva</strong>, con datos reales de la API. Elige una vista y un tema, abre la que te guste, ajústala y copia una
+      sola línea en tu sitio.
     </mh-cabecera-pagina>
 
-    <div class="contenedor py-12">
-      <section aria-labelledby="como-funciona">
-        <h2 id="como-funciona" class="text-2xl font-semibold">¿Cómo reconoce el navegador nuestra etiqueta?</h2>
-        <ol class="mt-6 grid gap-5 md:grid-cols-3">
-          <li class="tarjeta">
-            <span class="text-xs font-semibold uppercase tracking-[0.18em] text-mh-link">Paso 1</span>
-            <h3 class="mt-2 text-base font-semibold">Pega una línea, una sola vez</h3>
-            <p class="mt-2 text-sm leading-relaxed text-mh-text-muted">El <code>&lt;script src=".../widgets/v1.js"&gt;</code> registra nuestras etiquetas en el navegador: le enseña qué es <code>&lt;mh-hub-widget&gt;</code>.</p>
-          </li>
-          <li class="tarjeta">
-            <span class="text-xs font-semibold uppercase tracking-[0.18em] text-mh-link">Paso 2</span>
-            <h3 class="mt-2 text-base font-semibold">Pega la etiqueta donde la quieras</h3>
-            <p class="mt-2 text-sm leading-relaxed text-mh-text-muted">Por ejemplo <code>&lt;mh-hub-widget tipo="hora"&gt;</code>. Puedes repetirla las veces que quieras en la misma página.</p>
-          </li>
-          <li class="tarjeta">
-            <span class="text-xs font-semibold uppercase tracking-[0.18em] text-mh-link">Paso 3</span>
-            <h3 class="mt-2 text-base font-semibold">Listo</h3>
-            <p class="mt-2 text-sm leading-relaxed text-mh-text-muted">El navegador convierte la etiqueta en el widget. No hay que instalar nada más ni programar.</p>
-          </li>
-        </ol>
-        <p class="mt-4 text-sm text-mh-text-muted">
-          ¿Quieres comprobarlo? <a href="/ejemplos/widgets-html.html" target="_blank" rel="noopener">Abre este ejemplo en HTML plano</a>: una página de 20 líneas, sin Angular, con los widgets funcionando.
-        </p>
-      </section>
-
-      <h2 class="mt-14 text-2xl font-semibold">Galería en vivo</h2>
-      <p class="mt-2 max-w-3xl text-sm text-mh-text-muted">Datos reales de la API (la misma petición se comparte entre variantes). Cada variante se elige con los atributos <code>tema</code> y <code>distribucion</code>.</p>
-      @for (w of widgets; track w.tipo; let i = $index) {
-        <section class="mt-8" [attr.aria-labelledby]="'galeria-' + w.tipo" [mhRevelar]="i * 60">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <h3 [id]="'galeria-' + w.tipo" class="flex items-center gap-3 text-lg font-semibold"><mh-icono [nombre]="w.icono" [tamano]="22" class="text-mh-primary" />{{ w.titulo }}</h3>
-            <a class="boton" [routerLink]="['/widgets/configurador', w.tipo]">Configurar este widget <mh-icono nombre="diagonal" [tamano]="16" /></a>
+    <!-- Barra de filtros: queda bajo la cabecera fija mientras se recorre el mosaico. -->
+    <div class="top-16 z-20 sm:sticky border-b border-mh-border-subtle bg-mh-background/95 backdrop-blur">
+      <div class="contenedor flex flex-wrap items-center gap-x-5 gap-y-2 py-3">
+        <label class="relative w-full sm:w-64">
+          <span class="sr-only">Buscar widget por nombre</span>
+          <mh-icono nombre="buscar" [tamano]="16" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-mh-text-muted" />
+          <input type="search" class="campo !rounded-full !pl-9" placeholder="Buscar widget…" [value]="estado().q" (input)="cambiar({ q: $any($event.target).value })" />
+        </label>
+        <div role="group" aria-label="Categoría" class="order-last flex w-full min-w-0 gap-1.5 overflow-x-auto py-1 min-[1700px]:order-none min-[1700px]:w-auto min-[1700px]:flex-1">
+          @for (c of categorias(); track c) {
+            <button type="button" class="chip" [attr.aria-pressed]="estado().categoria === c" (click)="cambiar({ categoria: c })">{{ c || 'Todos' }}</button>
+          }
+        </div>
+        <div class="flex flex-wrap items-center gap-3 sm:ml-auto">
+          <div role="group" aria-label="Vista" class="segmentos">
+            @for (v of vistas; track v) { <button type="button" [attr.aria-pressed]="estado().vista === v" (click)="cambiar({ vista: v })">{{ v }}</button> }
           </div>
-          <div class="mt-4 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-            @for (v of variantes; track v.nombre) {
-              <figure class="tarjeta flex flex-col gap-3">
-                <figcaption class="text-xs font-semibold uppercase tracking-[0.14em] text-mh-text-muted">{{ v.nombre }}</figcaption>
-                <mh-vista-widget [tipo]="w.tipo" [tema]="v.atributos.tema" [distribucion]="v.atributos.distribucion" />
-              </figure>
+          <div role="group" aria-label="Tema de los widgets" class="segmentos">
+            @for (t of temas; track t) {
+              <button type="button" [attr.aria-pressed]="estado().tema === t" (click)="cambiar({ tema: t })">{{ t === 'automatico' ? 'auto' : t }}</button>
             }
           </div>
-        </section>
-      }
+        </div>
+      </div>
+    </div>
 
-      <h2 class="mt-16 mb-2 text-2xl font-semibold">Cópialo en tu sitio</h2>
-      <p class="max-w-3xl text-sm text-mh-text-muted">Elige dónde lo vas a pegar. La clave pública <code>mhhub_pub_…</code> se crea en tu cuenta y solo funciona en los dominios que autorices.</p>
-      <div role="group" aria-label="Plataforma" class="mt-4 flex flex-wrap gap-2">
-        @for (m of marcos; track m.id) {
-          <button type="button" class="rounded-full border px-4 py-1.5 text-sm transition-colors" [class]="marco() === m.id ? 'border-mh-primary bg-mh-primary text-mh-primary-foreground' : 'border-mh-border hover:border-mh-primary'" [attr.aria-pressed]="marco() === m.id" (click)="marco.set(m.id)">{{ m.texto }}</button>
+    <div class="contenedor py-8">
+      <p class="mb-4 text-sm text-mh-text-muted" role="status">{{ visibles().length }} de {{ fichas().length }} widgets</p>
+      <ul class="grid auto-rows-[1px] grid-cols-1 items-start gap-x-5" [class]="columnas()">
+        @for (f of visibles(); track f.tipo) {
+          <li mhMosaico class="row-span-[320] min-w-0">
+            <article class="group cursor-pointer rounded-mh-lg border border-mh-border-subtle bg-mh-surface-muted p-3 transition duration-300 hover:border-mh-primary hover:shadow-xl hover:shadow-mh-deep/10 motion-reduce:transition-none" (click)="pulsado($event, f.tipo)">
+              <div class="mb-3 flex items-center gap-3 px-1">
+                <span class="grid size-9 shrink-0 place-items-center rounded-full bg-mh-deep text-mh-mint"><mh-icono [nombre]="f.icono" [tamano]="18" /></span>
+                <h2 class="min-w-0 flex-1 text-base font-bold">{{ f.titulo }}</h2>
+                <button type="button" class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-mh-border bg-mh-surface px-3 py-1.5 text-xs font-semibold group-hover:border-mh-primary group-hover:bg-mh-primary group-hover:text-mh-primary-foreground" [attr.aria-label]="'Personalizar y copiar ' + f.titulo">
+                  Copiar <mh-icono nombre="diagonal" [tamano]="13" />
+                </button>
+              </div>
+              <mh-vista-widget [tipo]="f.tipo" [tema]="estado().tema" [distribucion]="estado().vista" />
+            </article>
+          </li>
+        } @empty {
+          <li class="col-span-full row-span-[200] text-mh-text-muted">
+            No hay widgets que coincidan. <button type="button" class="font-semibold text-mh-link underline" (click)="cambiar({ q: '', categoria: '' })">Quitar filtros</button>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <section aria-labelledby="como-funciona" class="border-y border-mh-border-subtle bg-mh-surface-muted">
+      <div class="contenedor grid gap-6 py-10 lg:grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,1fr))] lg:items-start">
+        <div>
+          <h2 id="como-funciona" class="text-2xl font-bold">Tres pasos, sin frameworks</h2>
+          <p class="mt-2 text-sm text-mh-text-muted">
+            <a href="/ejemplos/widgets-html.html" target="_blank" rel="noopener">Ver un ejemplo en HTML plano</a>. Si tu sitio usa una política CSP o un CMS que bloquea scripts, permite el script y la API.
+          </p>
+        </div>
+        @for (p of pasos; track p.titulo; let i = $index) {
+          <div class="flex gap-3">
+            <span class="grid size-9 shrink-0 place-items-center rounded-full border border-mh-primary font-bold text-mh-link">{{ i + 1 }}</span>
+            <div>
+              <h3 class="text-base font-semibold">{{ p.titulo }}</h3>
+              <p class="mt-1 text-sm text-mh-text-muted">{{ p.texto }}</p>
+            </div>
+          </div>
         }
       </div>
-      <div class="mt-4">
-        <p class="mb-3 max-w-3xl text-sm text-mh-text-muted">{{ actual().ayuda }}</p>
-        <mh-bloque-codigo [titulo]="actual().texto" [codigo]="actual().codigo" />
+    </section>
+
+    <mh-casos-uso />
+
+    <section class="contenedor pb-16">
+      <div class="superficie-profunda rounded-mh-lg bg-mh-deep px-6 py-12 text-center text-white">
+        <h2 class="text-3xl font-bold !text-white">Ponlos en tu sitio</h2>
+        <p class="mx-auto mt-3 max-w-xl text-mh-deep-muted">Necesitas una clave pública limitada a tus dominios. La beta es privada y por invitación.</p>
+        <a routerLink="/acceso" class="boton-menta mt-7">Obtener clave API <mh-icono nombre="diagonal" [tamano]="16" /></a>
       </div>
-      <p class="mt-4 max-w-3xl text-sm text-mh-text-muted">
-        Si tu sitio usa una política CSP restrictiva o un CMS que bloquea scripts, tendrás que permitir el script de widgets y la API.
-        No se garantiza compatibilidad con todos los CMS.
-      </p>
-    </div>
+    </section>
+
+    <mh-panel-widget [tipo]="estado().widget" [vista]="estado().vista" [tema]="estado().tema" (cerrado)="estado().widget && cambiar({ widget: null })" />
   `,
 })
 export class Widgets {
-  protected readonly variantes = variantes;
-  protected readonly widgets = [
-    { tipo: 'hora', titulo: 'Hora mundial', icono: 'reloj' as const },
-    { tipo: 'divisas', titulo: 'Tipos de cambio', icono: 'divisas' as const },
-    { tipo: 'efemerides', titulo: 'Efemérides', icono: 'calendario' as const },
-  ];
+  // Los parámetros de la URL llegan como entradas (withComponentInputBinding).
+  readonly q = input<string>();
+  readonly categoria = input<string>();
+  readonly vista = input<string>();
+  readonly tema = input<string>();
+  readonly widget = input<string>();
 
-  private static readonly script = '<script src="https://TU-PORTAL/widgets/v1.js" defer></script>';
-  private static readonly etiqueta = '<mh-hub-widget tipo="hora" clave-publica="mhhub_pub_TU_CLAVE_PUBLICA"\n  zonas="America/Havana,Europe/Madrid"></mh-hub-widget>';
+  private readonly router = inject(Router);
+  private readonly catalogo = inject(ServicioCatalogo);
+  protected readonly vistas = VISTAS;
+  protected readonly temas = TEMAS;
+  protected readonly estado = computed(() => leerEstado({ q: this.q(), categoria: this.categoria(), vista: this.vista(), tema: this.tema(), widget: this.widget() }));
+  protected readonly fichas = computed(() => fichasPublicadas(this.catalogo.entradas()));
+  protected readonly visibles = computed(() => filtrar(this.fichas(), this.estado().q, this.estado().categoria));
+  protected readonly categorias = computed(() => ['', ...new Set(this.fichas().flatMap((f) => f.categorias))]);
+  /** El cintillo es horizontal: menos columnas y más anchas. */
+  protected readonly columnas = computed(() => (this.estado().vista === 'cintillo' ? 'lg:grid-cols-2' : 'md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'));
 
-  protected readonly marcos: { id: Marco; texto: string; ayuda: string; codigo: string }[] = [
-    {
-      id: 'html',
-      texto: 'HTML',
-      ayuda: 'Pega el script una vez (en el <head> o antes de </body>) y la etiqueta donde quieras el widget.',
-      codigo: `<!-- 1. Una sola vez en la página -->\n${Widgets.script}\n\n<!-- 2. Donde quieras verlo -->\n${Widgets.etiqueta}`,
-    },
-    {
-      id: 'wordpress',
-      texto: 'WordPress',
-      ayuda: 'Añade un bloque «HTML personalizado» y pega ambas partes. Si tu tema o un plugin de seguridad bloquea scripts, permite el dominio del portal.',
-      codigo: `<!-- Bloque «HTML personalizado» -->\n${Widgets.script}\n${Widgets.etiqueta}`,
-    },
-    {
-      id: 'angular',
-      texto: 'Angular',
-      ayuda: 'Añade el script en index.html y declara CUSTOM_ELEMENTS_SCHEMA en el componente que use la etiqueta.',
-      codigo: `<!-- src/index.html -->\n${Widgets.script}\n\n// componente.ts\n@Component({\n  schemas: [CUSTOM_ELEMENTS_SCHEMA],\n  template: \`<mh-hub-widget tipo="hora" clave-publica="mhhub_pub_TU_CLAVE_PUBLICA"></mh-hub-widget>\`,\n})\nexport class MiComponente {}`,
-    },
-    {
-      id: 'react',
-      texto: 'React',
-      ayuda: 'Carga el script una vez (index.html) y usa la etiqueta como cualquier elemento HTML. En React 19 los atributos se pasan tal cual.',
-      codigo: `<!-- public/index.html -->\n${Widgets.script}\n\n// MiWidget.jsx\nexport const MiWidget = () => (\n  <mh-hub-widget tipo="hora" clave-publica="mhhub_pub_TU_CLAVE_PUBLICA" zonas="America/Havana" />\n);`,
-    },
+  protected readonly pasos = [
+    { titulo: 'Pega el script', texto: 'Una sola vez: enseña al navegador qué es <mh-hub-widget>.' },
+    { titulo: 'Pega la etiqueta', texto: 'Donde quieras cada widget, con sus atributos. Se puede repetir.' },
+    { titulo: 'Listo', texto: 'El navegador la convierte en el widget. No hay nada que instalar ni programar.' },
   ];
-  protected readonly marco = signal<Marco>('html');
-  protected actual(): { texto: string; ayuda: string; codigo: string } {
-    return this.marcos.find((m) => m.id === this.marco()) ?? { texto: 'HTML', ayuda: '', codigo: '' };
-  }
 
   constructor() {
-    void cargarWidgets();
+    this.catalogo.cargar();
+  }
+
+  protected cambiar(cambios: Partial<EstadoGaleria>): void {
+    void this.router.navigate([], {
+      queryParams: aParametros({ ...this.estado(), ...cambios }),
+      // Abrir un panel deja historial (atrás lo cierra); filtrar no.
+      replaceUrl: !cambios.widget,
+      scroll: 'manual',
+    });
+  }
+
+  /** Toda la tarjeta abre el panel, salvo los enlaces que lleva dentro el widget. */
+  protected pulsado(evento: Event, tipo: EstadoGaleria['widget']): void {
+    if (evento.composedPath().some((n) => n instanceof HTMLAnchorElement)) return;
+    this.cambiar({ widget: tipo });
   }
 }

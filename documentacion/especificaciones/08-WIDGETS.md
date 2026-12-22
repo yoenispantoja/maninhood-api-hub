@@ -51,7 +51,7 @@ Todos los servicios publicados tienen widget. Cada atributo se valida contra una
 
 ## Configurador
 
-Seleccionar tipo → asignar clave pública de app/autorización de dominio → filtros → estilo (vista previa con fixtures si anónimo, datos reales únicamente con clave) → generar snippet → copiar. Validar HTML escapando valores; mostrar versión, cobertura, política de refresco y límites. No emitir una clave real para visitantes anónimos. Ofrecer tamaño compacto, oscuro/claro, colores adaptables y previsualización desktop/móvil. En beta soportar solo servicios activos con documentación.
+En el portal es el panel lateral de la galería (`/widgets?widget=tipo`): vista previa en vivo con la clave pública del portal, opciones propias del servicio, vista, tema, color y ancho de móvil, y código listo para HTML, WordPress, Angular, React y REST. El código siempre lleva un marcador, nunca una clave; los valores no válidos se descartan y lo insertado se escapa. La lista de rutas, parámetros y valores por defecto es la del propio widget (`aplicaciones/widgets/src/nucleo/tipos.ts`).
 
 ## Ciclo de vida y ahorro
 

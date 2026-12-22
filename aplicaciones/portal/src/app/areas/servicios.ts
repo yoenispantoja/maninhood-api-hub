@@ -51,7 +51,7 @@ import { ServicioCatalogo } from '../catalogo';
                   @if (s.estado !== 'proximamente') {
                     <a [routerLink]="['/documentacion', s.slug]">Docs</a>
                     @if (s.widget !== false) {
-                      · <a [routerLink]="['/widgets/configurador', s.slug]">Widget</a>
+                      · <a routerLink="/widgets" [queryParams]="{ widget: s.slug }">Widget</a>
                     }
                   }
                 </td>

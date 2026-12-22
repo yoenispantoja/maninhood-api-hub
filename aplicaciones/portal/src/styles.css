@@ -86,7 +86,28 @@
   @apply inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-mh-link before:h-px before:w-8 before:bg-current before:content-[''];
 }
 
+@utility chip {
+  @apply shrink-0 whitespace-nowrap rounded-full border border-mh-border bg-mh-surface px-3.5 py-1.5 text-sm font-medium hover:border-mh-primary aria-pressed:border-mh-primary aria-pressed:bg-mh-primary aria-pressed:text-mh-primary-foreground;
+}
+
 @layer components {
+  /* Selector de una opción entre pocas (vista y tema de la galería). */
+  .segmentos {
+    @apply inline-flex rounded-full border border-mh-border bg-mh-surface p-0.5 text-sm capitalize;
+  }
+  .segmentos button {
+    @apply rounded-full px-3 py-1 font-medium capitalize text-mh-text-muted hover:text-mh-text aria-pressed:bg-mh-deep aria-pressed:text-white;
+  }
+  /* Panel lateral de la galería. */
+  .panel-widget::backdrop {
+    background: rgb(12 41 36 / 0.6);
+  }
+  .panel-widget[open] {
+    animation: entrar-panel 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  html:has(.panel-widget[open]) {
+    overflow: hidden;
+  }
   .tabla {
     @apply w-full border-collapse text-left text-sm;
   }
@@ -136,6 +157,11 @@
   }
 }
 
+@keyframes entrar-panel {
+  from {
+    transform: translateX(100%);
+  }
+}
 @keyframes cinta {
   to {
     transform: translateX(-50%);
@@ -155,6 +181,9 @@
 
 /* Todo el movimiento se apaga si el sistema lo pide. */
 @media (prefers-reduced-motion: reduce) {
+  .panel-widget[open] {
+    animation: none;
+  }
   .revelar {
     opacity: 1;
     transform: none;

@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   BookOpen,
   Braces,
+  Building2,
   CalendarDays,
   CircleCheck,
   CircleDashed,
@@ -19,12 +20,14 @@ import {
   Globe,
   KeyRound,
   LayoutGrid,
+  MapPin,
   Menu,
   Moon,
   Newspaper,
   Pause,
   Play,
   Rocket,
+  Search,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -75,6 +78,9 @@ const iconos = {
   pendiente: CircleDashed,
   medidor: Gauge,
   cohete: Rocket,
+  buscar: Search,
+  marcador: MapPin,
+  edificio: Building2,
 } satisfies Record<string, IconNode>;
 
 /**

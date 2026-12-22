@@ -35,8 +35,8 @@ Verificar contraste WCAG AA y ajustar tonos para texto pequeño, foco y modo osc
 | /servicios | Catálogo con búsqueda y filtros |
 | /documentacion | Introducción, autenticación, quickstart, cuotas, errores, referencia |
 | /documentacion/:servicio | Detalle de endpoint |
-| /widgets | Galería |
-| /widgets/configurador/:servicio | Configuración y código |
+| /widgets | Galería viva de todos los widgets publicados, con filtros en la URL (q, categoria, vista, tema) y casos de uso |
+| /widgets?widget=:servicio | Panel del widget: vista previa, opciones y código (sustituye al configurador; la ruta antigua redirige) |
 | /consola | API playground autorizado |
 | /estado | Estado público y frescura resumida |
 | /acceso | Inicio de sesión/solicitar alta beta |

@@ -1,4 +1,5 @@
-import type { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, type Routes } from '@angular/router';
 
 // Todas las áreas se cargan bajo demanda: el inicio no paga el peso de docs o consola.
 export const routes: Routes = [
@@ -7,8 +8,9 @@ export const routes: Routes = [
   { path: 'documentacion', title: 'Documentación · ManinHood API Hub', loadComponent: () => import('./areas/documentacion/indice').then((m) => m.IndiceDocumentacion) },
   { path: 'documentacion/referencia', title: 'Referencia OpenAPI · ManinHood API Hub', loadComponent: () => import('./areas/documentacion/referencia').then((m) => m.Referencia) },
   { path: 'documentacion/:servicio', title: 'Servicio · ManinHood API Hub', loadComponent: () => import('./areas/documentacion/servicio').then((m) => m.DocumentacionServicio) },
-  { path: 'widgets/configurador/:servicio', title: 'Configurador de widgets · ManinHood API Hub', loadComponent: () => import('./areas/configurador').then((m) => m.Configurador) },
-  { path: 'widgets/configurador', redirectTo: 'widgets/configurador/hora' },
+  // El antiguo configurador vive en el panel de la galería: sus enlaces siguen funcionando.
+  { path: 'widgets/configurador/:servicio', redirectTo: ({ params }) => inject(Router).createUrlTree(['/widgets'], { queryParams: { widget: params['servicio'] } }) },
+  { path: 'widgets/configurador', redirectTo: 'widgets' },
   { path: 'widgets', title: 'Widgets · ManinHood API Hub', loadComponent: () => import('./areas/widgets').then((m) => m.Widgets) },
   { path: 'consola', title: 'Consola · ManinHood API Hub', loadComponent: () => import('./areas/consola').then((m) => m.Consola) },
   { path: 'estado', title: 'Estado · ManinHood API Hub', loadComponent: () => import('./areas/estado').then((m) => m.Estado) },
