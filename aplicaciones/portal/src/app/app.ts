@@ -1,6 +1,6 @@
 import { Component, ElementRef, Injector, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { Icono } from './compartido/icono';
+import { Icono, type NombreIcono } from './compartido/icono';
 import { Pie } from './compartido/pie';
 import { ServicioTema } from './nucleo/tema';
 
@@ -18,18 +18,25 @@ import { ServicioTema } from './nucleo/tema';
       class="superficie-profunda fixed inset-x-0 top-0 z-40 border-b text-white transition-colors duration-300"
       [class]="desplazado() || menuAbierto() ? 'border-white/10 bg-mh-deep shadow-lg shadow-black/20' : 'border-transparent bg-transparent'"
     >
-      <div class="contenedor flex h-16 items-center gap-x-8">
+      <div class="contenedor flex h-16 items-center gap-x-5 lg:gap-x-7">
         <!-- Logo oficial para fondo oscuro (la cabecera siempre lo es); en móvil estrecho, el icono con texto accesible. -->
-        <a routerLink="/" class="flex items-center no-underline hover:no-underline" aria-label="ManinHood API Hub, inicio" (click)="cerrarMenu()">
+        <a routerLink="/" class="flex shrink-0 items-center no-underline hover:no-underline" aria-label="ManinHood API Hub, inicio" (click)="cerrarMenu()">
           <img src="/assets/brand/logo-apihub-oscuro.svg" alt="" width="463" height="61" class="hidden h-8 w-auto sm:block" />
           <img src="/assets/brand/icono-apihub.svg" alt="" width="40" height="40" class="size-9 sm:hidden" />
           <span class="sr-only sm:hidden">ManinHood API Hub</span>
         </a>
-        <nav aria-label="Principal" class="hidden md:block">
-          <ul class="flex gap-7 text-sm">
+        <!-- Separador vertical: el menú no se pega al logo. -->
+        <span class="hidden h-7 w-px bg-white/15 lg:block" aria-hidden="true"></span>
+        <nav aria-label="Principal" class="hidden lg:block">
+          <ul class="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1 text-sm">
             @for (enlace of enlaces; track enlace.ruta) {
               <li>
-                <a [routerLink]="enlace.ruta" routerLinkActive="!text-mh-mint border-mh-mint" class="border-b-2 border-transparent py-1 font-medium text-white/85 no-underline transition-colors hover:text-mh-mint hover:no-underline">{{ enlace.texto }}</a>
+                <a
+                  [routerLink]="enlace.ruta"
+                  routerLinkActive="!bg-mh-mint/15 !text-mh-mint"
+                  class="flex items-center gap-2 rounded-full px-3.5 py-1.5 font-medium text-white/80 no-underline transition-colors hover:bg-white/[0.07] hover:text-white hover:no-underline lg:px-4"
+                  ><mh-icono [nombre]="enlace.icono" [tamano]="16" class="opacity-80" />{{ enlace.texto }}</a
+                >
               </li>
             }
           </ul>
@@ -42,13 +49,13 @@ import { ServicioTema } from './nucleo/tema';
             [attr.aria-label]="tema.tema() === 'claro' ? 'Activar tema oscuro' : 'Activar tema claro'"
           >
             <mh-icono [nombre]="tema.tema() === 'claro' ? 'luna' : 'sol'" [tamano]="16" />
-            <span class="hidden sm:inline">{{ tema.tema() === 'claro' ? 'Oscuro' : 'Claro' }}</span>
+            <span class="hidden sm:inline lg:hidden xl:inline">{{ tema.tema() === 'claro' ? 'Oscuro' : 'Claro' }}</span>
           </button>
-          <span class="hidden md:inline-flex"><a routerLink="/acceso" class="boton-menta !px-5 !py-2">Obtener clave API <mh-icono nombre="diagonal" [tamano]="16" /></a></span>
+          <span class="hidden lg:inline-flex"><a routerLink="/acceso" class="boton-menta whitespace-nowrap !px-3.5 !py-2 xl:!px-5" aria-label="Obtener clave API"><mh-icono nombre="llave" [tamano]="16" class="xl:hidden" /><span class="hidden xl:inline">Obtener clave API</span> <mh-icono nombre="diagonal" [tamano]="16" class="hidden xl:inline-flex" /></a></span>
           <button
             #botonMenu
             type="button"
-            class="inline-flex size-10 items-center justify-center rounded-full border border-white/30 text-white transition-colors hover:border-mh-mint hover:text-mh-mint md:hidden"
+            class="inline-flex size-10 items-center justify-center rounded-full border border-white/30 text-white transition-colors hover:border-mh-mint hover:text-mh-mint lg:hidden"
             [attr.aria-expanded]="menuAbierto()"
             aria-controls="menu-movil"
             [attr.aria-label]="menuAbierto() ? 'Cerrar menú' : 'Abrir menú'"
@@ -59,11 +66,11 @@ import { ServicioTema } from './nucleo/tema';
         </div>
       </div>
       @if (menuAbierto()) {
-        <nav id="menu-movil" #panelMenu aria-label="Menú móvil" class="border-t border-white/10 md:hidden" (keydown.tab)="atraparTab($event)">
+        <nav id="menu-movil" #panelMenu aria-label="Menú móvil" class="border-t border-white/10 lg:hidden" (keydown.tab)="atraparTab($event)">
           <ul class="contenedor space-y-1 py-4">
             @for (enlace of enlaces; track enlace.ruta) {
               <li>
-                <a [routerLink]="enlace.ruta" routerLinkActive="!text-mh-mint" class="block rounded-mh-md px-3 py-3 text-base font-medium text-white no-underline hover:bg-white/5 hover:no-underline" (click)="cerrarMenu()">{{ enlace.texto }}</a>
+                <a [routerLink]="enlace.ruta" routerLinkActive="!text-mh-mint" class="flex items-center gap-3 rounded-mh-md px-3 py-3 text-base font-medium text-white no-underline hover:bg-white/5 hover:no-underline" (click)="cerrarMenu()"><mh-icono [nombre]="enlace.icono" [tamano]="18" class="opacity-80" />{{ enlace.texto }}</a>
               </li>
             }
             <li class="pt-3"><a routerLink="/acceso" class="boton-menta w-full" (click)="cerrarMenu()">Obtener clave API <mh-icono nombre="diagonal" [tamano]="16" /></a></li>
@@ -84,11 +91,12 @@ export class App {
   protected readonly menuAbierto = signal(false);
   private readonly botonMenu = viewChild<ElementRef<HTMLButtonElement>>('botonMenu');
   private readonly panelMenu = viewChild<ElementRef<HTMLElement>>('panelMenu');
-  protected readonly enlaces = [
-    { ruta: '/servicios', texto: 'Servicios' },
-    { ruta: '/documentacion', texto: 'Documentación' },
-    { ruta: '/widgets', texto: 'Widgets' },
-    { ruta: '/consola', texto: 'Consola' },
+  // Documentación cierra el menú: primero se ve qué hay y cómo luce; luego, cómo integrarlo.
+  protected readonly enlaces: { ruta: string; texto: string; icono: NombreIcono }[] = [
+    { ruta: '/servicios', texto: 'Servicios', icono: 'base' },
+    { ruta: '/widgets', texto: 'Widgets', icono: 'modulos' },
+    { ruta: '/consola', texto: 'Consola', icono: 'terminal' },
+    { ruta: '/documentacion', texto: 'Documentación', icono: 'libro' },
   ];
 
   protected alScroll(): void {
