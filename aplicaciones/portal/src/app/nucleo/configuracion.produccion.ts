@@ -4,7 +4,7 @@ import type { ConfiguracionAnuncios } from './anuncios';
  * Sustituye a `configuracion.ts` en el build de producción (hub.manin-hood.com) (fileReplacements de
  * angular.json). Solo contiene datos públicos: el portal es estático.
  */
-export const URL_API = 'https://maninhood-api-hub-api-produccion.maninhood-api.workers.dev';
+export const URL_API = 'https://hub.manin-hood.com/api';
 export const ENTORNO: 'local' | 'staging' | 'produccion' = 'produccion';
 /**
  * Clave pública del portal en producción: pública por diseño, revocable y restringida al

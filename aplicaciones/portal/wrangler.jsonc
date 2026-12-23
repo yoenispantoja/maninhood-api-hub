@@ -1,0 +1,16 @@
+// Configuración del proyecto de Cloudflare Pages (portal). La rama main es producción
+// (hub.manin-hood.com); las demás ramas son vista previa (staging.maninhood-api-hub.pages.dev).
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "maninhood-api-hub",
+  "pages_build_output_dir": "dist/portal/browser",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // /api/* → Worker de la API de producción (functions/api/[[ruta]].ts).
+  "services": [{ "binding": "API", "service": "maninhood-api-hub-api-produccion" }],
+  "env": {
+    "preview": {
+      "services": [{ "binding": "API", "service": "maninhood-api-hub-api-staging" }]
+    }
+  }
+}

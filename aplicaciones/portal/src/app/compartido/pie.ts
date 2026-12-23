@@ -44,7 +44,7 @@ interface Columna {
     </div>
     <div class="relative border-t border-white/10">
       <div class="contenedor flex flex-wrap items-center justify-between gap-3 py-6 text-xs">
-        <p>© 2026 ManinHood · API Hub, beta privada sin despliegue público todavía.</p>
+        <p>© 2026 ManinHood · API Hub. Beta privada por invitación.</p>
         <p class="font-mono">0 llamadas a terceros por petición</p>
       </div>
     </div>

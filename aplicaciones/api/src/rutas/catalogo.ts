@@ -38,7 +38,8 @@ rutaCatalogo.get('/catalogo', async (c) => {
 
 rutaCatalogo.get('/openapi.json', async (c) => {
   // `servers` es el origen desde el que se pidió el documento: así nunca anuncia otro entorno.
-  const origen = new URL(c.req.url).origin;
+  // Tras el portal (hub.manin-hood.com/api) la función de Pages avisa del prefijo; solo se admite «/api».
+  const origen = new URL(c.req.url).origin + (c.req.header('X-Prefijo-Publico') === '/api' ? '/api' : '');
   const manifiesto = await leerManifiesto(c.var.deps.instantaneas.leer, c.env.MODO).catch(() => null);
   if (!manifiesto) return c.json({ ...openapiInicial, servers: [{ url: origen, description: 'API de ManinHood API Hub.' }] });
   if (memoria?.generadoEn !== manifiesto.generadoEn || memoria.origen !== origen) {
