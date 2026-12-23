@@ -27,6 +27,7 @@ worker-configuration.d.ts
 
 # Claves reales de staging
 .claves-staging.txt
+.claves-produccion.txt
 
 # Descargas geográficas locales
 .cache-datos/

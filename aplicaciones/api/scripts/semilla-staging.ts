@@ -5,7 +5,8 @@
 //  - las claves se guardan SOLO en .claves-staging.txt (Git lo ignora) y no se imprimen,
 //    salvo la pública, que es visible por diseño.
 // No activa servicios pendientes ni carga fixtures: staging sirve solo lo que ya está activo.
-// Uso: npm run semilla:staging
+// Uso: npm run semilla:staging | npm run semilla:produccion (misma lógica con --produccion:
+// .dev.vars.produccion, D1 de producción, prefijo «prd-», origen hub.manin-hood.com, .claves-produccion.txt).
 import { createHmac, randomBytes } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -13,10 +14,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const raiz = new URL('..', import.meta.url);
 const ruta = (relativa: string) => new URL(relativa, raiz).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
-const archivoSecreto = ruta('.dev.vars.staging');
-if (!existsSync(archivoSecreto)) throw new Error('Falta .dev.vars.staging con SECRETO_CLAVES (el mismo valor subido a staging).');
+const produccion = process.argv.includes('--produccion');
+const entorno = produccion ? 'produccion' : 'staging';
+const id = produccion ? 'prd' : 'stg';
+const archivoSecreto = ruta(`.dev.vars.${entorno}`);
+if (!existsSync(archivoSecreto)) throw new Error(`Falta .dev.vars.${entorno} con SECRETO_CLAVES (el mismo valor subido a ${entorno}).`);
 const secreto = /^SECRETO_CLAVES=(.+)$/m.exec(readFileSync(archivoSecreto, 'utf8'))?.[1]?.trim();
-if (!secreto) throw new Error('.dev.vars.staging no contiene SECRETO_CLAVES');
+if (!secreto) throw new Error(`.dev.vars.${entorno} no contiene SECRETO_CLAVES`);
 
 const clave = (prefijo: string, bytes: number) => prefijo + randomBytes(bytes).toString('base64url');
 const privada = clave('mhhub_live_', 32);
@@ -24,32 +28,32 @@ const publica = clave('mhhub_pub_', 24);
 const hash = (valor: string) => createHmac('sha256', secreto).update(valor).digest('hex');
 const prefijo = (valor: string) => valor.slice(0, (valor.startsWith('mhhub_live_') ? 11 : 10) + 8);
 const ahora = new Date().toISOString();
-const origenes = ['https://maninhood-api-hub.pages.dev', 'http://localhost:4200'];
+const origenes = produccion ? ['https://hub.manin-hood.com'] : ['https://staging.maninhood-api-hub.pages.dev', 'https://maninhood-api-hub.pages.dev', 'http://localhost:4200'];
 
 const sql = `
-DELETE FROM permisos_clave WHERE clave_id IN ('stg-clave-privada', 'stg-clave-publica');
-DELETE FROM dominios_clave WHERE clave_id IN ('stg-clave-privada', 'stg-clave-publica');
-DELETE FROM claves_api WHERE id IN ('stg-clave-privada', 'stg-clave-publica');
-INSERT OR REPLACE INTO usuarios VALUES ('stg-usuario', 'staging@maninhood.invalid', 'activo', 'administrador', '${ahora}');
-INSERT OR REPLACE INTO aplicaciones VALUES ('stg-aplicacion', 'stg-usuario', 'Aplicación de prueba (staging)', 'activa', 'beta', '${ahora}');
+DELETE FROM permisos_clave WHERE clave_id IN ('${id}-clave-privada', '${id}-clave-publica');
+DELETE FROM dominios_clave WHERE clave_id IN ('${id}-clave-privada', '${id}-clave-publica');
+DELETE FROM claves_api WHERE id IN ('${id}-clave-privada', '${id}-clave-publica');
+INSERT OR REPLACE INTO usuarios VALUES ('${id}-usuario', '${entorno}@maninhood.invalid', 'activo', 'administrador', '${ahora}');
+INSERT OR REPLACE INTO aplicaciones VALUES ('${id}-aplicacion', '${id}-usuario', 'Portal ManinHood API Hub (${entorno})', 'activa', 'beta', '${ahora}');
 INSERT INTO claves_api (id, aplicacion_id, prefijo_visible, hash, tipo, estado, creada_en) VALUES
-  ('stg-clave-privada', 'stg-aplicacion', '${prefijo(privada)}', '${hash(privada)}', 'privada', 'activa', '${ahora}'),
-  ('stg-clave-publica', 'stg-aplicacion', '${prefijo(publica)}', '${hash(publica)}', 'publica', 'activa', '${ahora}');
-INSERT INTO permisos_clave SELECT c.id, s.id FROM (SELECT 'stg-clave-privada' AS id UNION ALL SELECT 'stg-clave-publica') c
+  ('${id}-clave-privada', '${id}-aplicacion', '${prefijo(privada)}', '${hash(privada)}', 'privada', 'activa', '${ahora}'),
+  ('${id}-clave-publica', '${id}-aplicacion', '${prefijo(publica)}', '${hash(publica)}', 'publica', 'activa', '${ahora}');
+INSERT INTO permisos_clave SELECT c.id, s.id FROM (SELECT '${id}-clave-privada' AS id UNION ALL SELECT '${id}-clave-publica') c
   CROSS JOIN servicios s;
-INSERT INTO dominios_clave VALUES ${origenes.map((o) => `('stg-clave-publica', '${o}')`).join(', ')};
+INSERT INTO dominios_clave VALUES ${origenes.map((o) => `('${id}-clave-publica', '${o}')`).join(', ')};
 `;
 mkdirSync(ruta('.wrangler/tmp'), { recursive: true });
-const archivoSql = ruta('.wrangler/tmp/semilla-staging.sql');
+const archivoSql = ruta(`.wrangler/tmp/semilla-${entorno}.sql`);
 writeFileSync(archivoSql, sql);
-execSync(`npx wrangler d1 execute maninhood-registro-staging --env staging --remote --yes --file "${archivoSql}"`, {
+execSync(`npx wrangler d1 execute maninhood-registro-${entorno} --env ${entorno} --remote --yes --file "${archivoSql}"`, {
   cwd: ruta('.'),
   stdio: 'inherit',
   env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
 });
 
 writeFileSync(
-  ruta('.claves-staging.txt'),
-  `# Claves de STAGING (secretas, ignoradas por Git). Generadas ${ahora}\nPRIVADA=${privada}\nPUBLICA=${publica}\nORIGENES=${origenes.join(',')}\n`,
+  ruta(`.claves-${entorno}.txt`),
+  `# Claves de ${entorno.toUpperCase()} (secretas, ignoradas por Git). Generadas ${ahora}\nPRIVADA=${privada}\nPUBLICA=${publica}\nORIGENES=${origenes.join(',')}\n`,
 );
-console.warn(`Staging listo. Clave pública (widgets): ${publica}\nLa privada está en aplicaciones/api/.claves-staging.txt`);
+console.warn(`${entorno} listo. Clave pública (widgets): ${publica}\nLa privada está en aplicaciones/api/.claves-${entorno}.txt`);

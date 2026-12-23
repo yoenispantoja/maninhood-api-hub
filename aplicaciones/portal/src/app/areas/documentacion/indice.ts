@@ -24,7 +24,7 @@ import { MenuDocumentacion } from './menu';
       <article class="prosa min-w-0">
         <h2 id="introduccion" class="titulo-doc !mt-0"><mh-icono nombre="libro" [tamano]="22" />Introducción</h2>
         <p>Pides con <code>GET</code> a una ruta que empieza por <code>/v1</code> y recibes JSON con tres piezas: <code>exito</code>, <code>datos</code> y <code>metadatos</code>. Todo en español y en camelCase; las fechas en ISO 8601 (UTC) y las monedas en ISO 4217.</p>
-        <mh-burbuja class="mb-4">Contrato versión {{ contrato.version() || '…' }}. {{ esStaging ? 'Estás en el entorno de pruebas (sin garantías): los ejemplos apuntan a' : 'Aún no hay un entorno público: los ejemplos apuntan a la API local' }} <code class="break-all">{{ urlApi }}</code>.</mh-burbuja>
+        <mh-burbuja class="mb-4">Contrato versión {{ contrato.version() || '…' }}. {{ entorno === 'produccion' ? 'Los ejemplos apuntan a la API pública' : entorno === 'staging' ? 'Estás en el entorno de pruebas (sin garantías): los ejemplos apuntan a' : 'Los ejemplos apuntan a la API local' }} <code class="break-all">{{ urlApi }}</code>.</mh-burbuja>
 
         <h2 id="autenticacion" class="titulo-doc"><mh-icono nombre="llave" [tamano]="22" />Autenticación</h2>
         <p>Envía tu clave en la cabecera <code>X-API-Key</code>. Hay dos tipos, cada una para su sitio:</p>
@@ -94,7 +94,7 @@ import { MenuDocumentacion } from './menu';
 export class IndiceDocumentacion {
   protected readonly contrato = inject(ServicioContrato);
   protected readonly urlApi = URL_API;
-  protected readonly esStaging = ENTORNO === 'staging';
+  protected readonly entorno = ENTORNO;
   protected readonly inicioRapido = `curl -i '${URL_API}/v1/hora?zonas=America/Havana,Europe/Madrid' \\\n  -H "X-API-Key: \${MH_CLAVE_API}"`;
   protected readonly ejemploError = `{
   "exito": false,

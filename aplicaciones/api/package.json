@@ -12,6 +12,7 @@
     "semilla": "node scripts/semilla-local.ts",
     "datos:sincronizar": "node scripts/sincronizar-datos.ts",
     "semilla:staging": "node scripts/semilla-staging.ts",
+    "semilla:produccion": "node scripts/semilla-staging.ts --produccion",
     "geo:cargar-kv": "node scripts/cargar-geo-kv.ts",
     "beisbol:cargar-local": "node scripts/cargar-beisbol-local.ts"
   },

@@ -48,7 +48,7 @@
       "preview_urls": false,
       "vars": {
         "MODO": "staging",
-        "RECOLECCION_HABILITADA": "true",
+        "RECOLECCION_HABILITADA": "false",
         "MAXIMO_LLAMADAS_DIA": "150",
         "MAXIMO_ESCRITURAS_DIA": "200",
         "MAXIMO_FUENTES_POR_CICLO": "2",
@@ -56,7 +56,8 @@
         "MAXIMO_LLAMADAS_MARCADORES_DIA": "24",
         "MAXIMO_ESCRITURAS_MARCADORES_DIA": "40"
       },
-      "triggers": { "crons": ["17,47 * * * *", "2,32 * * * *", "7,22,37,52 * * * *"] },
+      // Sin crons: el plan Free admite 5 por cuenta y producción usa 3.
+      "triggers": { "crons": [] },
       "kv_namespaces": [{ "binding": "DATOS_KV", "id": "7e28e4cb01a94ebe8453f14d10ffa0ab" }],
       "d1_databases": [
         {
@@ -67,7 +68,8 @@
         }
       ]
     },
-    // Producción (preparado, NO desplegado ni autorizado). MODO explícito: el recolector
+    // Producción (autorizada por Yoenis el 23/12/2026). Comparte el KV de staging: una sola
+    // copia de las instantáneas para no duplicar escrituras del plan Free; staging ya no recolecta. MODO explícito: el recolector
     // rechaza cualquier MODO desconocido y solo «local» admite fuentes de ejemplo.
     // Los IDs a cero son marcadores: un despliegue con ellos falla (cierre seguro).
     "produccion": {
@@ -76,7 +78,7 @@
       "preview_urls": false,
       "vars": {
         "MODO": "produccion",
-        "RECOLECCION_HABILITADA": "false",
+        "RECOLECCION_HABILITADA": "true",
         "MAXIMO_LLAMADAS_DIA": "150",
         "MAXIMO_ESCRITURAS_DIA": "250",
         "MAXIMO_FUENTES_POR_CICLO": "6",
@@ -85,12 +87,12 @@
         "MAXIMO_ESCRITURAS_MARCADORES_DIA": "40"
       },
       "triggers": { "crons": ["17,47 * * * *", "2,32 * * * *", "7,22,37,52 * * * *"] },
-      "kv_namespaces": [{ "binding": "DATOS_KV", "id": "00000000000000000000000000000000" }],
+      "kv_namespaces": [{ "binding": "DATOS_KV", "id": "7e28e4cb01a94ebe8453f14d10ffa0ab" }],
       "d1_databases": [
         {
           "binding": "REGISTRO_D1",
           "database_name": "maninhood-registro-produccion",
-          "database_id": "00000000-0000-0000-0000-000000000000",
+          "database_id": "4d33068e-809f-4f14-b928-2cd6efba08d3",
           "migrations_dir": "../api/migraciones"
         }
       ]

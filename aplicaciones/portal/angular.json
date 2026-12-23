@@ -74,6 +74,27 @@
                   "with": "src/app/nucleo/configuracion.staging.ts"
                 }
               ]
+            },
+            "produccion": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "345kB",
+                  "maximumError": "400kB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all",
+              "fileReplacements": [
+                {
+                  "replace": "src/app/nucleo/configuracion.ts",
+                  "with": "src/app/nucleo/configuracion.produccion.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"

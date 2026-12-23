@@ -9,6 +9,7 @@
     "dev": "npm run recursos && ng serve",
     "build": "npm run recursos && ng build",
     "build:staging": "node scripts/construir-staging.ts",
+    "build:produccion": "node scripts/construir-staging.ts produccion",
     "test": "npm run recursos && ng test --watch=false",
     "tipos": "tsc -p tsconfig.app.json --noEmit"
   },

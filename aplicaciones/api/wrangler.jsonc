@@ -57,7 +57,7 @@
         "VERSION_API": "0.1.0",
         // Presupuesto mínimo en staging (11-DESPLIEGUE): cuenta en las cuotas de la cuenta.
         "LIMITE_GLOBAL_DIARIO": "1000",
-        "ORIGENES_ADMIN": "https://maninhood-api-hub.pages.dev"
+        "ORIGENES_ADMIN": "https://staging.maninhood-api-hub.pages.dev,https://maninhood-api-hub.pages.dev"
       },
       "services": [{ "binding": "RECOLECTORES", "service": "maninhood-api-hub-recolectores-staging" }],
       "kv_namespaces": [{ "binding": "DATOS_KV", "id": "7e28e4cb01a94ebe8453f14d10ffa0ab" }],
@@ -73,25 +73,26 @@
         "bindings": [{ "name": "CUOTAS_DO", "class_name": "GobernadorCuotas" }]
       }
     },
-    // Producción (preparado, NO desplegado ni autorizado). MODO explícito «produccion»;
+    // Producción (autorizada por Yoenis el 23/12/2026). Comparte el KV de staging: una sola
+    // copia de las instantáneas para no duplicar escrituras del plan Free; staging ya no recolecta. MODO explícito «produccion»;
     // los IDs a cero son marcadores y hacen fallar cualquier despliegue (cierre seguro).
     "produccion": {
       "name": "maninhood-api-hub-api-produccion",
-      "workers_dev": false,
+      "workers_dev": true,
       "preview_urls": false,
       "vars": {
         "MODO": "produccion",
         "VERSION_API": "0.1.0",
         "LIMITE_GLOBAL_DIARIO": "5000",
-        "ORIGENES_ADMIN": "https://maninhood-api-hub.pages.dev"
+        "ORIGENES_ADMIN": "https://hub.manin-hood.com"
       },
       "services": [{ "binding": "RECOLECTORES", "service": "maninhood-api-hub-recolectores-produccion" }],
-      "kv_namespaces": [{ "binding": "DATOS_KV", "id": "00000000000000000000000000000000" }],
+      "kv_namespaces": [{ "binding": "DATOS_KV", "id": "7e28e4cb01a94ebe8453f14d10ffa0ab" }],
       "d1_databases": [
         {
           "binding": "REGISTRO_D1",
           "database_name": "maninhood-registro-produccion",
-          "database_id": "00000000-0000-0000-0000-000000000000",
+          "database_id": "4d33068e-809f-4f14-b928-2cd6efba08d3",
           "migrations_dir": "migraciones"
         }
       ],

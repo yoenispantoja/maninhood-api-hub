@@ -8,7 +8,7 @@ import type { ConfiguracionAnuncios } from './anuncios';
  */
 export const URL_API = 'http://127.0.0.1:8787';
 /** Entorno del build; `configuracion.staging.ts` lo sustituye por 'staging'. */
-export const ENTORNO: 'local' | 'staging' = 'local';
+export const ENTORNO: 'local' | 'staging' | 'produccion' = 'local';
 /** Clave pública del portal. En local la escribe la semilla en `public/clave-publica.json` (ignorado por Git). */
 export const CLAVE_PUBLICA_PORTAL: string | null = null;
 export const ARCHIVO_CLAVE_LOCAL: string | null = '/clave-publica.json';
