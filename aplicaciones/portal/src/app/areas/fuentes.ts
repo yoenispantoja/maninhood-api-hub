@@ -124,7 +124,7 @@ export class Fuentes {
       ],
       nota: 'Las estadísticas las extrae ZonaDeStrike de la web de la federación y las envía al hub; las condiciones de uso de la federación están pendientes de revisión.',
     },
-    { id: 'horoscopo', titulo: 'Horóscopo', fuentes: [{ nombre: 'ManinHood', enlace: 'https://maninhood-api-hub.pages.dev/', aporta: 'textos propios, solo como entretenimiento' }] },
+    { id: 'horoscopo', titulo: 'Horóscopo', fuentes: [{ nombre: 'ManinHood', enlace: 'https://hub.manin-hood.com/', aporta: 'textos propios, solo como entretenimiento' }] },
   ];
   /** `enPruebas` se quita al publicar el servicio: no se acreditan datos que aún no se sirven. */
   protected readonly publicados = this.servicios.filter((s) => !s.enPruebas);

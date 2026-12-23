@@ -24,7 +24,7 @@ interface OpcionesLectura {
 }
 
 /** Identificación del recolector ante las fuentes (sin datos personales). */
-export const AGENTE_USUARIO = 'ManinHoodApiHub/0.2 (recolector de datos publicos; +https://maninhood-api-hub.pages.dev)';
+export const AGENTE_USUARIO = 'ManinHoodApiHub/0.2 (recolector de datos publicos; +https://hub.manin-hood.com)';
 
 export interface RespuestaTexto {
   estado: 200 | 304 | 404;

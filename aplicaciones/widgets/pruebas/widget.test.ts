@@ -76,7 +76,7 @@ describe('<mh-hub-widget>', () => {
     expect(texto(el)).toContain('Europe/Madrid'.replace('_', ' '));
     // Un solo enlace discreto a la página de fuentes, sin la lista completa.
     expect(el.shadowRoot?.querySelector('footer')?.textContent).toBe('Fuentes');
-    expect(el.shadowRoot?.querySelector('footer a')?.getAttribute('href')).toBe('https://maninhood-api-hub.pages.dev/fuentes#hora');
+    expect(el.shadowRoot?.querySelector('footer a')?.getAttribute('href')).toBe('https://hub.manin-hood.com/fuentes#hora');
   });
 
   it('dos widgets idénticos comparten una sola petición', async () => {
@@ -281,7 +281,7 @@ describe('widgets de cada servicio', () => {
     // Apagones no muestra nombres: solo cifras y estados.
     if (tipo !== 'apagones') expect(texto(el)).toContain('<img src=x');
     for (const t of esperados) expect(texto(el)).toContain(t);
-    expect(el.shadowRoot?.querySelector('footer a')?.getAttribute('href')).toBe(`https://maninhood-api-hub.pages.dev/fuentes#${tipo}`);
+    expect(el.shadowRoot?.querySelector('footer a')?.getAttribute('href')).toBe(`https://hub.manin-hood.com/fuentes#${tipo}`);
   });
 
   it('sin resultados lo dice, sin inventar nada', async () => {

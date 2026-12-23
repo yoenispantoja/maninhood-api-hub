@@ -5,7 +5,7 @@ import { cintillo } from './render-cintillo.js';
 import { cuerpoWidget } from './render-servicios.js';
 import { enlaceSeguro, horaConDesplazamiento, nodo } from './render.js';
 
-const PAGINA_FUENTES = 'https://maninhood-api-hub.pages.dev/fuentes';
+const PAGINA_FUENTES = 'https://hub.manin-hood.com/fuentes';
 
 /**
  * <mh-hub-widget>: componente nativo con Shadow DOM (08-WIDGETS).

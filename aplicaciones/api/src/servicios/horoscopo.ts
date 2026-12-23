@@ -87,7 +87,7 @@ const hoyEnCuba = (ahora: Date): string => new Intl.DateTimeFormat('en-CA', { ti
 const FUENTES = [
   {
     nombre: 'ManinHood',
-    enlace: 'https://maninhood-api-hub.pages.dev/',
+    enlace: 'https://hub.manin-hood.com/',
     atribucion: 'Textos de redacción propia de ManinHood, compuestos con fragmentos del proyecto. No los escribe un astrólogo.',
   },
 ];
