@@ -25,5 +25,7 @@ if (entorno === 'produccion') {
   const salto = "<script>if(location.hostname==='maninhood-api-hub.pages.dev')location.replace('https://hub.manin-hood.com'+location.pathname+location.search+location.hash)</script>";
   writeFileSync(indice, readFileSync(indice, 'utf8').replace('<head>', `<head>${salto}`));
 }
+// Copias de index.html con su vista previa para compartir (widgets.html, servicios.html…).
+execSync(`node scripts/metadatos-compartir.ts "${raiz}aplicaciones/portal/dist/portal/browser"`, { cwd: `${raiz}aplicaciones/portal`, stdio: 'inherit' });
 // El build publicable no puede delatar una máquina de desarrollo (localhost, 127.0.0.1, «npm run»).
 execSync(`node scripts/comprobar-sin-local.ts "${raiz}aplicaciones/portal/dist/portal/browser"`, { cwd: `${raiz}aplicaciones/portal`, stdio: 'inherit' });

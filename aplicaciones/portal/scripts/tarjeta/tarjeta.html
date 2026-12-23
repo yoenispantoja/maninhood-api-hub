@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8" />
+<style>
+  @font-face { font-family: Sora; src: url(../../public/assets/fuentes/sora-latin-wght-normal.woff2) format('woff2'); font-weight: 100 800; }
+  @font-face { font-family: Instrument; src: url(../../public/assets/fuentes/instrument-sans-latin-wght-normal.woff2) format('woff2'); font-weight: 400 700; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; font-family: Instrument, sans-serif; color: #fff; }
+  .lienzo { position: relative; width: 100%; height: 100%; padding: 64px 72px;
+    background: linear-gradient(105deg, rgba(8,32,28,.97) 0%, rgba(8,32,28,.9) 52%, rgba(8,32,28,.55) 100%), url(../../public/assets/imagenes/habana-calle-1280.webp) center/cover; }
+  .logo { height: 50px; }
+  h1 { font-family: Sora; font-weight: 700; font-size: 62px; line-height: 1.06; letter-spacing: -1.5px; margin-top: 54px; max-width: 760px; }
+  h1 em { font-style: normal; color: #5EE6B5; }
+  p { margin-top: 22px; font-size: 26px; line-height: 1.4; color: #CFE7DF; max-width: 720px; }
+  .chips { position: absolute; left: 72px; bottom: 64px; display: flex; gap: 12px; }
+  .chip { padding: 8px 16px; border-radius: 999px; background: rgba(94,230,181,.14); border: 1px solid rgba(94,230,181,.45); font-size: 20px; font-weight: 600; }
+  .url { position: absolute; right: 72px; top: 76px; font-family: Sora; font-weight: 600; font-size: 24px; color: #5EE6B5; }
+</style></head>
+<body><div class="lienzo">
+  <img class="logo" src="../../public/assets/brand/logo-apihub-oscuro.svg" alt="" />
+  <h1>Datos de Cuba y del mundo, <em>listos para tu web</em></h1>
+  <p>APIs REST y widgets en vivo, documentados en español.</p>
+  <div class="chips"><span class="chip">💱 Tasas</span><span class="chip">⚡ Apagones</span><span class="chip">📰 Noticias</span><span class="chip">⚾ Béisbol</span><span class="chip">🌤️ Tiempo</span><span class="chip">📅 Efemérides</span></div>
+  <span class="url">hub.manin-hood.com</span>
+</div></body></html>
