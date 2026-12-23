@@ -35,7 +35,7 @@ DELETE FROM permisos_clave WHERE clave_id IN ('${id}-clave-privada', '${id}-clav
 DELETE FROM dominios_clave WHERE clave_id IN ('${id}-clave-privada', '${id}-clave-publica');
 DELETE FROM claves_api WHERE id IN ('${id}-clave-privada', '${id}-clave-publica');
 INSERT OR REPLACE INTO usuarios VALUES ('${id}-usuario', '${entorno}@maninhood.invalid', 'activo', 'administrador', '${ahora}');
-INSERT OR REPLACE INTO aplicaciones VALUES ('${id}-aplicacion', '${id}-usuario', 'Portal ManinHood API Hub (${entorno})', 'activa', 'beta', '${ahora}');
+INSERT OR REPLACE INTO aplicaciones VALUES ('${id}-aplicacion', '${id}-usuario', 'Portal ManinHood API Hub (${entorno})', 'activa', '${produccion ? 'propio' : 'beta'}', '${ahora}');
 INSERT INTO claves_api (id, aplicacion_id, prefijo_visible, hash, tipo, estado, creada_en) VALUES
   ('${id}-clave-privada', '${id}-aplicacion', '${prefijo(privada)}', '${hash(privada)}', 'privada', 'activa', '${ahora}'),
   ('${id}-clave-publica', '${id}-aplicacion', '${prefijo(publica)}', '${hash(publica)}', 'publica', 'activa', '${ahora}');
